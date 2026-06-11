@@ -21,6 +21,7 @@ import { DynamicChart }      from "./DynamicChart";
 import { DynamicDataTable }  from "./DynamicDataTable";
 import { CustomizeKpiModal } from "./CustomizeKpiModal";
 import { ChartFilterPanel, type ChartFilter } from "./ChartFilterPanel";
+import { ToastContainer, useToast } from "@/components/ui";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -609,6 +610,7 @@ export default function DynamicDashboard({
   allDatabases = [], selectedDb = null, onDbChange,
 }: DynamicDashboardProps) {
   const { getSnapshot, saveSnapshot, clearSnapshot } = useDashboardState();
+  const { toasts, showToast, dismiss } = useToast();
 
   // Restore from persistent snapshot if available for this dbId
   const snap        = getSnapshot(dbId);
@@ -733,6 +735,7 @@ export default function DynamicDashboard({
         setIsLoading(false);
       } else if (evt.type === "error") {
         setError(evt.message);
+        showToast("error", toFriendlyError(evt.message));
         setIsLoading(false);
       }
     };
@@ -830,6 +833,7 @@ export default function DynamicDashboard({
   // ── Render ───────────────────────────────────────────────────────────────
   return (
     <div>
+      <ToastContainer toasts={toasts} onClose={dismiss} />
       {/* ── Header ── */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -921,17 +925,9 @@ export default function DynamicDashboard({
         </div>
       </div>
 
-      {/* Error state */}
-      {error && !busy && (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", borderRadius: 8, background: "rgba(239,68,68,0.07)", color: "var(--destructive, #ef4444)", fontSize: "0.78rem", marginBottom: 14 }}>
-          <AlertCircle size={15} />
-          {toFriendlyError(error)}
-        </div>
-      )}
-
       {showSkeleton ? (
         <GeneratingOverlay />
-      ) :!isLoading && !error && components.length === 0 ? (
+      ) :!isLoading && components.length === 0 ? (
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 18px", borderRadius: 10, background: "rgba(245,124,0,0.07)", border: "1px solid rgba(245,124,0,0.2)", fontSize: "0.82rem", color: "#bf360c" }}>
           <AlertCircle size={15} style={{ flexShrink: 0 }} />
           No dashboard data could be generated. Make sure the database is synced and contains data, then click{" "}

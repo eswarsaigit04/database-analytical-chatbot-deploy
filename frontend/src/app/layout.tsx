@@ -14,6 +14,9 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "DataQuery AI — Intelligent SQL Assistant",
   description: "Enterprise AI chatbot with multi-database SQL intelligence",
+  icons: {
+    icon: "/logo.png",
+  },
 };
 
 export default function RootLayout({
