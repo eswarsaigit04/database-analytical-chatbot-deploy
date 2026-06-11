@@ -15,15 +15,12 @@ __pycache__/
 *$py.class
 *.so
 .Python
-env/
 build/
 develop-eggs/
 dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
 parts/
 sdist/
 var/
@@ -42,14 +39,9 @@ htmlcov/
 Pipfile.lock
 poetry.lock
 .virtualenv/
-venv/
-.venv/
-ENV/
-env.bak/
-venv.bak/
 
 # Environment files and credentials (CRITICAL: Do not commit secrets!)
-.env
+
 .env.old
 .env.local
 .env.development.local
