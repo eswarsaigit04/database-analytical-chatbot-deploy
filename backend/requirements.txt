@@ -19,6 +19,8 @@ mysql-connector-python==8.3.0
 openai==1.50.0
 httpx<=0.27.2
 requests==2.31.0
+pydo
+
 
 # ── Vector Store ─────────────────────────────────────────────────────────────
 chromadb==1.5.0
