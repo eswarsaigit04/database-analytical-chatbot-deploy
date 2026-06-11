@@ -11,6 +11,7 @@ services:
     environment:
       POSTGRESQL_CONNECTION_URI: "postgresql://doadmin:AVNS_hFkQoEOX71rdlUuvqjr@db-pgsql-blr1-00736-do-user-37471283-0.m.db.ondigitalocean.com:25060/defaultdb?sslmode=require"
       DISABLE_TELEMETRY: "true"
+      POSTGRESQL_CONNECTION_POOL_SIZE: 3
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3567/hello"]
       interval: 10s
