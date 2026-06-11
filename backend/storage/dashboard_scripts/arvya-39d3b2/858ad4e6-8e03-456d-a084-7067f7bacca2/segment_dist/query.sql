@@ -1,0 +1,1 @@
+SELECT `segment`, COUNT(*) AS count FROM `defaultdb`.`sample_superstore` GROUP BY `segment`

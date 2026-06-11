@@ -1,0 +1,1 @@
+SELECT sales, profit FROM `defaultdb`.`retail_supply_chain_sales_dataset` WHERE sales IS NOT NULL AND profit IS NOT NULL

@@ -1,0 +1,1 @@
+SELECT DATE_TRUNC('month',order_date)::DATE AS month,ROUND(AVG(EXTRACT(EPOCH FROM ship_date - order_date)/86400)::NUMERIC,1) AS lead_time_days FROM public.retails_order_full_dataset GROUP BY 1 ORDER BY 1

@@ -1,0 +1,1 @@
+SELECT category AS category, SUM(sales) AS total_sales FROM public.retails_order_full_dataset GROUP BY category ORDER BY total_sales DESC

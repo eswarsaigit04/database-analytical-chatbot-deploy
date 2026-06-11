@@ -1,0 +1,1 @@
+SELECT DATE_FORMAT(order_date, '%Y-Q%q') AS period, ROUND(SUM(sales), 2) AS total_sales FROM `sample_superstore` GROUP BY period ORDER BY period DESC

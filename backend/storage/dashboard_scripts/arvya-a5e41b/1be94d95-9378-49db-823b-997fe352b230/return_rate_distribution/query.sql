@@ -1,0 +1,1 @@
+SELECT returned AS returned,COUNT(*) AS count FROM public.retails_order_full_dataset GROUP BY returned ORDER BY count DESC

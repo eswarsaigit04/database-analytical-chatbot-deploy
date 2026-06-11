@@ -1,0 +1,1 @@
+SELECT DATE_FORMAT(`order_date`, '%Y-%m') AS month, ROUND(SUM(`sales`), 2) AS total_sales FROM `retail_supply_chain_sales_dataset` GROUP BY 1 ORDER BY month

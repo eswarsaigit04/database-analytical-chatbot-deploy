@@ -1,0 +1,1 @@
+SELECT price, num_subscribers FROM public.udemy_online_education_courses_dataset

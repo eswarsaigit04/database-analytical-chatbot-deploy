@@ -1,0 +1,1 @@
+WITH totals AS (SELECT product_name, SUM(profit) AS total_profit FROM public.retails_order_full_dataset GROUP BY product_name), ranked AS (SELECT product_name, total_profit, ROW_NUMBER() OVER (ORDER BY total_profit DESC) AS rn FROM totals) SELECT product_name, total_profit FROM ranked WHERE rn <= 10 ORDER BY total_profit DESC

@@ -1,0 +1,1 @@
+SELECT returned, COUNT(*) AS status_count FROM public.retails_order_full_dataset GROUP BY returned

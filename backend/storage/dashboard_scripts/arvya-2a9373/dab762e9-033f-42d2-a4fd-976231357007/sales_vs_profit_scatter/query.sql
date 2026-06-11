@@ -1,0 +1,1 @@
+SELECT sales, profit FROM public.retails_order_full_dataset WHERE sales IS NOT NULL AND profit IS NOT NULL

@@ -1,0 +1,1 @@
+SELECT DATE_TRUNC('month',order_date)::DATE AS month,ROUND(SUM(sales)::NUMERIC,2) AS sales FROM public.retails_order_full_dataset GROUP BY 1 ORDER BY 1

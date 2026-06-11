@@ -1,0 +1,1 @@
+SELECT `ship_mode` AS ship_mode, ROUND(SUM(`profit`),2) AS profit_total FROM `defaultdb`.`sample_superstore` GROUP BY `ship_mode` ORDER BY profit_total DESC

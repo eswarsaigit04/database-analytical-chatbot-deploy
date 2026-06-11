@@ -1,0 +1,1 @@
+SELECT returned, ROUND((COUNT(*) FILTER (WHERE returned='Yes') * 100.0 / COUNT(*))::NUMERIC, 2) AS percentage FROM public.retails_order_full_dataset GROUP BY returned ORDER BY percentage DESC

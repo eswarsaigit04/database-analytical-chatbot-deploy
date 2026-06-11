@@ -1,0 +1,1 @@
+SELECT `category`, SUM(`quantity`) AS `total_quantity` FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `category` ORDER BY `total_quantity` DESC

@@ -1,0 +1,1 @@
+SELECT DATE_TRUNC('quarter', order_date)::DATE AS period, SUM(sales) AS sales FROM public.retails_order_full_dataset GROUP BY 1 ORDER BY 1

@@ -1,0 +1,1 @@
+SELECT "Returns" AS returns, COUNT(*) AS return_count FROM public.sheet_01_sheet_01 GROUP BY returns

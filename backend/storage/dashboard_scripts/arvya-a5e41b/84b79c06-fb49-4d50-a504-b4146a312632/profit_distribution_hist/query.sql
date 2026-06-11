@@ -1,0 +1,1 @@
+SELECT "Profit" AS profit_amount FROM public.sheet_01_sheet_01 WHERE "Profit" IS NOT NULL

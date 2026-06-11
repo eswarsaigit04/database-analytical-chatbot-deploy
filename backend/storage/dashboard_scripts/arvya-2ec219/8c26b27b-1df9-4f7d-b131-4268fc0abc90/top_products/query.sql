@@ -1,0 +1,1 @@
+WITH sales_per_product AS (SELECT `product_name`, SUM(`sales`) AS sales_amount, ROW_NUMBER() OVER (ORDER BY SUM(`sales`) DESC) AS rn FROM `defaultdb`.`sample_superstore` GROUP BY `product_name`) SELECT `product_name`, sales_amount FROM sales_per_product WHERE rn <=10

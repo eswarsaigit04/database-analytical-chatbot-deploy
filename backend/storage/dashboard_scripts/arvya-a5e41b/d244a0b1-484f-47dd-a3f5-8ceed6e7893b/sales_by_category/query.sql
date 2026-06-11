@@ -1,0 +1,1 @@
+SELECT `category` AS category, ROUND(SUM(`sales`),2) AS sales FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `category` ORDER BY sales DESC

@@ -1,0 +1,1 @@
+SELECT subject, AVG(price) AS avg_price FROM public.udemy_online_education_courses_dataset GROUP BY subject ORDER BY avg_price DESC

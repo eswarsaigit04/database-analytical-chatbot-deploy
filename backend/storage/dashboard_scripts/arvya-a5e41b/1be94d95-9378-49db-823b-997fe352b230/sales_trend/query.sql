@@ -1,0 +1,1 @@
+SELECT DATE_TRUNC('month', order_date)::DATE AS month_year, SUM(sales) AS total_sales FROM public.retails_order_full_dataset GROUP BY month_year ORDER BY month_year

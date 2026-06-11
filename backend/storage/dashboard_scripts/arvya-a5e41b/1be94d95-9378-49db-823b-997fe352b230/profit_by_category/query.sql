@@ -1,0 +1,1 @@
+SELECT category AS category,ROUND(SUM(profit)::NUMERIC,2) AS total_profit FROM public.retails_order_full_dataset GROUP BY category ORDER BY total_profit DESC

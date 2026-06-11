@@ -1,0 +1,1 @@
+SELECT `returned`, COUNT(*) AS `count_returned` FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `returned`

@@ -1,0 +1,1 @@
+SELECT category, ROUND(SUM(sales)::NUMERIC,2) AS sales_total FROM public.retails_order_full_dataset GROUP BY category ORDER BY sales_total DESC

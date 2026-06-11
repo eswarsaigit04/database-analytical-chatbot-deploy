@@ -1,0 +1,1 @@
+SELECT `ship_mode`, ROUND(SUM(`sales`),2) AS `total_sales` FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `ship_mode` ORDER BY `total_sales` DESC

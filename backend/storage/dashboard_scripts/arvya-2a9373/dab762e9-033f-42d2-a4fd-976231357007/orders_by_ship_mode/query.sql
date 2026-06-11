@@ -1,0 +1,1 @@
+SELECT ship_mode AS ship_mode, COUNT(*) AS total_orders FROM public.retails_order_full_dataset GROUP BY 1 ORDER BY 2 DESC

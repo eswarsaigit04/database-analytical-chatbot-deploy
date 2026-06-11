@@ -1,0 +1,1 @@
+SELECT stock AS label, COUNT(*) AS count FROM public.synthetic_dataset GROUP BY stock

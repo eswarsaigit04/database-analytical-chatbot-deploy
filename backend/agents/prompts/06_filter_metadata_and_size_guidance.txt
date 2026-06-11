@@ -1,0 +1,53 @@
+FILTER METADATA & SIZE GUIDANCE
+================================
+
+================================================================
+FILTER METADATA — required on every non-kpi_card component
+================================================================
+Every component except kpi_card MUST include a "filter" object.
+The filter tells the UI which interactive control to render on the chart card.
+Choose the type using the decision table; never omit this field.
+
+DECISION TABLE:
+  line_chart  (always)                 → "granularity"
+  bar_chart   + time_column set        → "granularity"
+  bar_chart   + no time_column         → "top_n"
+  donut_chart (always)                 → "category"
+  scatter_chart + time_column set      → "granularity"
+  scatter_chart + no time_column       → "none"
+  histogram   (always)                 → "bins"
+  data_table  (always)                 → "search"
+
+FIELD SPECS by type:
+
+  "granularity" — re-buckets the date grouping (week/month/quarter/year).
+    default_granularity: infer from date span in sample data:
+      span <  3 months              → "week"
+      span 3 months – 3 years       → "month"
+      span > 3 years                → "quarter"
+    Example: { "type": "granularity", "default_granularity": "month" }
+
+  "top_n" — shows top N bars; unchecked categories merge into an "Others" bar.
+    default_n: number of top items to pre-select (usually 10; use 5 if ≤8 total categories)
+    metric_key: MUST exactly match the y_key SQL alias in the same component
+    Example: { "type": "top_n", "default_n": 10, "metric_key": "total_revenue" }
+
+  "category" — checkbox list of all donut slices; user shows/hides slices.
+    Example: { "type": "category" }
+
+  "bins" — controls histogram bin count.
+    default_bins: 20 for most distributions; 10 if <50 data points likely.
+    Example: { "type": "bins", "default_bins": 20 }
+
+  "search" — text search across all table rows (client-side, no backend call).
+    Example: { "type": "search" }
+
+  "none" — no interactive filter available; ⚙ icon is hidden.
+    Example: { "type": "none" }
+
+================================================================
+SIZE GUIDANCE
+================================================================
+small   → kpi_card
+large   → the single most important visual; data_table
+medium  → secondary charts

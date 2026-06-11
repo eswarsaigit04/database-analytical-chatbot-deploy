@@ -1,0 +1,1 @@
+SELECT ship_mode, COUNT(*) AS count FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY ship_mode

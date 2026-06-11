@@ -1,0 +1,1 @@
+SELECT `sales`, `profit` FROM `sample_superstore`

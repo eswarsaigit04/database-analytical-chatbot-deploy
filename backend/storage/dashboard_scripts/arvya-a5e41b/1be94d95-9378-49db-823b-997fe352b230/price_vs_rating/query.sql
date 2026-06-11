@@ -1,0 +1,1 @@
+SELECT price, rating FROM public.synthetic_dataset

@@ -1,0 +1,1 @@
+SELECT `product_name`, SUM(`sales`) AS `total_sales`, SUM(`profit`) AS `total_profit` FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `product_name`

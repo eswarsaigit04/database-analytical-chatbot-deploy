@@ -1,0 +1,1 @@
+SELECT `customer_name` AS customer_name, ROUND(SUM(`sales`),2) AS sales FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `customer_name` ORDER BY sales DESC

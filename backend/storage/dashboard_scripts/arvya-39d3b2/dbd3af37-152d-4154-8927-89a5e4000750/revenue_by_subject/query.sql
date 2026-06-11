@@ -1,0 +1,1 @@
+SELECT subject, SUM(price * num_subscribers) AS total_revenue FROM public.udemy_online_education_courses_dataset GROUP BY subject ORDER BY total_revenue DESC

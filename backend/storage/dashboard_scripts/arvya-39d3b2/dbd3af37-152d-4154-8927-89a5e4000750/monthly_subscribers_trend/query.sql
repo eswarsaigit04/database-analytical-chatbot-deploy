@@ -1,0 +1,1 @@
+SELECT DATE_TRUNC('month', published_timestamp)::DATE AS month, AVG(num_subscribers)::NUMERIC AS avg_subscribers FROM public.udemy_online_education_courses_dataset GROUP BY month ORDER BY month

@@ -1,0 +1,1 @@
+SELECT DATE_TRUNC('month', to_date("Order Date", 'MM/DD/YYYY'))::date AS "order_month", ROUND(SUM("Sales")::numeric, 2) AS monthly_sales FROM public.sheet_01_sheet_01 GROUP BY "order_month" ORDER BY "order_month"

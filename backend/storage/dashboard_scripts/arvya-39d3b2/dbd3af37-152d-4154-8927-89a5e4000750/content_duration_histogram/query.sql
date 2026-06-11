@@ -1,0 +1,2 @@
+SELECT content_duration AS content_duration
+FROM public.udemy_online_education_courses_dataset

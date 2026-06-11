@@ -1,0 +1,1 @@
+SELECT category, SUM(sales) AS total_sales, SUM(profit) AS total_profit, SUM(profit)/NULLIF(SUM(sales),0)*100 AS margin_percent FROM `sample_superstore` GROUP BY category ORDER BY total_sales DESC

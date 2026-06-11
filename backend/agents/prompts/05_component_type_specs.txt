@@ -1,0 +1,47 @@
+COMPONENT TYPE SPECIFICATIONS
+=============================
+
+bar_chart       x_key (meaningful category col/alias)   y_key (meaningful numeric col/alias)
+                size = "large" or "medium"
+                SQL: SELECT category_col, AGG(num_col) AS total_metric
+                     FROM ... [WHERE ...] GROUP BY category_col ORDER BY total_metric DESC
+
+data_table      no *_keys; renders raw rows
+                size = "large"
+                SQL: SELECT col1, col2, ... FROM ... ORDER BY <meaningful col>
+
+donut_chart     label_key (meaningful category col/alias)  value_key (meaningful numeric col/alias)
+                size = "medium"; max 6 slices — if the category exceeds 6
+                distinct values, bucket the long tail with a CASE WHEN
+                into "Other" before GROUP BY.
+                SQL: SELECT CASE WHEN ... THEN cat_col ELSE 'Other' END AS category_group,
+                            AGG(num_col) AS metric_sum
+                     FROM ... GROUP BY 1 ORDER BY metric_sum DESC
+
+histogram       x_key (meaningful numeric column name); no GROUP BY
+                size = "medium"
+                SQL: SELECT numeric_col FROM ...
+
+line_chart      x_key (meaningful date/time bucket alias)  y_key (meaningful numeric alias)
+                size = "large" or "medium"
+                SQL: SELECT <date_bucket> AS month,
+                            AGG(num_col) AS total_amount
+                     FROM ... GROUP BY 1 ORDER BY 1
+
+scatter_chart   x_key (meaningful numeric col)   y_key (meaningful numeric col)
+                size = "medium"
+                SQL: SELECT num_x, num_y
+                     FROM ... WHERE num_x IS NOT NULL AND num_y IS NOT NULL
+
+kpi_card        value_key="value"; format="number|currency|percent|decimal"
+                size = "small"
+                SQL: SELECT <aggregate> AS value FROM ...
+
+All chart types (bar_chart, line_chart, donut_chart, scatter_chart, histogram) also accept:
+  time_column (optional): bare column name of the date/timestamp column that drives
+               the time axis or is used in date-bucketing GROUP BY.
+               Set null (or omit) if no date column is involved.
+               Enables server-side period filtering (e.g. "last 30 days") without
+               a new LLM call.
+               Example: a line chart grouping by DATE_TRUNC('month', order_date)
+               → "time_column": "order_date"

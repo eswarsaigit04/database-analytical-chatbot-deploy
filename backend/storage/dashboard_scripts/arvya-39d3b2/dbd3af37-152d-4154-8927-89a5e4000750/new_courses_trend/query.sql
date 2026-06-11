@@ -1,0 +1,1 @@
+SELECT date_trunc('month',published_timestamp)::DATE AS published_month, COUNT(*) AS course_count FROM public.udemy_online_education_courses_dataset GROUP BY published_month ORDER BY published_month

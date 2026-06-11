@@ -1,0 +1,1 @@
+SELECT level, COUNT(*) AS course_count FROM public.udemy_online_education_courses_dataset GROUP BY level ORDER BY course_count DESC

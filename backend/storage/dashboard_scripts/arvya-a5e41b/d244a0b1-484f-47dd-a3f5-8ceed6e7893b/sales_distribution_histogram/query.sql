@@ -1,0 +1,1 @@
+SELECT `sales` AS sales FROM `retail_supply_chain_sales_dataset` WHERE `sales` IS NOT NULL

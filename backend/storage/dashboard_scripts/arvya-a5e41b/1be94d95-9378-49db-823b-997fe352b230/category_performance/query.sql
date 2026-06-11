@@ -1,0 +1,1 @@
+SELECT category,ROUND(SUM(sales)::NUMERIC,2) AS total_sales,ROUND(SUM(profit)::NUMERIC,2) AS total_profit,ROUND(AVG(profit)::NUMERIC,2) AS avg_profit FROM public.retails_order_full_dataset GROUP BY category ORDER BY total_sales DESC

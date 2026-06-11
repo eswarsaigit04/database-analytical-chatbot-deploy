@@ -1,0 +1,1 @@
+SELECT subject, SUM(num_reviews) AS total_reviews FROM public.udemy_online_education_courses_dataset GROUP BY subject ORDER BY total_reviews DESC

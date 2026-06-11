@@ -1,0 +1,1 @@
+SELECT `quantity`, `profit` FROM `defaultdb`.`sample_superstore`

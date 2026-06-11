@@ -1,0 +1,1 @@
+SELECT DATE_TRUNC('month', order_date)::DATE AS month_year, ROUND(SUM(CASE WHEN returned='Yes' THEN 1 ELSE 0 END)::NUMERIC / NULLIF(COUNT(*),0) * 100, 2) AS return_rate FROM public.retails_order_full_dataset GROUP BY month_year ORDER BY month_year

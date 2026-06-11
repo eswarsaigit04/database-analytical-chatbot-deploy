@@ -1,0 +1,1 @@
+SELECT (sales/quantity) AS unit_price, (profit/quantity) AS profit_per_unit FROM `defaultdb`.`sample_superstore`

@@ -1,0 +1,1 @@
+SELECT region, ROUND(SUM(sales),2) AS sales_total FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY region ORDER BY sales_total DESC

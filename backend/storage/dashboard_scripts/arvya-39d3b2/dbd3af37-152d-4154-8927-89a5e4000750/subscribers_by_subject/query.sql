@@ -1,0 +1,1 @@
+SELECT subject, SUM(num_subscribers) AS total_subscribers FROM public.udemy_online_education_courses_dataset GROUP BY subject ORDER BY total_subscribers DESC

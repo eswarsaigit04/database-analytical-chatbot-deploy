@@ -1,0 +1,408 @@
+"""
+pipeline/extractor.py
+=====================
+SchemaExtractor — extracts full table metadata from a user-registered database.
+
+Collected per table:
+  - Columns (name, type, nullable, is_pk, FK references)
+  - Sample values (up to 5 per column)
+  - Unique values for categorical columns (up to MAX_UNIQUE_VALUES_STORED)
+  - Column stats by type:
+      numeric   → min_value, max_value
+      date/time → first_date, last_date
+      categorical → distinct_count (+ unique_values list already stored)
+
+Parallelized with ThreadPoolExecutor for speed on large schemas.
+Uses pipeline/connection_manager for pooled connections.
+"""
+
+import math
+import json
+import traceback
+from typing import List, Dict, Any, Optional
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+from utils.logger import logger
+from pipeline.connection_manager import get_connection, release_connection
+from storage.schema_setup import (
+    build_table_metadata,
+    build_column_metadata,
+    MAX_CATEGORICAL_DISTINCT,
+    MAX_UNIQUE_VALUES_STORED,
+)
+
+# Column type buckets used by _extract_column_stats
+_NUMERIC_TYPES = {
+    "bigint", "int", "integer", "smallint", "tinyint", "mediumint",
+    "float", "double", "double precision", "real", "decimal", "numeric",
+    "money", "number",
+}
+_DATE_TYPES = {
+    "date", "datetime", "timestamp", "timestamp without time zone",
+    "timestamp with time zone", "timestamptz",
+}
+
+
+class SchemaExtractor:
+    """
+    Handles deep extraction of schema metadata, sample rows, and categorical
+    values from a user-registered database.
+
+    Uses the connection pool registered under db_id in connection_manager.
+    Supports: PostgreSQL, MySQL (stub), SQLite.
+    """
+
+    def __init__(self, db_id: str, db_type: str, org_id: str):
+        self.db_id   = db_id
+        self.db_type = db_type.lower()
+        self.org_id  = org_id
+
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+
+    def extract_full_metadata(
+        self,
+        schema_name: str,
+        table_names: Optional[List[str]] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Runs the full extraction pipeline for all (or a subset of) tables.
+        Parallelized with ThreadPoolExecutor.
+
+        Args:
+            schema_name:  The DB schema to introspect.
+            table_names:  If None, all tables in the schema are extracted.
+
+        Returns:
+            List of table metadata dicts (ready for LLM enrichment).
+        """
+        if not table_names:
+            table_names = self._get_all_tables(schema_name)
+
+        logger.info(
+            f"SchemaExtractor: Extracting {len(table_names)} tables "
+            f"from schema='{schema_name}' for db_id='{self.db_id}'"
+        )
+
+        def process_table(table: str) -> Dict:
+            logger.info(f"SchemaExtractor: Processing {schema_name}.{table}")
+            meta = build_table_metadata(
+                table_name=table,
+                org_id=self.org_id,
+                db_id=self.db_id,
+                db_type=self.db_type,
+                schema_name=schema_name,
+            )
+            meta["columns"] = self._extract_columns(schema_name, table)
+            if not meta["columns"]:
+                logger.warning(f"SchemaExtractor: Table {schema_name}.{table} contains zero columns.")
+
+            for col in meta["columns"]:
+                col["sample_values"] = self._extract_sample_values(
+                    schema_name, table, col["name"]
+                )
+                if col["is_categorical"]:
+                    distinct_count, unique_vals = self._extract_unique_values(
+                        schema_name, table, col["name"]
+                    )
+                    col["distinct_count"] = distinct_count
+                    col["unique_values"]  = unique_vals
+                col.update(self._extract_column_stats(
+                    schema_name, table, col["name"], col["type"]
+                ))
+
+            # Reshape column-level stats into the table-level blocks that
+            # dashboard_agent._format_schema_for_prompt() reads directly.
+            meta["column_stats"]       = {}
+            meta["temporal_coverage"]  = {}
+            for col in meta["columns"]:
+                cname = col["name"]
+                if "min_value" in col or "max_value" in col:
+                    meta["column_stats"][cname] = {
+                        "min_val":    col.get("min_value"),
+                        "max_val":    col.get("max_value"),
+                        "cardinality": col.get("distinct_count"),
+                    }
+                if "first_date" in col or "last_date" in col:
+                    meta["temporal_coverage"][cname] = {
+                        "min_date": col.get("first_date"),
+                        "max_date": col.get("last_date"),
+                    }
+                if col.get("is_categorical") and "distinct_count" in col:
+                    entry = meta["column_stats"].setdefault(cname, {})
+                    entry["cardinality"]     = col["distinct_count"]
+                    entry["distinct_values"] = col.get("unique_values", [])
+
+            logger.info(f"---Table Schema--- \n{meta}")
+            return meta
+
+        results = []
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futures = {executor.submit(process_table, t): t for t in table_names}
+            for future in as_completed(futures):
+                try:
+                    results.append(future.result())
+                except Exception as e:
+                    logger.error(
+                        f"SchemaExtractor: Error processing table "
+                        f"'{futures[future]}' — {e}"
+                    )
+                    logger.error(traceback.format_exc())
+
+        logger.info(f"---Extracted Schema--- \n{results}")
+        logger.info(f"SchemaExtractor: Extracted {len(results)} tables successfully.")
+        return results
+
+    # ------------------------------------------------------------------
+    # Private helpers — connections opened/closed per call for thread safety
+    # ------------------------------------------------------------------
+
+    def _get_all_tables(self, schema: str) -> List[str]:
+        conn = get_connection(self.db_id)
+        try:
+            cur = conn.cursor()
+            if self.db_type == "postgresql":
+                cur.execute("""
+                    SELECT table_name
+                    FROM information_schema.tables
+                    WHERE table_schema = %s
+                      AND table_type = 'BASE TABLE'
+                    ORDER BY table_name
+                """, (schema,))
+                return [row[0] for row in cur.fetchall()]
+            elif self.db_type == "mysql":
+                cur.execute(f"SHOW TABLES IN {schema};")
+                return [row[0] for row in cur.fetchall()]
+            elif self.db_type == "sqlite":
+                cur.execute("SELECT name FROM sqlite_master WHERE type='table';")
+                return [row[0] for row in cur.fetchall()]
+            return []
+        finally:
+            cur.close()
+            release_connection(self.db_id, conn)
+
+    def _extract_columns(self, schema: str, table: str) -> List[Dict]:
+        conn = get_connection(self.db_id)
+        cur = None
+        try:
+            cur = conn.cursor()
+            if self.db_type == "postgresql":
+                cur.execute("SET statement_timeout = '10s'")
+                cur.execute("""
+                    SELECT
+                        cols.column_name,
+                        cols.data_type,
+                        (cols.is_nullable = 'YES') AS nullable,
+                        EXISTS (
+                            SELECT 1
+                            FROM information_schema.key_column_usage kcu
+                            JOIN information_schema.table_constraints tc
+                              ON kcu.constraint_name = tc.constraint_name
+                             AND kcu.table_schema    = tc.table_schema
+                            WHERE kcu.table_schema  = cols.table_schema
+                              AND kcu.table_name    = cols.table_name
+                              AND kcu.column_name   = cols.column_name
+                              AND tc.constraint_type = 'PRIMARY KEY'
+                        ) AS is_pk,
+                        (
+                            SELECT ccu.table_name
+                            FROM information_schema.key_column_usage kcu2
+                            JOIN information_schema.table_constraints tc2
+                              ON kcu2.constraint_name = tc2.constraint_name
+                             AND kcu2.table_schema    = tc2.table_schema
+                            JOIN information_schema.constraint_column_usage ccu
+                              ON ccu.constraint_name = tc2.constraint_name
+                            WHERE kcu2.table_schema  = cols.table_schema
+                              AND kcu2.table_name    = cols.table_name
+                              AND kcu2.column_name   = cols.column_name
+                              AND tc2.constraint_type = 'FOREIGN KEY'
+                            LIMIT 1
+                        ) AS fk_table,
+                        (
+                            SELECT ccu.column_name
+                            FROM information_schema.key_column_usage kcu2
+                            JOIN information_schema.table_constraints tc2
+                              ON kcu2.constraint_name = tc2.constraint_name
+                             AND kcu2.table_schema    = tc2.table_schema
+                            JOIN information_schema.constraint_column_usage ccu
+                              ON ccu.constraint_name = tc2.constraint_name
+                            WHERE kcu2.table_schema  = cols.table_schema
+                              AND kcu2.table_name    = cols.table_name
+                              AND kcu2.column_name   = cols.column_name
+                              AND tc2.constraint_type = 'FOREIGN KEY'
+                            LIMIT 1
+                        ) AS fk_column
+                    FROM information_schema.columns cols
+                    WHERE cols.table_schema = %s
+                      AND cols.table_name   = %s
+                    ORDER BY cols.ordinal_position
+                """, (schema, table))
+                rows = cur.fetchall()
+                return [
+                    build_column_metadata(
+                        name=r[0], data_type=r[1], nullable=bool(r[2]),
+                        is_pk=bool(r[3]), fk_table=r[4], fk_column=r[5]
+                    )
+                    for r in rows
+                ]
+            elif self.db_type == "mysql":
+                cur.execute("""
+                    SELECT
+                        COLUMN_NAME,
+                        DATA_TYPE,
+                        (IS_NULLABLE = 'YES') AS nullable,
+                        (COLUMN_KEY = 'PRI') AS is_pk
+                    FROM information_schema.columns
+                    WHERE TABLE_SCHEMA = %s
+                      AND TABLE_NAME = %s
+                    ORDER BY ORDINAL_POSITION
+                """, (schema, table))
+                rows = cur.fetchall()
+                return [
+                    build_column_metadata(
+                        name=r[0], data_type=r[1], nullable=bool(r[2]),
+                        is_pk=bool(r[3]), fk_table=None, fk_column=None
+                    )
+                    for r in rows
+                ]
+            elif self.db_type == "sqlite":
+                cur.execute(f"PRAGMA table_info({table})")
+                rows = cur.fetchall()
+                return [
+                    build_column_metadata(
+                        name=r[1], data_type=r[2], nullable=(r[3] == 0),
+                        is_pk=bool(r[5])
+                    )
+                    for r in rows
+                ]
+            return []
+        except Exception as e:
+            logger.error(f"SchemaExtractor: _extract_columns error for {table} — {e}")
+            return []
+        finally:
+            cur.close()
+            release_connection(self.db_id, conn)
+
+    def _extract_sample_values(
+        self, schema: str, table: str, column: str, limit: int = 5
+    ) -> List[str]:
+        conn = get_connection(self.db_id)
+        cur = None
+        try:
+            cur = conn.cursor()
+            if self.db_type == "postgresql":
+                cur.execute("SET statement_timeout = '10s'")
+            if self.db_type == "sqlite":
+                q = f'SELECT "{column}" FROM "{table}" WHERE "{column}" IS NOT NULL LIMIT {limit}'
+            else:
+                q = (
+                    f'SELECT "{column}" FROM "{schema}"."{table}" '
+                    f'WHERE "{column}" IS NOT NULL LIMIT {limit}'
+                )
+            cur.execute(q)
+            return [str(r[0]) for r in cur.fetchall()]
+        except Exception as e:
+            logger.warning(
+                f"SchemaExtractor: Could not fetch sample values for "
+                f"{table}.{column} — {e}"
+            )
+            return []
+        finally:
+            cur.close()
+            release_connection(self.db_id, conn)
+
+    def _extract_unique_values(
+        self, schema: str, table: str, column: str
+    ):
+        """Returns (distinct_count, unique_values_list)."""
+        conn = get_connection(self.db_id)
+        cur = None
+        try:
+            cur = conn.cursor()
+            if self.db_type == "postgresql":
+                cur.execute("SET statement_timeout = '10s'")
+            if self.db_type == "sqlite":
+                count_q = f'SELECT COUNT(DISTINCT "{column}") FROM "{table}"'
+            else:
+                count_q = (
+                    f'SELECT COUNT(DISTINCT "{column}") '
+                    f'FROM "{schema}"."{table}"'
+                )
+            cur.execute(count_q)
+            count = int(cur.fetchone()[0])
+
+            if count > MAX_CATEGORICAL_DISTINCT:
+                return count, []
+
+            if self.db_type == "sqlite":
+                q = (
+                    f'SELECT DISTINCT "{column}" FROM "{table}" '
+                    f'WHERE "{column}" IS NOT NULL '
+                    f'LIMIT {MAX_UNIQUE_VALUES_STORED}'
+                )
+            else:
+                q = (
+                    f'SELECT DISTINCT "{column}" FROM "{schema}"."{table}" '
+                    f'WHERE "{column}" IS NOT NULL '
+                    f'LIMIT {MAX_UNIQUE_VALUES_STORED}'
+                )
+            cur.execute(q)
+            return count, [str(r[0]) for r in cur.fetchall()]
+        except Exception as e:
+            logger.warning(
+                f"SchemaExtractor: Could not fetch unique values for "
+                f"{table}.{column} — {e}"
+            )
+            return 0, []
+        finally:
+            cur.close()
+            release_connection(self.db_id, conn)
+
+    def _extract_column_stats(
+        self, schema: str, table: str, column: str, col_type: str
+    ) -> Dict[str, Any]:
+        """
+        Returns type-appropriate stats for a column:
+          numeric   → { min_value, max_value }
+          date/time → { first_date, last_date }
+          other     → {}
+        """
+        base_type = str(col_type).lower().split("(")[0].strip()
+        conn = get_connection(self.db_id)
+        cur = None
+        try:
+            cur = conn.cursor()
+            if self.db_type == "postgresql":
+                cur.execute("SET statement_timeout = '10s'")
+
+            if base_type in _NUMERIC_TYPES:
+                if self.db_type == "sqlite":
+                    q = f'SELECT MIN("{column}"), MAX("{column}") FROM "{table}"'
+                else:
+                    q = f'SELECT MIN("{column}"), MAX("{column}") FROM "{schema}"."{table}"'
+                cur.execute(q)
+                row = cur.fetchone()
+                if row and row[0] is not None:
+                    return {"min_value": str(row[0]), "max_value": str(row[1])}
+
+            elif base_type in _DATE_TYPES:
+                if self.db_type == "sqlite":
+                    q = f'SELECT MIN("{column}"), MAX("{column}") FROM "{table}"'
+                else:
+                    q = f'SELECT MIN("{column}"), MAX("{column}") FROM "{schema}"."{table}"'
+                cur.execute(q)
+                row = cur.fetchone()
+                if row and row[0] is not None:
+                    return {"first_date": str(row[0]), "last_date": str(row[1])}
+
+            return {}
+        except Exception as e:
+            logger.warning(
+                f"SchemaExtractor: Could not fetch stats for "
+                f"{table}.{column} — {e}"
+            )
+            return {}
+        finally:
+            cur.close()
+            release_connection(self.db_id, conn)

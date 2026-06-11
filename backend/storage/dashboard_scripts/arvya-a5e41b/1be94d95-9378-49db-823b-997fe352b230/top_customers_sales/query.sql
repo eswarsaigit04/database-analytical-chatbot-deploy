@@ -1,0 +1,1 @@
+SELECT customer_id,ROUND(SUM(sales)::NUMERIC,2) AS total_sales FROM public.retails_order_full_dataset GROUP BY customer_id ORDER BY total_sales DESC

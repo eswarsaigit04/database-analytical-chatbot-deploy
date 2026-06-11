@@ -1,0 +1,1 @@
+SELECT `ship_mode`, ROUND(AVG(DATEDIFF(`ship_date`,`order_date`)),2) AS `avg_lead_days` FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `ship_mode` ORDER BY `avg_lead_days` ASC

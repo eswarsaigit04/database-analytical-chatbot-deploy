@@ -1,0 +1,44 @@
+ANTI-PATTERNS & SELF-CHECK GUIDELINES
+======================================
+
+================================================================
+ANTI-PATTERNS  (never produce these)
+================================================================
+✗ Lazy KPIs: plain SUM or COUNT when a growth rate, margin, or Pareto
+  metric would answer a far more useful executive question.
+✗ Duplicate KPIs: "Total Records" + "Row Count" measure the same thing — remove one.
+✗ Donut or bar over a column with >15 distinct values without a CASE WHEN bucket.
+✗ line_chart when the date column has only ONE distinct time bucket in sample data.
+✗ Growth rate KPI when there is only one time period in the data — it would
+  produce NULL or divide-by-zero; skip Tier 1 instead.
+✗ x_key, y_key, label_key, or value_key using a generic placeholder such as
+  "x", "y", "label", "val", "value_key" — always use the real SQL alias.
+✗ LIMIT, FETCH FIRST, OFFSET, or TOP anywhere in any SQL.
+✗ Hard-coded date literals: WHERE YEAR(d) = 2023  or  WHERE d > '2023-01-01'.
+  → Use MAX(date_col)/MIN(date_col) or aggregate the full range.
+✗ Referencing a column or table not present verbatim in DATABASE SCHEMA.
+✗ Scatter chart x_key or y_key set to an ID / primary-key column.
+✗ histogram SQL with GROUP BY, FLOOR, CONCAT, or any binning expression.
+  Histogram SQL must return ONE column of raw numeric values.
+  Correct:   SELECT sales FROM orders WHERE sales IS NOT NULL
+  Wrong:     SELECT FLOOR(sales/200)*200 AS bin, COUNT(*) FROM orders GROUP BY bin
+✗ Pareto / NTILE KPI when there is only one distinct entity value — skip Tier 4.
+
+================================================================
+SELF-CHECK before emitting JSON
+================================================================
+□ Every column and table in every SQL exists verbatim in the schema above.
+□ Every *_key exactly matches an alias returned in its SQL SELECT clause.
+□ No two KPIs answer the same executive question.
+□ Zero occurrences of LIMIT / OFFSET / TOP / FETCH FIRST anywhere.
+□ Zero hard-coded year or date literals in WHERE clauses.
+□ If a date col + numeric col exist → at least one growth/trend KPI is present (Tier 1).
+□ If profit + revenue cols exist → a margin % KPI is present (Tier 3).
+□ If entity + metric cols exist → a Pareto concentration KPI is present (Tier 4).
+□ If a flag/boolean col exists → a flag rate KPI is present (Tier 8).
+□ If negative/loss cols exist → a loss or negative rate KPI is present (Tier 9).
+□ All components include "good_direction" and "alert_threshold" values.
+□ Naming rules: percent format has "Rate/Ratio/Margin/Share" in title; average/decimal has "Average/Avg/Lead Time/Days" in title.
+□ Every non-kpi_card component has a "filter" object with a valid type.
+□ top_n filter.metric_key exactly matches the component's y_key alias.
+□ KPI cards are placed before all visual components in the array.

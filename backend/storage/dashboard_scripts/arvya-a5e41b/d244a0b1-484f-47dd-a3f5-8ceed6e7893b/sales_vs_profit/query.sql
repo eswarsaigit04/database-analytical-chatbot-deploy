@@ -1,0 +1,1 @@
+SELECT `sales`, `profit` FROM `defaultdb`.`retail_supply_chain_sales_dataset`

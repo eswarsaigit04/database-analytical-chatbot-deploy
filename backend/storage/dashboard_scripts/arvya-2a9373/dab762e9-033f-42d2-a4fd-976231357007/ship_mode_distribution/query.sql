@@ -1,0 +1,1 @@
+SELECT ship_mode, COUNT(*) AS mode_count FROM public.retails_order_full_dataset GROUP BY ship_mode

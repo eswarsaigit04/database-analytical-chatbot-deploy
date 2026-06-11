@@ -1,0 +1,1 @@
+SELECT category AS category, ROUND(SUM(profit),2) AS total_profit FROM `defaultdb`.`sample_superstore` GROUP BY category ORDER BY total_profit DESC

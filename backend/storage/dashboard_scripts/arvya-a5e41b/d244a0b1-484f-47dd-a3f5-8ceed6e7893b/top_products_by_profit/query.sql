@@ -1,0 +1,1 @@
+SELECT `product_name`, SUM(`profit`) AS `total_profit`, SUM(`sales`) AS `total_sales`, ROUND(SUM(`profit`)/NULLIF(SUM(`sales`),0)*100,2) AS `margin_percentage` FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `product_name` ORDER BY `total_profit` DESC

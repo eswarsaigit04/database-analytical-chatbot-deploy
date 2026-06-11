@@ -1,0 +1,1 @@
+SELECT `segment` AS segment, ROUND(SUM(`sales`),2) AS sales FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `segment` ORDER BY sales DESC

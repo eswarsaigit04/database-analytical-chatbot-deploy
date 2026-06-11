@@ -1,0 +1,1 @@
+SELECT customer_id, COUNT(*) AS orders, SUM(sales) AS sales, SUM(profit) AS profit, ROUND(AVG(sales/quantity),2) AS avg_unit_price FROM `defaultdb`.`sample_superstore` GROUP BY customer_id ORDER BY sales DESC

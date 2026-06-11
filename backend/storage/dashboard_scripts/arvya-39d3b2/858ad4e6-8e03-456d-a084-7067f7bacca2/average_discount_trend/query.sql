@@ -1,0 +1,1 @@
+SELECT DATE_FORMAT(`order_date`,'%Y-%m') AS month, ROUND(AVG(`discount`)*100,2) AS avg_discount FROM `defaultdb`.`sample_superstore` GROUP BY month ORDER BY month

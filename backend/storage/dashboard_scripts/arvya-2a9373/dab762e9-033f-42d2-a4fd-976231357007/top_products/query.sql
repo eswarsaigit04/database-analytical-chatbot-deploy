@@ -1,0 +1,1 @@
+SELECT product_name AS product_name, SUM(sales) AS total_sales, SUM(profit) AS total_profit, ROUND(SUM(profit)::numeric / NULLIF(SUM(sales),0)::numeric * 100, 2) AS margin_pct FROM public.retails_order_full_dataset GROUP BY product_name ORDER BY total_sales DESC

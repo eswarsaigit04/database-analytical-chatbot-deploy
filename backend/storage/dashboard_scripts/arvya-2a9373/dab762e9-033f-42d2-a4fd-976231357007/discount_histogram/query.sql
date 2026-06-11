@@ -1,0 +1,1 @@
+SELECT discount AS discount FROM public.retails_order_full_dataset WHERE discount IS NOT NULL

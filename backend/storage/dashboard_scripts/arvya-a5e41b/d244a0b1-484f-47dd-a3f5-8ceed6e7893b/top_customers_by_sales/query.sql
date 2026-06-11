@@ -1,0 +1,1 @@
+WITH customer_totals AS (SELECT `customer_id`, ROUND(SUM(`sales`), 2) AS total_sales FROM `retail_supply_chain_sales_dataset` GROUP BY `customer_id`), ranked AS (SELECT `customer_id`, total_sales, ROW_NUMBER() OVER (ORDER BY total_sales DESC) AS rn FROM customer_totals) SELECT `customer_id`, total_sales FROM ranked WHERE rn <= 10 ORDER BY total_sales DESC

@@ -1,0 +1,1 @@
+SELECT sales FROM `sample_superstore` WHERE sales IS NOT NULL

@@ -1,0 +1,1 @@
+SELECT `category`, ROUND(SUM(`profit`), 2) AS `total_profit` FROM `sample_superstore` GROUP BY `category` ORDER BY `total_profit` DESC

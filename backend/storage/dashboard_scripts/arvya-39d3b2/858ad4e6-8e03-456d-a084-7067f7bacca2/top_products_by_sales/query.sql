@@ -1,0 +1,1 @@
+SELECT product_name, total_sales FROM (SELECT product_name, ROUND(SUM(sales), 2) AS total_sales, ROW_NUMBER() OVER (ORDER BY SUM(sales) DESC) AS rn FROM `sample_superstore` GROUP BY product_name) AS t WHERE rn <= 10

@@ -1,0 +1,1 @@
+SELECT ship_mode, ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM sample_superstore), 2) AS share_percentage FROM sample_superstore GROUP BY ship_mode

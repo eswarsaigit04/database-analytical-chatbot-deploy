@@ -1,0 +1,1 @@
+SELECT rating FROM public.synthetic_dataset

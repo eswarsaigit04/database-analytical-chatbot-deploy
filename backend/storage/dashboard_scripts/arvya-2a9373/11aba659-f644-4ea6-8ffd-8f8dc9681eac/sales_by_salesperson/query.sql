@@ -1,0 +1,1 @@
+SELECT retail_sales_people AS salesperson, ROUND(SUM(sales),2) AS sales_total FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY salesperson ORDER BY sales_total DESC

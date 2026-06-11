@@ -1,0 +1,1 @@
+SELECT ROUND(AVG(`discount`)*100,2) AS `discount_percentage` FROM `defaultdb`.`retail_supply_chain_sales_dataset`

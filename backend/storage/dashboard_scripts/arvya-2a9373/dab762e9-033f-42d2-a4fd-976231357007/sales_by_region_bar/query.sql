@@ -1,0 +1,1 @@
+SELECT region AS region, SUM(sales) AS total_sales FROM public.retails_order_full_dataset GROUP BY region ORDER BY total_sales DESC

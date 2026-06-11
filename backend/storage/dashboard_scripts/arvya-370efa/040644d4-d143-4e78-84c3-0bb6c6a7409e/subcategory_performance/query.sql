@@ -1,0 +1,1 @@
+SELECT `sub_category`, ROUND(SUM(`sales`), 2) AS `sales`, ROUND(SUM(`profit`), 2) AS `profit`, ROUND(SUM(`profit`)/NULLIF(SUM(`sales`),0)*100, 2) AS `margin_percent` FROM `sample_superstore` GROUP BY `sub_category` ORDER BY `sales` DESC

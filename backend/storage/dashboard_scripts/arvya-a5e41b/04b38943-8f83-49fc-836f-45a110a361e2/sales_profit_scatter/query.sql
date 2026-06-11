@@ -1,0 +1,1 @@
+SELECT sales, profit FROM `defaultdb`.`sample_superstore`

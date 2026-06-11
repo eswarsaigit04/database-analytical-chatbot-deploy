@@ -1,0 +1,1 @@
+SELECT sales, COUNT(*) AS frequency FROM public.retails_order_full_dataset GROUP BY sales ORDER BY sales

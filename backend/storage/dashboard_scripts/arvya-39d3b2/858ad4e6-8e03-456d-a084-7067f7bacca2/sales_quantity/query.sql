@@ -1,0 +1,1 @@
+SELECT `sales` AS sales, `quantity` AS quantity FROM `defaultdb`.`sample_superstore`

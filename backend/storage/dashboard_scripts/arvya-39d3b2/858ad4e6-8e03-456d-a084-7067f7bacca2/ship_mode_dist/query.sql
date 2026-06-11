@@ -1,0 +1,1 @@
+SELECT `ship_mode`, COUNT(*) AS count FROM `defaultdb`.`sample_superstore` GROUP BY `ship_mode`

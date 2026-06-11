@@ -1,0 +1,1 @@
+SELECT `ship_mode`, COUNT(*) AS `total` FROM `sample_superstore` GROUP BY `ship_mode` ORDER BY `total` DESC

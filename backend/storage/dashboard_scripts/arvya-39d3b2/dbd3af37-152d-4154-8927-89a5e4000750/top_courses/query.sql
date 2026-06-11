@@ -1,0 +1,1 @@
+SELECT course_title, subject, price, num_lectures, content_duration, num_subscribers FROM public.udemy_online_education_courses_dataset ORDER BY num_subscribers DESC

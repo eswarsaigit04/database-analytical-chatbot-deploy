@@ -1,0 +1,1 @@
+SELECT DATE_FORMAT(order_date,'%Y-%m') AS profit_month, ROUND(SUM(profit),2) AS profit_total FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY profit_month ORDER BY profit_month

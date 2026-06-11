@@ -1,0 +1,11 @@
+SQL RULES — Oracle
+==================
+
+Qualify tables   : ALWAYS use {schema_name}.table_name
+Month bucket     : TRUNC(date_col, 'MM') AS month
+Quarter bucket   : TRUNC(date_col, 'Q')  AS quarter
+Year bucket      : TRUNC(date_col, 'YYYY') AS year
+ROUND            : ROUND(<expr>, 2)
+Case-insensitive : UPPER(col) = UPPER('value')
+NULL safe        : NVL(col, 0)
+Distinct count   : COUNT(DISTINCT col)

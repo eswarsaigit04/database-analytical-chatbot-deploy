@@ -1,0 +1,1 @@
+SELECT category, ROUND(SUM(price)::NUMERIC, 2) AS total_price, ROUND(AVG(price)::NUMERIC, 2) AS avg_price, ROUND(AVG(discount)::NUMERIC, 2) AS avg_discount, COUNT(*) AS item_count FROM public.synthetic_dataset GROUP BY category

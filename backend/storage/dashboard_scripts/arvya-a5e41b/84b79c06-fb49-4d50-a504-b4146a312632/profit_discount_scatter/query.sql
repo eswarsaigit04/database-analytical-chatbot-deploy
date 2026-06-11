@@ -1,0 +1,1 @@
+SELECT ("Discount" * 100) AS discount_percentage, "Profit" AS profit_amount FROM public.sheet_01_sheet_01

@@ -1,0 +1,1 @@
+SELECT ship_mode AS ship_mode, ROUND(AVG(EXTRACT(EPOCH FROM (ship_date - order_date))/86400)::NUMERIC, 2) AS avg_lead_time FROM public.retails_order_full_dataset GROUP BY 1 ORDER BY 2 DESC

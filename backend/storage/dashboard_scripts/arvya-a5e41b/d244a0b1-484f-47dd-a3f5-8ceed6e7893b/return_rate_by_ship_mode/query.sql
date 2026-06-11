@@ -1,0 +1,1 @@
+SELECT `ship_mode` AS ship_mode, ROUND(SUM(CASE WHEN `returned`='Yes' THEN 1 ELSE 0 END)/COUNT(*)*100,2) AS return_rate FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `ship_mode` ORDER BY return_rate DESC

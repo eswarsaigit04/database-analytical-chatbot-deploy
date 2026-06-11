@@ -1,0 +1,692 @@
+[
+  {
+    "table_name": "sample_superstore",
+    "org_id": "arvya-39d3b2",
+    "db_id": "858ad4e6-8e03-456d-a084-7067f7bacca2",
+    "db_type": "mysql",
+    "schema_name": "defaultdb",
+    "description": "Stores individual line-item records from superstore sales, including order, customer, product, shipping, and financial details.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "row_id",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A unique numeric identifier for each row in the table.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "min_value": "1",
+        "max_value": "10194"
+      },
+      {
+        "name": "order_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The identifier of the customer order; a single order can appear in multiple rows for each product line.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "US-2023-103800",
+          "US-2023-112326",
+          "US-2023-112326",
+          "US-2023-112326",
+          "US-2023-141817"
+        ],
+        "distinct_count": 5111
+      },
+      {
+        "name": "order_date",
+        "type": "datetime",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The date and time the order was placed.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2023-01-03 00:00:00",
+          "2023-01-04 00:00:00",
+          "2023-01-04 00:00:00",
+          "2023-01-04 00:00:00",
+          "2023-01-05 00:00:00"
+        ],
+        "first_date": "2023-01-03 00:00:00",
+        "last_date": "2026-12-30 00:00:00"
+      },
+      {
+        "name": "ship_date",
+        "type": "datetime",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The date and time the order was shipped to the customer.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2023-01-07 00:00:00",
+          "2023-01-08 00:00:00",
+          "2023-01-08 00:00:00",
+          "2023-01-08 00:00:00",
+          "2023-01-12 00:00:00"
+        ],
+        "first_date": "2023-01-07 00:00:00",
+        "last_date": "2027-01-05 00:00:00"
+      },
+      {
+        "name": "ship_mode",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The shipping method chosen for the order, such as Standard Class, First Class, Second Class, or Same Day.",
+        "is_categorical": true,
+        "unique_values": [
+          "Standard Class",
+          "First Class",
+          "Second Class",
+          "Same Day"
+        ],
+        "sample_values": [
+          "Standard Class",
+          "Standard Class",
+          "Standard Class",
+          "Standard Class",
+          "Standard Class"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "customer_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The identifier used to track the customer placing the order.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "DP-13000",
+          "PO-19195",
+          "PO-19195",
+          "PO-19195",
+          "MB-18085"
+        ],
+        "distinct_count": 804
+      },
+      {
+        "name": "customer_name",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The name of the customer who placed the order.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Darren Powers",
+          "Phillina Ober",
+          "Phillina Ober",
+          "Phillina Ober",
+          "Mick Brown"
+        ],
+        "distinct_count": 800
+      },
+      {
+        "name": "segment",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The customer market segment (Consumer, Home Office, Corporate) for the order.",
+        "is_categorical": true,
+        "unique_values": [
+          "Consumer",
+          "Home Office",
+          "Corporate"
+        ],
+        "sample_values": [
+          "Consumer",
+          "Home Office",
+          "Home Office",
+          "Home Office",
+          "Consumer"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "country_region",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The country where the order was delivered (United States or Canada).",
+        "is_categorical": true,
+        "unique_values": [
+          "United States",
+          "Canada"
+        ],
+        "sample_values": [
+          "United States",
+          "United States",
+          "United States",
+          "United States",
+          "United States"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "city",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The city where the order was delivered.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Houston",
+          "Naperville",
+          "Naperville",
+          "Naperville",
+          "Philadelphia"
+        ],
+        "distinct_count": 542
+      },
+      {
+        "name": "state_province",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The state or province where the order was delivered.",
+        "is_categorical": true,
+        "unique_values": [
+          "Texas",
+          "Illinois",
+          "Pennsylvania",
+          "Kentucky",
+          "Georgia",
+          "California",
+          "Virginia",
+          "Delaware",
+          "South Carolina",
+          "Ohio",
+          "Louisiana",
+          "Oregon",
+          "Arizona",
+          "Arkansas",
+          "Michigan",
+          "Tennessee",
+          "Florida",
+          "Ontario",
+          "Indiana",
+          "Nevada",
+          "South Dakota",
+          "New York",
+          "Wisconsin",
+          "Washington",
+          "New Jersey",
+          "Missouri",
+          "North Carolina",
+          "Colorado",
+          "Alberta",
+          "Utah",
+          "Minnesota",
+          "Mississippi",
+          "Iowa",
+          "New Mexico",
+          "Massachusetts",
+          "Alabama",
+          "Idaho",
+          "Montana",
+          "Maryland",
+          "Connecticut",
+          "New Hampshire",
+          "British Columbia",
+          "Quebec",
+          "Nova Scotia",
+          "Oklahoma",
+          "Nebraska",
+          "Maine",
+          "Kansas",
+          "Rhode Island",
+          "Newfoundland and Labrador"
+        ],
+        "sample_values": [
+          "Texas",
+          "Illinois",
+          "Illinois",
+          "Illinois",
+          "Pennsylvania"
+        ],
+        "distinct_count": 59
+      },
+      {
+        "name": "postal_code",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The ZIP or postal code of the delivery address.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "77095",
+          "60540",
+          "60540",
+          "60540",
+          "19143"
+        ],
+        "distinct_count": 654
+      },
+      {
+        "name": "region",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The broad geographic region of the delivery (Central, East, South, West).",
+        "is_categorical": true,
+        "unique_values": [
+          "Central",
+          "East",
+          "South",
+          "West"
+        ],
+        "sample_values": [
+          "Central",
+          "Central",
+          "Central",
+          "Central",
+          "East"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "product_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The unique identifier for the product sold in this line item.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "OFF-PA-10000174",
+          "OFF-BI-10004094",
+          "OFF-LA-10003223",
+          "OFF-ST-10002743",
+          "OFF-AR-10003478"
+        ],
+        "distinct_count": 1862
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The product category (Office Supplies, Furniture, Technology) that the item belongs to.",
+        "is_categorical": true,
+        "unique_values": [
+          "Office Supplies",
+          "Furniture",
+          "Technology"
+        ],
+        "sample_values": [
+          "Office Supplies",
+          "Office Supplies",
+          "Office Supplies",
+          "Office Supplies",
+          "Office Supplies"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "sub_category",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The product sub-category (Paper, Binders, Labels, Storage, Art).",
+        "is_categorical": true,
+        "unique_values": [
+          "Paper",
+          "Binders",
+          "Labels",
+          "Storage",
+          "Art",
+          "Chairs",
+          "Fasteners",
+          "Phones",
+          "Furnishings",
+          "Accessories",
+          "Bookcases",
+          "Envelopes",
+          "Appliances",
+          "Tables",
+          "Supplies",
+          "Machines",
+          "Copiers"
+        ],
+        "sample_values": [
+          "Paper",
+          "Binders",
+          "Labels",
+          "Storage",
+          "Art"
+        ],
+        "distinct_count": 17
+      },
+      {
+        "name": "product_name",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The descriptive name of the product sold.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Message Book, Wirebound, Four 5 1/2\" X 4\" Forms/Pg., 200 Dupl. Sets/Book",
+          "GBC Standard Plastic Binding Systems Combs",
+          "Avery 508",
+          "SAFCO Boltless Steel Shelving",
+          "Avery Hi-Liter EverBold Pen Style Fluorescent Highlighters, 4/Pack"
+        ],
+        "distinct_count": 1849
+      },
+      {
+        "name": "sales",
+        "type": "double",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The monetary revenue generated from this line item.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "16.448",
+          "3.539999999999999",
+          "11.784",
+          "272.736",
+          "19.536"
+        ],
+        "min_value": "0.44399999999999995",
+        "max_value": "22638.48"
+      },
+      {
+        "name": "quantity",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The number of units of the product sold in this line item.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "2",
+          "3",
+          "3",
+          "3"
+        ],
+        "min_value": "1",
+        "max_value": "14"
+      },
+      {
+        "name": "discount",
+        "type": "double",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The discount rate applied to this line item (e.g., 0.2 for 20% off).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.2",
+          "0.8",
+          "0.2",
+          "0.2",
+          "0.2"
+        ],
+        "min_value": "0.0",
+        "max_value": "0.8"
+      },
+      {
+        "name": "profit",
+        "type": "double",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The net profit earned from this line item after accounting for cost and discount.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5.551199999999998",
+          "-5.487",
+          "4.271699999999999",
+          "-64.77480000000001",
+          "4.884"
+        ],
+        "min_value": "-6599.978000000001",
+        "max_value": "8399.975999999999"
+      }
+    ],
+    "column_stats": {
+      "row_id": {
+        "min_val": "1",
+        "max_val": "10194",
+        "cardinality": null
+      },
+      "order_id": {
+        "cardinality": 5111,
+        "distinct_values": []
+      },
+      "ship_mode": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Standard Class",
+          "First Class",
+          "Second Class",
+          "Same Day"
+        ]
+      },
+      "customer_id": {
+        "cardinality": 804,
+        "distinct_values": []
+      },
+      "customer_name": {
+        "cardinality": 800,
+        "distinct_values": []
+      },
+      "segment": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Consumer",
+          "Home Office",
+          "Corporate"
+        ]
+      },
+      "country_region": {
+        "cardinality": 2,
+        "distinct_values": [
+          "United States",
+          "Canada"
+        ]
+      },
+      "city": {
+        "cardinality": 542,
+        "distinct_values": []
+      },
+      "state_province": {
+        "cardinality": 59,
+        "distinct_values": [
+          "Texas",
+          "Illinois",
+          "Pennsylvania",
+          "Kentucky",
+          "Georgia",
+          "California",
+          "Virginia",
+          "Delaware",
+          "South Carolina",
+          "Ohio",
+          "Louisiana",
+          "Oregon",
+          "Arizona",
+          "Arkansas",
+          "Michigan",
+          "Tennessee",
+          "Florida",
+          "Ontario",
+          "Indiana",
+          "Nevada",
+          "South Dakota",
+          "New York",
+          "Wisconsin",
+          "Washington",
+          "New Jersey",
+          "Missouri",
+          "North Carolina",
+          "Colorado",
+          "Alberta",
+          "Utah",
+          "Minnesota",
+          "Mississippi",
+          "Iowa",
+          "New Mexico",
+          "Massachusetts",
+          "Alabama",
+          "Idaho",
+          "Montana",
+          "Maryland",
+          "Connecticut",
+          "New Hampshire",
+          "British Columbia",
+          "Quebec",
+          "Nova Scotia",
+          "Oklahoma",
+          "Nebraska",
+          "Maine",
+          "Kansas",
+          "Rhode Island",
+          "Newfoundland and Labrador"
+        ]
+      },
+      "postal_code": {
+        "cardinality": 654,
+        "distinct_values": []
+      },
+      "region": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Central",
+          "East",
+          "South",
+          "West"
+        ]
+      },
+      "product_id": {
+        "cardinality": 1862,
+        "distinct_values": []
+      },
+      "category": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Office Supplies",
+          "Furniture",
+          "Technology"
+        ]
+      },
+      "sub_category": {
+        "cardinality": 17,
+        "distinct_values": [
+          "Paper",
+          "Binders",
+          "Labels",
+          "Storage",
+          "Art",
+          "Chairs",
+          "Fasteners",
+          "Phones",
+          "Furnishings",
+          "Accessories",
+          "Bookcases",
+          "Envelopes",
+          "Appliances",
+          "Tables",
+          "Supplies",
+          "Machines",
+          "Copiers"
+        ]
+      },
+      "product_name": {
+        "cardinality": 1849,
+        "distinct_values": []
+      },
+      "sales": {
+        "min_val": "0.44399999999999995",
+        "max_val": "22638.48",
+        "cardinality": null
+      },
+      "quantity": {
+        "min_val": "1",
+        "max_val": "14",
+        "cardinality": null
+      },
+      "discount": {
+        "min_val": "0.0",
+        "max_val": "0.8",
+        "cardinality": null
+      },
+      "profit": {
+        "min_val": "-6599.978000000001",
+        "max_val": "8399.975999999999",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {
+      "order_date": {
+        "min_date": "2023-01-03 00:00:00",
+        "max_date": "2026-12-30 00:00:00"
+      },
+      "ship_date": {
+        "min_date": "2023-01-07 00:00:00",
+        "max_date": "2027-01-05 00:00:00"
+      }
+    }
+  }
+]

@@ -1,0 +1,53 @@
+CHART SELECTION HEURISTIC
+==========================
+
+Decide chart types from DATA SHAPE and BUSINESS STORY — not a preferred list.
+Ask each question in order:
+
+Q1. Is there a date/timestamp column AND a numeric column AND the sample
+    rows span at least two distinct time buckets?
+      → YES: a line_chart showing the metric trend over time is valuable.
+             Use date bucketing (month / quarter / year). Set time_column.
+      → NO : skip the trend chart entirely.
+
+Q2. Is there a categorical column (2–15 distinct values) AND a numeric
+    column — and does ranking by that category reveal insight
+    (e.g. revenue by region, profit by sub-category, spend by vendor)?
+      → YES: a bar_chart ranked DESC by the metric. Choose the categorical
+             dimension that produces the most decision-relevant ranking.
+             If profit or margin is available, prefer ranking by PROFIT
+             (not just revenue) to surface loss-makers.
+      → Consider a SECOND independent bar_chart if a different categorical
+             dimension tells a different story (e.g. one for region, one
+             for product category) — but only if both are genuinely useful.
+
+Q3. Is there a categorical column where the SHARE of total matters more
+    than the ranking (e.g. shipping mode mix, customer segment split)?
+      → YES: a donut_chart for composition. Cap at 6 slices; bucket the
+             long tail into "Other" with CASE WHEN if needed.
+      → Do NOT add a donut if a bar_chart over the same column already exists.
+
+Q4. Are there TWO numeric columns plausibly correlated or compared
+    (e.g. discount vs profit, quantity vs revenue, cost vs output)?
+      → YES: a scatter_chart reveals the relationship or trade-off.
+      → Exclude ID / primary-key columns from x_key and y_key.
+
+Q5. Does a single numeric column have a wide distribution worth seeing
+    (salary range, order value spread, lead time variance)?
+      → YES: a histogram shows shape, skew, and outliers.
+
+Q6. Does the raw table content itself answer an executive question such as
+    "show me the full breakdown" or "which are the top / worst performers"?
+      → YES: a data_table ordered by the most impactful column (e.g. profit
+             ASC to show worst performers first, or revenue DESC for top).
+             A data_table of a sub-category or product profitability ranking
+             is often the most actionable visual in the dashboard.
+
+Selection notes:
+  * line_chart is NOT a default — use it only when Q1 truly applies.
+  * bar and donut answer different questions; include both only when the
+    categorical dimensions are independent.
+  * A data_table showing ranked sub-categories, products, or customers
+    with multiple metric columns (revenue + profit + margin) is often
+    more actionable than a single-axis bar chart.
+  * Never include a chart type "just because it is available".

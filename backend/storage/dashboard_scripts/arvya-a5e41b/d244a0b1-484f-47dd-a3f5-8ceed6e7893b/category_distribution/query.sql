@@ -1,0 +1,1 @@
+SELECT `category`, COUNT(*) AS `count_category` FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `category`

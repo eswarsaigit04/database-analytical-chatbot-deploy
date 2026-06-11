@@ -1,0 +1,1 @@
+WITH totals AS (SELECT customer_name, SUM(sales) AS total_sales FROM public.retails_order_full_dataset GROUP BY customer_name), ranked AS (SELECT customer_name, total_sales, ROW_NUMBER() OVER (ORDER BY total_sales DESC) AS rn FROM totals) SELECT customer_name, total_sales FROM ranked WHERE rn <= 10 ORDER BY total_sales DESC

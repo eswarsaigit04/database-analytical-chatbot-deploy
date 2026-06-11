@@ -1,0 +1,1 @@
+SELECT sales,profit FROM public.retails_order_full_dataset

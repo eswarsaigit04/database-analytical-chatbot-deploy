@@ -1,0 +1,20 @@
+import pandas as pd
+import numpy as np
+from sqlalchemy import create_engine, text
+
+db_url      = r"mysql+mysqlconnector://avnadmin:AVNS_NXVry0cL24GSjZxRiBX@ mysql-1a731252-arvya-2737.l.aivencloud.com:23834/defaultdb"
+output_path = r"C:/Users/info/Codes/AI/Database_Analytics/Database_Analytics_V1/backend/storage/dashboard_scripts/arvya-39d3b2/858ad4e6-8e03-456d-a084-7067f7bacca2/profit_trend/data.csv"
+schema_name = r"defaultdb"
+
+with open(r"C:/Users/info/Codes/AI/Database_Analytics/Database_Analytics_V1/backend/storage/dashboard_scripts/arvya-39d3b2/858ad4e6-8e03-456d-a084-7067f7bacca2/profit_trend/query.sql", encoding="utf-8") as _f:
+    sql = _f.read()
+
+# --- preprocessing body ---
+engine = create_engine(db_url)
+with engine.connect() as conn:
+    df = pd.read_sql(text(sql), conn)
+engine.dispose()
+df['total_profit'] = pd.to_numeric(df['total_profit'], errors='coerce')
+df = df.dropna(subset=['month', 'total_profit'])
+df = df.sort_values('month')
+df.to_csv(output_path, index=False)

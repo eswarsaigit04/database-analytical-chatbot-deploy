@@ -1,0 +1,1 @@
+SELECT customer_id, customer_name, SUM(sales) AS sales, SUM(profit) AS profit, ROUND(SUM(profit)::NUMERIC / NULLIF(SUM(sales),0)::NUMERIC * 100, 2) AS margin FROM public.retails_order_full_dataset GROUP BY customer_id, customer_name ORDER BY sales DESC

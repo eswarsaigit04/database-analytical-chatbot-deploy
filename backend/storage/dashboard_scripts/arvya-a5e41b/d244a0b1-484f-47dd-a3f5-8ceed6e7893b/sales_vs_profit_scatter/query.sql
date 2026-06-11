@@ -1,0 +1,1 @@
+SELECT `sales` AS sales, `profit` AS profit FROM `retail_supply_chain_sales_dataset`

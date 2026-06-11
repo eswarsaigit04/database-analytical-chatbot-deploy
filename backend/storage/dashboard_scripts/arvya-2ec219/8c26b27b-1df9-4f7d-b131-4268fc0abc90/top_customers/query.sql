@@ -1,0 +1,1 @@
+WITH sales_per_customer AS (SELECT `customer_name`, SUM(`sales`) AS sales_amount, ROW_NUMBER() OVER (ORDER BY SUM(`sales`) DESC) AS rn FROM `defaultdb`.`sample_superstore` GROUP BY `customer_name`) SELECT `customer_name`, sales_amount FROM sales_per_customer WHERE rn <=10

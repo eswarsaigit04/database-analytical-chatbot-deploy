@@ -1,0 +1,11 @@
+SQL RULES — SQLite
+==================
+
+Qualify tables   : NO schema prefix — use bare table name
+                   ("{schema_name}" is reference only — do NOT put it in SQL)
+Month bucket     : strftime('%Y-%m', date_col) AS month
+Year bucket      : strftime('%Y',    date_col) AS year
+ROUND            : ROUND(<expr>, 2)
+Case-insensitive : col LIKE 'value' COLLATE NOCASE
+NULL safe        : COALESCE(col, 0)   -- or IFNULL
+Distinct count   : COUNT(DISTINCT col)

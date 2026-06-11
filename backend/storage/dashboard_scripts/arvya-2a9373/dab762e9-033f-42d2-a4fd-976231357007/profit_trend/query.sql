@@ -1,0 +1,1 @@
+SELECT DATE_TRUNC('month', order_date)::DATE AS month, ROUND(SUM(profit)::NUMERIC,2) AS total_profit FROM public.retails_order_full_dataset GROUP BY month ORDER BY month ASC

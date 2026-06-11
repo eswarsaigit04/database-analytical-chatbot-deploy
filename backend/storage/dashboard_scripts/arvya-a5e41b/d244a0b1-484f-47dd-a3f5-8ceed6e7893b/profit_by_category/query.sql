@@ -1,0 +1,1 @@
+SELECT `category` AS category, ROUND(SUM(`profit`),2) AS profit FROM `defaultdb`.`retail_supply_chain_sales_dataset` GROUP BY `category` ORDER BY profit DESC

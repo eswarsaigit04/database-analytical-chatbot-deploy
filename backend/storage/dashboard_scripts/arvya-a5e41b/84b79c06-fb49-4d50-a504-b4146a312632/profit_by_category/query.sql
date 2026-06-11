@@ -1,0 +1,1 @@
+SELECT "Category" AS category, ROUND(SUM("Profit")::NUMERIC, 2) AS category_profit FROM public.sheet_01_sheet_01 GROUP BY category ORDER BY category_profit DESC
