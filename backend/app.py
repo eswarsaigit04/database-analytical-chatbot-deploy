@@ -145,6 +145,40 @@ def _restore_connection_pools() -> None:
 
 _restore_connection_pools()
 
+
+def _restore_missing_schemas() -> None:
+    rows = db_registry.get_all_databases()
+    import threading
+    from pipeline.metadata_pipeline import MetadataPipeline
+    
+    for row in rows:
+        db_id = str(row.get("db_id", ""))
+        org_id = row.get("org_id", "")
+        if not db_id or not org_id:
+            continue
+        try:
+            tables_data = vector_store.get_all_indexed_tables(org_id=org_id, db_id=db_id)
+            metadatas = tables_data.get("metadatas", []) if tables_data else []
+            if not metadatas:
+                logger.info(f"Startup: db_id='{db_id}' has no schema in ChromaDB. Triggering background schema sync...")
+                pipeline = MetadataPipeline()
+                t = threading.Thread(
+                    target=pipeline.run,
+                    kwargs=dict(
+                        db_id=db_id,
+                        org_id=org_id,
+                        db_type=row["db_type"],
+                        schema_name=row.get("schema_name", "public")
+                    ),
+                    daemon=True,
+                )
+                t.start()
+        except Exception as e:
+            logger.warning(f"Startup schema check for db_id='{db_id}' failed: {e}")
+
+
+_restore_missing_schemas()
+
 # Ensure application tables exist
 ensure_chat_tables()
 ensure_org_tables()
