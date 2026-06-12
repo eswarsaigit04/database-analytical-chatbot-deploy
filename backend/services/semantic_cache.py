@@ -99,7 +99,7 @@ class SemanticCache:
         self.cache.store(query, message_id, org_id, db_id)
     """
 
-    def __init__(self, db_path: str = "./chroma_db"):
+    def __init__(self, db_path: str = None):
         self.enabled   = _env_bool("CACHE_ENABLED", True)
         self.threshold = _env_float("CACHE_SIMILARITY_THRESHOLD", 0.12)
         self.ttl_hours = _env_int("CACHE_TTL_HOURS", 24)
@@ -107,6 +107,9 @@ class SemanticCache:
         if not self.enabled:
             logger.info("SemanticCache: disabled via CACHE_ENABLED=false")
             return
+
+        if db_path is None:
+            db_path = os.getenv("CHROMA_DB_PATH", "./chroma_db")
 
         try:
             self.client   = chromadb.PersistentClient(path=db_path)

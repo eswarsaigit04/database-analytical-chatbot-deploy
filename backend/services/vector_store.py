@@ -26,7 +26,9 @@ class VectorStore:
     IDs are namespaced: {org_id}__{db_id}__{table} to prevent cross-org collisions.
     """
 
-    def __init__(self, db_path: str = "./chroma_db"):
+    def __init__(self, db_path: str = None):
+        if db_path is None:
+            db_path = os.getenv("CHROMA_DB_PATH", "./chroma_db")
         self.client = chromadb.PersistentClient(path=db_path)
         self.embedding_fn = embedding_functions.DefaultEmbeddingFunction()
         logger.info(f"VectorStore: Initialized ChromaDB at '{db_path}'")
