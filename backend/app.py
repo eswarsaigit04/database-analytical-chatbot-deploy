@@ -153,6 +153,9 @@ _ensure_users_table()
 from storage.dashboard_store import ensure_dashboard_table
 ensure_dashboard_table()
 
+from api.routes.dashboard.review_store import ensure_review_tables
+ensure_review_tables()
+
 # ---------------------------------------------------------------------------
 # Register blueprints
 # ---------------------------------------------------------------------------

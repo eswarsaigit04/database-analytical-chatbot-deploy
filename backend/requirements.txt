@@ -10,7 +10,8 @@ gunicorn==21.2.0
 # ── Auth ─────────────────────────────────────────────────────────────────────
 supertokens-python==0.27.0
 
-# ── Database drivers ─────────────────────────────────────────────────────────
+# ── Database drivers & ORM ───────────────────────────────────────────────────
+SQLAlchemy==2.0.35
 psycopg2-binary==2.9.9
 mysql-connector-python==8.3.0
 # cx_Oracle  # uncomment for Oracle support
@@ -36,3 +37,6 @@ statsmodels==0.14.4
 # ── Utilities ────────────────────────────────────────────────────────────────
 python-dotenv==1.0.1
 pydantic==2.9.2
+cryptography==43.0.3
+python-dateutil==2.9.0
+rapidfuzz==3.10.0

@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { AlertCircle, Table2, Search } from "lucide-react";
+import { Table2, Search } from "lucide-react";
 
 interface DynamicDataTableProps {
   title: string;
@@ -24,6 +24,8 @@ const ROW_OPTIONS = [10, 20, 30, 40, 50, 100];
 export function DynamicDataTable({ title, rows = [], columns = [], error }: DynamicDataTableProps) {
   const [search,   setSearch]   = useState("");
   const [pageSize, setPageSize] = useState(20);
+
+  if (error || !rows.length) return null;
   const cols = columns.length ? columns : rows.length ? Object.keys(rows[0]) : [];
 
   // Determine per-column alignment by inspecting the first non-null value
@@ -111,13 +113,12 @@ export function DynamicDataTable({ title, rows = [], columns = [], error }: Dyna
       )}
 
       {/* Body */}
-      {error || !displayed.length ? (
+      {!displayed.length ? (
         <div style={{
           flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
-          gap: 8, color: "var(--muted)", fontSize: "0.78rem", padding: "28px 18px",
+          color: "var(--muted)", fontSize: "0.78rem", padding: "28px 18px",
         }}>
-          <AlertCircle size={15} />
-          <span>{error || (search.trim() ? "No rows match the search" : "No data available")}</span>
+          No rows match the search
         </div>
       ) : (
         <div style={{ overflowX: "auto", overflowY: "auto", flex: 1 }}>

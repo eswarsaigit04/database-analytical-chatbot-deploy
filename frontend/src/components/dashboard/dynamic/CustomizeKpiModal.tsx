@@ -1,7 +1,8 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { X, Settings, Plus, Play, Trash2, Sparkles, Database, Wand2, Loader2 } from "lucide-react";
-import type { DashboardComponentResult, DashboardComponentType, DashboardComponentSize } from "@/lib/types";
+import { X, Settings, Plus, Play, Trash2, Sparkles, Database, Wand2, Loader2, XCircle } from "lucide-react";
+import type { DashboardComponentResult, DashboardComponentType, DashboardComponentSize, KpiReview } from "@/lib/types";
+import { RejectedKpiTab } from "./RejectedKpiTab";
 import { previewChart, buildWidget } from "@/lib/api/dashboard";
 import { KpiCard } from "./KpiCard";
 import { DynamicChart } from "./DynamicChart";
@@ -51,13 +52,17 @@ function normaliseColumns(raw: unknown): ColMeta[] {
 }
 
 interface CustomizeKpiModalProps {
-  components: DashboardComponentResult[];
-  selectedIds: Set<string>;
-  dbId: string;
-  dbType: string;
-  schemaName: string;
-  onClose: () => void;
-  onSave: (selectedIds: Set<string>, updatedComponents: DashboardComponentResult[]) => void;
+  components:   DashboardComponentResult[];
+  selectedIds:  Set<string>;
+  dbId:         string;
+  dbType:       string;
+  schemaName:   string;
+  onClose:      () => void;
+  onSave:       (selectedIds: Set<string>, updatedComponents: DashboardComponentResult[]) => void;
+  // review mode
+  reviewMode?:  boolean;
+  kpiReviews?:  Record<string, KpiReview>;
+  onRestoreKpi?: (componentId: string) => void;
 }
 
 export function CustomizeKpiModal({
@@ -68,7 +73,11 @@ export function CustomizeKpiModal({
   schemaName,
   onClose,
   onSave,
+  reviewMode  = false,
+  kpiReviews  = {},
+  onRestoreKpi,
 }: CustomizeKpiModalProps) {
+  const [activeTab, setActiveTab] = useState<"customize" | "rejected">("customize");
   const [localComponents, setLocalComponents] = useState<DashboardComponentResult[]>(() =>
     components.map(c => ({ ...c }))
   );
@@ -530,21 +539,62 @@ export function CustomizeKpiModal({
       >
         {/* Header */}
         <div style={{
-          padding: "16px 20px",
+          padding: "14px 20px 0",
           borderBottom: "1px solid rgba(0,0,0,0.06)",
-          display: "flex", justifyContent: "space-between", alignItems: "center",
+          display: "flex", justifyContent: "space-between", alignItems: "flex-end",
           flexShrink: 0,
         }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <span style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--foreground)" }}>
               Configure &amp; Customize Dashboard Widgets
             </span>
+            {/* Tabs */}
+            <div style={{ display: "flex", gap: 0 }}>
+              {(["customize", "rejected"] as const).map(tab => {
+                const rejectedCount = Object.values(kpiReviews).filter(r => r.status === "rejected").length;
+                const isActive = activeTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    style={{
+                      fontSize: "0.74rem", fontWeight: 600,
+                      padding: "6px 14px",
+                      border: "none", borderBottom: isActive ? "2px solid var(--primary)" : "2px solid transparent",
+                      background: "transparent",
+                      color: isActive ? "var(--primary)" : "var(--muted)",
+                      cursor: "pointer", transition: "all 0.15s",
+                      display: "flex", alignItems: "center", gap: 5,
+                    }}
+                  >
+                    {tab === "customize" ? (
+                      <><Settings size={12} /> Customize</>
+                    ) : (
+                      <>
+                        <XCircle size={12} />
+                        Rejected
+                        {rejectedCount > 0 && (
+                          <span style={{
+                            fontSize: "0.6rem", fontWeight: 700,
+                            background: isActive ? "rgba(220,38,38,0.12)" : "rgba(0,0,0,0.07)",
+                            color: isActive ? "#dc2626" : "var(--muted)",
+                            borderRadius: 99, padding: "1px 5px",
+                          }}>
+                            {rejectedCount}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <button
             onClick={onClose}
             style={{
               background: "rgba(0,0,0,0.05)", border: "none", borderRadius: "50%",
-              width: 28, height: 28, cursor: "pointer",
+              width: 28, height: 28, cursor: "pointer", marginBottom: 8,
               display: "flex", alignItems: "center", justifyContent: "center",
               color: "var(--muted)", transition: "background 0.15s",
             }}
@@ -553,7 +603,19 @@ export function CustomizeKpiModal({
           </button>
         </div>
 
-        {/* Body Split layout */}
+        {/* Rejected tab body */}
+        {activeTab === "rejected" && (
+          <div style={{ flex: 1, display: "flex", overflow: "hidden", minHeight: 0 }}>
+            <RejectedKpiTab
+              components={components}
+              kpiReviews={kpiReviews}
+              onRestore={onRestoreKpi ?? (() => {})}
+            />
+          </div>
+        )}
+
+        {/* Body Split layout — customize tab */}
+        {activeTab === "customize" && (
         <div style={{ flex: 1, display: "flex", overflow: "hidden", minHeight: 0 }}>
           {/* Left panel: selection & editing */}
           <div style={{
@@ -1519,7 +1581,10 @@ export function CustomizeKpiModal({
           </div>
         </div>
 
+        )} {/* end customize tab body */}
+
         {/* Footer */}
+        {activeTab === "customize" && (
         <div style={{
           padding: "12px 20px",
           borderTop: "1px solid rgba(0,0,0,0.06)",
@@ -1557,6 +1622,7 @@ export function CustomizeKpiModal({
             Save Changes
           </button>
         </div>
+        )} {/* end customize footer */}
       </div>
     </div>
   );

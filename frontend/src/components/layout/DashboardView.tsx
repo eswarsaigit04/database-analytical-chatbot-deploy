@@ -106,7 +106,7 @@ export default function DashboardView({ onAskAI }: { onAskAI: () => void }) {
     }).finally(() => setDbsLoaded(true));
   }, [orgId]);
 
-  const [reviewMode, setReviewMode] = useState(false);
+  const [reviewMode, setReviewMode] = useState(true);
 
   const db       = selectedDb;
   const synced   = db ? isSyncedDb(db) : false;
@@ -195,6 +195,8 @@ export default function DashboardView({ onAskAI }: { onAskAI: () => void }) {
             dbType={db!.db_type}
             schemaName={db!.schema_name}
             dbName={db!.display_name}
+            userId={user?.user_id}
+            reviewMode={reviewMode}
             dashboardMode={db!.dashboard_mode ?? "static"}
             allDatabases={allDbs}
             selectedDb={selectedDb}

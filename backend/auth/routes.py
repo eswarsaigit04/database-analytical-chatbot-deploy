@@ -219,6 +219,22 @@ def init_supertokens(app):
     from supertokens_python.framework.flask import Middleware
 
     connection_uri = os.getenv("SUPERTOKENS_CONNECTION_URI", "http://localhost:3567")
+    
+    # Fallback to localhost if the configured connection URI hostname is not resolvable
+    # (e.g. 'supertokens' container name used in Docker but running Flask on host)
+    import socket
+    from urllib.parse import urlparse
+    try:
+        parsed_uri = urlparse(connection_uri)
+        if parsed_uri.hostname:
+            socket.getaddrinfo(parsed_uri.hostname, parsed_uri.port or 80)
+    except socket.gaierror:
+        logger.warning(f"Auth: SuperTokens host '{parsed_uri.hostname}' not resolvable. Falling back to localhost.")
+        if parsed_uri.port:
+            connection_uri = f"{parsed_uri.scheme}://localhost:{parsed_uri.port}"
+        else:
+            connection_uri = f"{parsed_uri.scheme}://localhost"
+
     api_domain = os.getenv("SUPERTOKENS_API_DOMAIN", "http://localhost:5000")
     website_domain = os.getenv("SUPERTOKENS_WEBSITE_DOMAIN", "http://localhost:3000")
     cookie_domain = os.getenv("SUPERTOKENS_COOKIE_DOMAIN", None)

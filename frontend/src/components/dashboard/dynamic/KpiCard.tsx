@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Hash, DollarSign, Percent, TrendingUp, AlertCircle } from "lucide-react";
+import { Hash, DollarSign, Percent, TrendingUp } from "lucide-react";
 import iconMap from "../../../lib/iconMap.json";
 
 interface KpiCardProps {
@@ -35,6 +35,8 @@ function formatValue(value: number | string | null | undefined, format: KpiCardP
 }
 
 export function KpiCard({ title, value, format = "number", error, icon }: KpiCardProps) {
+  if (error || value === null || value === undefined || value === "") return null;
+
   const meta = FORMAT_META[format ?? "number"] ?? FORMAT_META.number;
 
   return (
@@ -57,19 +59,9 @@ export function KpiCard({ title, value, format = "number", error, icon }: KpiCar
 
       <div className="stat-label">{title}</div>
 
-      {error ? (
-        <div
-          title="Data temporarily unavailable"
-          style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--muted)", fontSize: "0.78rem", marginTop: 6, cursor: "help" }}
-        >
-          <AlertCircle size={13} />
-          <span>Unavailable</span>
-        </div>
-      ) : (
-        <div className="stat-value" style={{ marginTop: 4 }}>
-          {formatValue(value, format)}
-        </div>
-      )}
+      <div className="stat-value" style={{ marginTop: 4 }}>
+        {formatValue(value, format)}
+      </div>
     </div>
   );
 }

@@ -255,6 +255,25 @@ export type DashboardStreamEvent =
   | { type: "done"; title: string; cached: boolean; token_usage?: DashboardTokenUsage }
   | { type: "error"; message: string };
 
+// ── KPI Review ───────────────────────────────────────────────────────────────
+
+export type KpiReviewStatus = "unreviewed" | "accepted" | "rejected";
+export type DashboardReviewStatus = "review_pending" | "confirmed";
+
+export interface KpiReview {
+  component_id:    string;
+  component_title: string;
+  status:          KpiReviewStatus;
+  comment:         string | null;
+  reviewed_at:     string | null;
+}
+
+export interface DashboardReviewState {
+  dashboard_status: DashboardReviewStatus;
+  confirmed_at:     string | null;
+  kpi_reviews:      Record<string, KpiReview>;
+}
+
 // ── Org Settings ─────────────────────────────────────────────────────────────
 
 export interface OrgSettings {

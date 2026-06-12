@@ -71,3 +71,6 @@ backend/scratch/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Backup folders
+Database_Analytics_*/

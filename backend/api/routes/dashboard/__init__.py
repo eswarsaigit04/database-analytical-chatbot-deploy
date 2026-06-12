@@ -37,7 +37,8 @@ def init_dashboard_routes(vector_store, cm_get_connection, cm_release_connection
 
 # Register routes on the blueprint.
 # This import MUST come after dashboard_blueprint is defined.
-from . import routes  # noqa: F401,E402
-from . import kpi_routes  # noqa: F401,E402
+from . import routes         # noqa: F401,E402
+from . import kpi_routes     # noqa: F401,E402
+from . import review_routes  # noqa: F401,E402
 
 __all__ = ["dashboard_blueprint", "init_dashboard_routes"]

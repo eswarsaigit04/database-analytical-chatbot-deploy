@@ -12,11 +12,13 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X, ChevronRight, ChevronLeft, Database, CheckCircle2,
-  AlertCircle, Loader2, Wifi, WifiOff, Server, Lock, Eye, EyeOff,
+  Loader2, Wifi, Server, Lock, Eye, EyeOff, Info,
   UploadCloud, FileUp,
 } from "lucide-react";
 import { testConnection, getSchemas, registerDatabase, uploadDatasets } from "@/lib/api";
 import type { DBCredentials } from "@/lib/api";
+import { ToastContainer, useToast } from "@/components/ui";
+import { friendlyDBError } from "@/lib/dbErrors";
 
 /* ── types ──────────────────────────────────────────────────────────────── */
 
@@ -65,49 +67,52 @@ const STEP_LABELS: Record<Step, string> = {
 };
 const STEPS: Step[] = ["type", "creds", "schema", "done"];
 
-/* ── helpers ────────────────────────────────────────────────────────────── */
+/* ── Schema classification ───────────────────────────────────────────────── */
 
-function StepDot({ active, done, label }: { active: boolean; done: boolean; label: string }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-      <div style={{
-        width: 28, height: 28, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
-        border: `2px solid ${done ? "var(--primary)" : active ? "var(--primary)" : "var(--card-border)"}`,
-        background: done ? "var(--primary)" : active ? "rgba(46,125,50,0.12)" : "transparent",
-        transition: "all 0.25s",
-      }}>
-        {done
-          ? <CheckCircle2 size={14} color="white" />
-          : <span style={{ fontSize: "0.72rem", fontWeight: 700, color: active ? "var(--primary)" : "var(--muted)" }}>
-            {label === "Select Type" ? 1 : label === "Connection" ? 2 : label === "Schema" ? 3 : 4}
-          </span>
-        }
-      </div>
-      <span style={{ fontSize: "0.65rem", color: active ? "var(--primary)" : "var(--muted)", fontWeight: active ? 600 : 400 }}>
-        {label}
-      </span>
-    </div>
-  );
+const SYSTEM_SCHEMAS: Record<string, string[]> = {
+  postgresql: ["information_schema", "pg_catalog", "pg_toast"],
+  mysql:      ["information_schema", "mysql", "performance_schema", "sys"],
+  oracle:     ["sys", "system", "sysaux", "outln", "dbsnmp", "ctxsys", "mdsys", "ordsys", "xdb"],
+  oracledb:   ["sys", "system", "sysaux", "outln", "dbsnmp", "ctxsys", "mdsys", "ordsys", "xdb"],
+  sqlite:     [],
+};
+
+function getDefaultSchema(dbType: string, databaseName: string, username: string): string {
+  switch (dbType.toLowerCase()) {
+    case "mysql":    return databaseName || "your_database";
+    case "oracle":
+    case "oracledb": return username ? username.toUpperCase() : "your_username";
+    case "sqlite":   return "main";
+    default:         return "public";
+  }
+}
+
+function isSystemSchema(dbType: string, name: string): boolean {
+  const lower = name.toLowerCase();
+  const known = SYSTEM_SCHEMAS[dbType.toLowerCase()] ?? [];
+  return known.includes(lower) || lower.startsWith("pg_") || lower.startsWith("apex_");
 }
 
 /* ── wizard ─────────────────────────────────────────────────────────────── */
 
 export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProps) {
-  // Pre-fill org_id from context prop
   const [step, setStep] = useState<Step>("choose");
   const [form, setForm] = useState<FormState>({ ...INIT, org_id: orgId });
   const [schemas, setSchemas] = useState<string[]>([]);
+  const [detectedProvider, setDetectedProvider] = useState<string>("Self-hosted");
   const [testStatus, setTestStatus] = useState<"idle" | "testing" | "ok" | "fail">("idle");
-  const [testMsg, setTestMsg] = useState("");
   const [registering, setRegistering] = useState(false);
-  const [error, setError] = useState("");
   const [showPw, setShowPw] = useState(false);
+  const [showSslTip, setShowSslTip] = useState(false);
+  const [showOtherSchemas, setShowOtherSchemas] = useState(false);
+  const { toasts, showToast, dismiss } = useToast(6000);
 
   // File upload states
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [dragActive, setDragActive] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<"idle" | "uploading" | "success" | "fail">("idle");
   const [uploadMessage, setUploadMessage] = useState("");
+  const [uploadError, setUploadError] = useState("");
 
   const set = (k: keyof FormState, v: string | boolean) =>
     setForm(f => ({ ...f, [k]: v }));
@@ -141,9 +146,9 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
         return ext === 'csv' || ext === 'xlsx' || ext === 'xls';
       });
       if (validFiles.length < files.length) {
-        setError("Only .csv and .xlsx files are supported.");
+        setUploadError("Only .csv and .xlsx files are supported.");
       } else {
-        setError("");
+        setUploadError("");
       }
       setSelectedFiles(prev => [...prev, ...validFiles]);
     }
@@ -157,9 +162,9 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
         return ext === 'csv' || ext === 'xlsx' || ext === 'xls';
       });
       if (validFiles.length < files.length) {
-        setError("Only .csv and .xlsx files are supported.");
+        setUploadError("Only .csv and .xlsx files are supported.");
       } else {
-        setError("");
+        setUploadError("");
       }
       setSelectedFiles(prev => [...prev, ...validFiles]);
     }
@@ -173,7 +178,7 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
     if (selectedFiles.length === 0) return;
     setUploadStatus("uploading");
     setUploadMessage("");
-    setError("");
+    setUploadError("");
     try {
       const res = await uploadDatasets(selectedFiles, form.display_name, form.database_name);
       if (res.success) {
@@ -188,10 +193,11 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
       } else {
         throw new Error(res.message || "Upload failed");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "An error occurred during upload";
       setUploadStatus("fail");
-      setUploadMessage(err.message || "An error occurred during upload");
-      setError(err.message || "An error occurred during upload");
+      setUploadMessage(msg);
+      setUploadError(msg);
     }
   };
 
@@ -377,6 +383,10 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
             </div>
           </div>
 
+          {uploadError && (
+            <p style={{ fontSize: "0.76rem", color: "var(--danger)", margin: 0 }}>{uploadError}</p>
+          )}
+
           {selectedFiles.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <p style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--muted)" }}>
@@ -469,7 +479,18 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {DB_TYPES.map(db => (
-            <button key={db.id} onClick={() => { set("db_type", db.id); set("port", db.port); }}
+            <button key={db.id} onClick={() => {
+              if (db.id !== form.db_type) {
+                setForm(f => ({
+                  ...f,
+                  db_type: db.id,
+                  host: "", port: "", database_name: "",
+                  username: "", password: "",
+                  display_name: "", ssl_mode: true,
+                }));
+                setTestStatus("idle");
+              }
+            }}
               style={{
                 display: "flex", alignItems: "center", gap: 16, padding: "14px 16px",
                 borderRadius: 12, border: `2px solid ${form.db_type === db.id ? "var(--primary)" : "var(--card-border)"}`,
@@ -498,26 +519,37 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
   );
 
   /* ── Step 2: credentials ── */
-  const handleTestConn = async () => {
-    setError(""); setTestStatus("testing"); setTestMsg("");
+  const handleConnect = async () => {
+    setTestStatus("testing");
     try {
       const r = await testConnection(creds());
       if (!r.success) throw new Error(r.error ?? "Connection failed");
 
-      setTestStatus("ok"); setTestMsg("Connection successful!");
-      // Fetch schemas
-      const s = await getSchemas(creds());
-      const list = s.schemas?.length ? s.schemas : ["public"];
-      setSchemas(list);
-      if (!form.schema_name) set("schema_name", list[0]);
+      setTestStatus("ok");
+      showToast("success", "Connection successful!");
+
+      try {
+        const s = await getSchemas(creds());
+        const list = s.schemas?.length ? s.schemas : ["public"];
+        setSchemas(list);
+        setDetectedProvider(s.provider ?? "Self-hosted");
+        if (!form.schema_name) set("schema_name", list[0]);
+      } catch (schemaErr: unknown) {
+        setSchemas(["public"]);
+        set("schema_name", "public");
+        const raw = schemaErr instanceof Error ? schemaErr.message : "Unknown error";
+        const friendly = friendlyDBError(raw);
+        showToast("warning", `${friendly.code}: Could not fetch schemas — defaulting to "public". ${friendly.reason}`);
+      }
     } catch (e: unknown) {
       setTestStatus("fail");
-      setTestMsg(e instanceof Error ? e.message : "Connection failed");
-      setError(e instanceof Error ? e.message : "Connection failed");
+      const raw = e instanceof Error ? e.message : "Connection failed.";
+      const { code, reason } = friendlyDBError(raw);
+      showToast("error", `${code}: ${reason}`);
     }
   };
 
-  const canTest =
+  const canConnect =
     form.host.trim() && form.database_name.trim() &&
     form.username.trim() && form.password.trim() &&
     form.display_name.trim();
@@ -527,32 +559,32 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
       <div className="field">
         <label>Display Name *</label>
         <input value={form.display_name} onChange={e => set("display_name", e.target.value)}
-          placeholder="e.g. Production DB" />
+          placeholder="e.g. Production DB" autoComplete="off" />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 12 }}>
         <div className="field">
           <label>Host *</label>
           <input value={form.host} onChange={e => set("host", e.target.value)}
-            placeholder="db.example.com" />
+            placeholder="db.example.com" autoComplete="off" />
         </div>
         <div className="field" style={{ width: 96 }}>
           <label>Port</label>
-          <input type="number" value={form.port} onChange={e => set("port", e.target.value)} />
+          <input type="number" value={form.port} onChange={e => set("port", e.target.value)} autoComplete="off" />
         </div>
       </div>
 
       <div className="field">
         <label>Database Name *</label>
         <input value={form.database_name} onChange={e => set("database_name", e.target.value)}
-          placeholder="mydb" />
+          placeholder="mydb" autoComplete="off" />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         <div className="field">
           <label>Username *</label>
           <input value={form.username} onChange={e => set("username", e.target.value)}
-            placeholder="postgres" />
+            placeholder="Username" autoComplete="off" />
         </div>
         <div className="field">
           <label>Password *</label>
@@ -560,6 +592,7 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
             <input type={showPw ? "text" : "password"} value={form.password}
               onChange={e => set("password", e.target.value)}
               placeholder="••••••••"
+              autoComplete="new-password"
               style={{ width: "100%", paddingRight: 36 }} />
             <button type="button" onClick={() => setShowPw(v => !v)}
               style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
@@ -569,69 +602,150 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
         </div>
       </div>
 
-      <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.83rem", color: "var(--muted)" }}>
-        <input type="checkbox" checked={form.ssl_mode} onChange={e => set("ssl_mode", e.target.checked)} />
-        <Lock size={13} /> Enable SSL / TLS
-      </label>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "0.83rem", color: "var(--muted)" }}>
+          <input type="checkbox" checked={form.ssl_mode} onChange={e => set("ssl_mode", e.target.checked)} />
+          <Lock size={13} /> Enable SSL / TLS
+        </label>
+        <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+          <Info
+            size={13}
+            color="var(--muted)"
+            style={{ cursor: "pointer", flexShrink: 0 }}
+            onMouseEnter={() => setShowSslTip(true)}
+            onMouseLeave={() => setShowSslTip(false)}
+          />
+          {showSslTip && (
+            <div style={{
+              position: "absolute", bottom: "calc(100% + 6px)", left: "50%",
+              transform: "translateX(-50%)",
+              background: "var(--foreground)", color: "var(--card-bg)",
+              fontSize: "0.7rem", lineHeight: 1.5,
+              padding: "7px 10px", borderRadius: 7,
+              width: 220, zIndex: 10,
+              pointerEvents: "none",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.18)",
+            }}>
+              Encrypts the connection between this app and your database. Recommended for remote or cloud-hosted databases.{" "}
+              Check your provider's documentation — some require SSL while others may not support it.
+            </div>
+          )}
+        </div>
+      </div>
 
-      {/* Test button */}
-      <button className={`btn ${testStatus === "ok" ? "btn-outline" : "btn-primary"}`}
-        onClick={handleTestConn} disabled={!canTest || testStatus === "testing"}
-        style={{ width: "100%", justifyContent: "center" }}>
-        {testStatus === "testing"
-          ? <><Loader2 size={15} className="spin" /> Testing connection…</>
-          : testStatus === "ok"
-            ? <><Wifi size={15} /> Re-test Connection</>
-            : <><Wifi size={15} /> Test Connection</>}
-      </button>
-
-      {/* Status */}
-      {testStatus === "ok" && (
-        <div className="alert alert-success"><CheckCircle2 size={15} />{testMsg} — {schemas.length} schema(s) found.</div>
-      )}
-      {testStatus === "fail" && (
-        <div className="alert alert-error"><WifiOff size={15} />{testMsg}</div>
+      {/* Connect button — hidden once connection is established */}
+      {testStatus !== "ok" && (
+        <button className="btn btn-primary"
+          onClick={handleConnect} disabled={!canConnect || testStatus === "testing"}
+          style={{ width: "100%", justifyContent: "center" }}>
+          {testStatus === "testing"
+            ? <><Loader2 size={15} className="spin" /> Connecting…</>
+            : <><Wifi size={15} /> Connect</>}
+        </button>
       )}
     </div>
   );
 
   /* ── Step 3: schema ── */
-  const renderSchema = () => (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="alert alert-success" style={{ marginBottom: 4 }}>
-        <CheckCircle2 size={15} />
-        Connected to <strong>{form.database_name}</strong> on {form.host}
-      </div>
+  const renderSchema = () => {
+    const defaultSchema = getDefaultSchema(form.db_type, form.database_name, form.username);
+    const userSchemas   = schemas.filter(s => !isSystemSchema(form.db_type, s));
+    const systemSchemas = schemas.filter(s =>  isSystemSchema(form.db_type, s));
 
-      <p style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
-        Select the database schema that contains your tables.
-      </p>
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {schemas.map(s => (
-          <button key={s} onClick={() => set("schema_name", s)}
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "space-between",
-              padding: "14px 16px", borderRadius: 10,
-              border: `2px solid ${form.schema_name === s ? "var(--primary)" : "var(--card-border)"}`,
-              background: form.schema_name === s ? "rgba(46,125,50,0.06)" : "var(--card-bg)",
-              cursor: "pointer", transition: "all 0.18s",
-            }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <Server size={16} color={form.schema_name === s ? "var(--primary)" : "var(--muted)"} />
-              <span style={{ fontWeight: form.schema_name === s ? 700 : 500, fontSize: "0.9rem" }}>{s}</span>
-            </div>
-            {form.schema_name === s && <CheckCircle2 size={16} color="var(--primary)" />}
-          </button>
-        ))}
-      </div>
+        {/* Hint note */}
+        <div style={{
+          display: "flex", alignItems: "flex-start", gap: 8,
+          padding: "10px 13px", borderRadius: 9,
+          background: "var(--primary-bg)", border: "1px solid var(--primary-glow)",
+          fontSize: "0.78rem", color: "var(--foreground)", lineHeight: 1.5,
+        }}>
+          <Info size={14} color="var(--primary)" style={{ flexShrink: 0, marginTop: 1 }} />
+          <span>
+            Unsure? Select{" "}
+            <strong style={{ color: "var(--primary)" }}>{defaultSchema}</strong>
+            {" "} (default) or check with your DB administrator.
+          </span>
+        </div>
 
-      <div className="field">
-        <label>Or enter schema name manually</label>
-        <input value={form.schema_name} onChange={e => set("schema_name", e.target.value)} placeholder="public" />
+        {/* Provider + description */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <p style={{ fontSize: "0.85rem", color: "var(--muted)", margin: 0 }}>
+            Select the database schema that contains your tables.
+          </p>
+          <div style={{
+            display: "inline-flex", alignItems: "center", gap: 5,
+            padding: "4px 9px", borderRadius: 7,
+            background: "var(--primary-bg)", border: "1px solid var(--primary-glow)",
+            fontSize: "0.72rem", fontWeight: 600, color: "var(--primary)", flexShrink: 0,
+          }}>
+            <Database size={11} />
+            {detectedProvider}
+          </div>
+        </div>
+
+        {/* User-created schemas */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {userSchemas.map(s => (
+            <button key={s} onClick={() => set("schema_name", s)}
+              style={{
+                display: "flex", alignItems: "center", justifyContent: "space-between",
+                padding: "14px 16px", borderRadius: 10, width: "100%",
+                border: `2px solid ${form.schema_name === s ? "var(--primary)" : "var(--card-border)"}`,
+                background: form.schema_name === s ? "rgba(46,125,50,0.06)" : "var(--card-bg)",
+                cursor: "pointer", transition: "all 0.18s",
+              }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <Server size={16} color={form.schema_name === s ? "var(--primary)" : "var(--muted)"} />
+                <span style={{ fontWeight: form.schema_name === s ? 700 : 500, fontSize: "0.9rem" }}>{s}</span>
+              </div>
+              {form.schema_name === s && <CheckCircle2 size={16} color="var(--primary)" />}
+            </button>
+          ))}
+        </div>
+
+        {/* Other schemas button — reveals system schemas */}
+        {systemSchemas.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => setShowOtherSchemas(v => !v)}
+              style={{
+                display: "flex", alignItems: "center", gap: 6,
+                background: "none", border: "1px solid var(--card-border)",
+                borderRadius: 8, padding: "7px 12px", cursor: "pointer",
+                fontSize: "0.76rem", fontWeight: 600, color: "var(--muted)",
+                alignSelf: "flex-start", transition: "border-color 0.15s",
+              }}
+              onMouseEnter={e => (e.currentTarget.style.borderColor = "var(--primary)")}
+              onMouseLeave={e => (e.currentTarget.style.borderColor = "var(--card-border)")}
+            >
+              {showOtherSchemas ? "Hide" : "Other schemas"} ({systemSchemas.length})
+            </button>
+
+            {showOtherSchemas && systemSchemas.map(s => (
+              <button key={s} onClick={() => set("schema_name", s)}
+                style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                  padding: "11px 16px", borderRadius: 10, width: "100%",
+                  border: `2px solid ${form.schema_name === s ? "var(--primary)" : "var(--card-border)"}`,
+                  background: form.schema_name === s ? "rgba(46,125,50,0.06)" : "rgba(0,0,0,0.02)",
+                  cursor: "pointer", transition: "all 0.18s",
+                }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <Server size={15} color={form.schema_name === s ? "var(--primary)" : "var(--muted)"} />
+                  <span style={{ fontWeight: form.schema_name === s ? 700 : 400, fontSize: "0.85rem", color: "var(--muted)" }}>{s}</span>
+                </div>
+                {form.schema_name === s && <CheckCircle2 size={15} color="var(--primary)" />}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   /* ── Step 4: done ── */
   const renderDone = () => (
@@ -663,7 +777,6 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
   };
 
   const handleNext = async () => {
-    setError("");
     if (step === "type") return setStep("creds");
     if (step === "creds") return setStep("schema");
     if (step === "schema") {
@@ -674,13 +787,15 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
           org_id: form.org_id.trim(),
           display_name: form.display_name,
           schema_name: form.schema_name || "public",
+          provider: detectedProvider,
         });
         if (!r.success) throw new Error(r.error ?? "Registration failed");
         setStep("done");
       } catch (e: unknown) {
-        setError(e instanceof Error ? e.message : "Registration failed");
+        showToast("error", e instanceof Error ? e.message : "Registration failed.");
+      } finally {
+        setRegistering(false);
       }
-      setRegistering(false);
       return;
     }
     if (step === "done") {
@@ -689,8 +804,18 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
   };
 
   const handleBack = () => {
-    if (step === "creds") setStep("type");
-    if (step === "schema") { setStep("creds"); setTestStatus("ok"); }
+    if (step === "type") setStep("choose");
+    if (step === "creds") {
+      setForm(f => ({ ...f, host: "", port: "", database_name: "", username: "", password: "", display_name: "", ssl_mode: true }));
+      setTestStatus("idle");
+      setStep("type");
+    }
+    if (step === "schema") {
+      setForm(f => ({ ...f, host: "", port: "", database_name: "", username: "", password: "", display_name: "", ssl_mode: true, schema_name: "" }));
+      setTestStatus("idle");
+      setSchemas([]);
+      setStep("type");
+    }
   };
 
   const stepIdx = STEPS.indexOf(step);
@@ -704,6 +829,8 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
       backdropFilter: "blur(6px)",
     }}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+
+      <ToastContainer toasts={toasts} onClose={dismiss} />
 
       <motion.div initial={{ opacity: 0, scale: 0.94, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
         style={{
@@ -762,11 +889,6 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
 
         {/* Body */}
         <div style={{ flex: 1, overflowY: "auto", padding: "22px 24px" }}>
-          {error && (
-            <div className="alert alert-error" style={{ marginBottom: 16 }}>
-              <AlertCircle size={15} />{error}
-            </div>
-          )}
           <AnimatePresence mode="wait">
             <motion.div key={step} initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -18 }} transition={{ duration: 0.18 }}>
               {step === "choose" && renderChoose()}
@@ -788,7 +910,7 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
           </div>
         ) : step === "upload" ? (
           <div style={{ padding: "16px 24px", borderTop: "1px solid var(--card-border)", display: "flex", justifyContent: "space-between", gap: 10, flexShrink: 0 }}>
-            <button className="btn btn-outline" onClick={() => { setStep("choose"); setError(""); setUploadStatus("idle"); setSelectedFiles([]); }}>
+            <button className="btn btn-outline" onClick={() => { setStep("choose"); setUploadError(""); setUploadStatus("idle"); setSelectedFiles([]); }}>
               <ChevronLeft size={15} /> Back
             </button>
             <button className="btn btn-primary" onClick={onClose} style={{ minWidth: 100, justifyContent: "center" }}>
@@ -797,7 +919,7 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
           </div>
         ) : (
           <div style={{ padding: "16px 24px", borderTop: "1px solid var(--card-border)", display: "flex", justifyContent: "space-between", gap: 10, flexShrink: 0 }}>
-            {!isDone && step !== "type" ? (
+            {!isDone ? (
               <button className="btn btn-outline" onClick={handleBack}>
                 <ChevronLeft size={15} /> Back
               </button>

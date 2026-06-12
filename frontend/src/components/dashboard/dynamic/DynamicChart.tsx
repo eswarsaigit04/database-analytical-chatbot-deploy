@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { AlertCircle, Edit2 } from "lucide-react";
+import { Edit2 } from "lucide-react";
 import type { DashboardComponentSize } from "@/lib/types";
 
 interface DynamicChartProps {
@@ -16,16 +16,6 @@ const HEIGHT: Record<DashboardComponentSize, number> = {
   medium: 280,
   large:  340,
 };
-
-function toFriendlyError(raw?: string | null): string {
-  if (!raw) return "No data available";
-  const r = raw.toLowerCase();
-  if (r.includes("no data") || r.includes("empty"))          return "No data available for this chart";
-  if (r.includes("chart generation") || r.includes("plotly")) return "Chart could not be rendered";
-  if (r.includes("no sql") || r.includes("sql"))              return "Data temporarily unavailable";
-  if (r.includes("column") || r.includes("alias"))            return "Data format mismatch — try refreshing";
-  return "Data temporarily unavailable";
-}
 
 function injectTheme(html: string): string {
   const style = `<style>
@@ -43,11 +33,12 @@ export function DynamicChart({
   error,
   onEdit,
 }: DynamicChartProps) {
+  if (!plotly_html) return null;
+
   const height = HEIGHT[size] ?? 280;
 
   return (
     <div style={{ display: "flex", height: "100%", position: "relative" }}>
-      {/* ── Main chart card ──────────────────────────────────────────────── */}
       <div
         className="card"
         style={{
@@ -76,7 +67,6 @@ export function DynamicChart({
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            {/* Edit chart type button */}
             {onEdit && (
               <button
                 onClick={onEdit}
@@ -109,25 +99,14 @@ export function DynamicChart({
         </div>
 
         {/* Chart area */}
-        {error || !plotly_html ? (
-          <div style={{
-            flex: 1, display: "flex", alignItems: "center",
-            justifyContent: "center", gap: 8,
-            color: "var(--muted)", fontSize: "0.78rem", padding: 24,
-          }}>
-            <AlertCircle size={15} />
-            <span>{toFriendlyError(error)}</span>
-          </div>
-        ) : (
-          <div style={{ flex: 1, minHeight: height, width: "100%" }}>
-            <iframe
-              srcDoc={injectTheme(plotly_html)}
-              style={{ width: "100%", height: "100%", border: "none", display: "block" }}
-              title={title}
-              sandbox="allow-scripts"
-            />
-          </div>
-        )}
+        <div style={{ flex: 1, minHeight: height, width: "100%" }}>
+          <iframe
+            srcDoc={injectTheme(plotly_html)}
+            style={{ width: "100%", height: "100%", border: "none", display: "block" }}
+            title={title}
+            sandbox="allow-scripts"
+          />
+        </div>
       </div>
     </div>
   );

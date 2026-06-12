@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, RefreshCw, Sparkles, AlertCircle, X, Settings } from "lucide-react";
+import { ChevronDown, RefreshCw, Sparkles, AlertCircle, X, Settings, CheckCircle } from "lucide-react";
 import type { DatabaseRecord } from "@/lib/api";
 
 import type {
@@ -8,12 +8,15 @@ import type {
   DashboardComponentType,
   DashboardStreamEvent,
   DashboardTokenUsage,
+  DashboardReviewState,
+  KpiReviewStatus,
 } from "@/lib/types";
 import {
   streamDashboard,
   refreshDashboard,
   liveRefreshDashboard,
 } from "@/lib/api";
+import { fetchReviewState, submitKpiReview, confirmDashboard, restoreKpi } from "@/lib/api/review";
 import { useDashboardState } from "@/context/DashboardStateContext";
 import { KpiCard }           from "./KpiCard";
 import { KpiSelector }       from "./KpiSelector";
@@ -31,6 +34,8 @@ interface DynamicDashboardProps {
   dbType:          string;
   schemaName:      string;
   dbName:          string;
+  userId?:         string;
+  reviewMode?:     boolean;
   dashboardMode?:  "static" | "realtime";
   allDatabases?:   DatabaseRecord[];
   selectedDb?:     DatabaseRecord | null;
@@ -536,16 +541,15 @@ function ExpandedChartModal({
                 title={comp.title}
                 sandbox="allow-scripts"
               />
-            ) : (
-              <div style={{
-                flex: 1, display: "flex", alignItems: "center",
-                justifyContent: "center", gap: 8,
-                color: "var(--muted)", fontSize: "0.82rem",
-              }}>
-                <AlertCircle size={15} />
-                <span>{toFriendlyError(comp.error)}</span>
+            ) : comp.table_data?.length ? (
+              <div style={{ flex: 1, overflow: "auto", padding: 16 }}>
+                <DynamicDataTable
+                  title={comp.title}
+                  rows={comp.table_data}
+                  columns={comp.table_columns}
+                />
               </div>
-            )}
+            ) : null}
           </div>
         </div>
       </div>
@@ -574,13 +578,16 @@ function ChartWrapper({
   const rawRows = getRawRows(comp, xKey, yKey);
   const displayHtml = filterState.filteredHtml ?? comp.plotly_html;
 
-  const inner = comp.type === "data_table"
+  // Fallback: if chart has no rendered HTML but has raw table_data, show as table
+  const useTableFallback = comp.type !== "data_table" && !displayHtml && !!comp.table_data?.length;
+
+  const inner = comp.type === "data_table" || useTableFallback
     ? (
       <DynamicDataTable
         title={comp.title}
         rows={comp.table_data}
         columns={comp.table_columns}
-        error={comp.error}
+        error={undefined}
       />
     ) : (
       <DynamicChart
@@ -606,7 +613,8 @@ function ChartWrapper({
 // ─── DynamicDashboard ─────────────────────────────────────────────────────────
 
 export default function DynamicDashboard({
-  orgId, dbId, dbType, schemaName, dbName, dashboardMode = "static",
+  orgId, dbId, dbType, schemaName, dbName, userId,
+  reviewMode = false, dashboardMode = "static",
   allDatabases = [], selectedDb = null, onDbChange,
 }: DynamicDashboardProps) {
   const { getSnapshot, saveSnapshot, clearSnapshot } = useDashboardState();
@@ -634,6 +642,10 @@ export default function DynamicDashboard({
 
   // Customize KPI states
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
+
+  // Review state
+  const emptyReview: DashboardReviewState = { dashboard_status: "review_pending", confirmed_at: null, kpi_reviews: {} };
+  const [reviewState, setReviewState] = useState<DashboardReviewState>(emptyReview);
 
   const handleSaveCustomization = (nextSelectedIds: Set<string>, nextComponents: DashboardComponentResult[]) => {
     setComponents(nextComponents);
@@ -746,6 +758,86 @@ export default function DynamicDashboard({
 
   useEffect(() => { startStreamRef.current = startStream; }, [startStream]);
 
+  // Load review state whenever reviewMode is active and db/user is known
+  useEffect(() => {
+    if (!reviewMode || !orgId || !dbId || !userId) return;
+    fetchReviewState({ org_id: orgId, db_id: dbId })
+      .then(state => setReviewState(state))
+      .catch(() => {});
+  }, [reviewMode, orgId, dbId, userId]); // eslint-disable-line
+
+  // Reset review to pending when dashboard regenerates
+  const handleRefreshWithReview = () => {
+    if (reviewMode && userId) {
+      setReviewState(emptyReview);
+    }
+    userCustomizedRef.current = false;
+    startStream(true);
+  };
+
+  // KPI review handlers — optimistic: update UI immediately, persist in background
+  const handleKpiReview = (
+    componentId: string,
+    title: string,
+    status: KpiReviewStatus,
+    comment: string,
+  ) => {
+    if (!userId) return;
+
+    // Update UI immediately
+    setReviewState(prev => ({
+      ...prev,
+      kpi_reviews: {
+        ...prev.kpi_reviews,
+        [componentId]: { component_id: componentId, component_title: title, status, comment: comment || null, reviewed_at: new Date().toISOString() },
+      },
+    }));
+
+    // Auto-hide rejected components from dashboard
+    if (status === "rejected") {
+      setSelectedIds(prev => {
+        const next = new Set(prev);
+        next.delete(componentId);
+        return next;
+      });
+    } else if (status === "accepted") {
+      // Restore to visible if previously hidden
+      setSelectedIds(prev => new Set([...prev, componentId]));
+    }
+
+    // Persist to backend (fire and forget — UI already updated)
+    submitKpiReview({ db_id: dbId, component_id: componentId, component_title: title, status, comment })
+      .catch(() => showToast("error", "Failed to save review — changes may not persist"));
+  };
+
+  const handleConfirmReview = () => {
+    if (!userId) return;
+
+    // Update UI immediately
+    setReviewState(prev => ({ ...prev, dashboard_status: "confirmed", confirmed_at: new Date().toISOString() }));
+    showToast("success", "Dashboard confirmed");
+
+    // Persist in background
+    confirmDashboard({ db_id: dbId })
+      .catch(() => showToast("error", "Failed to save confirmation — changes may not persist"));
+  };
+
+  const handleRestoreKpi = (componentId: string) => {
+    if (!userId) return;
+
+    // Update UI immediately
+    setReviewState(prev => {
+      const next = { ...prev.kpi_reviews };
+      delete next[componentId];
+      return { ...prev, kpi_reviews: next };
+    });
+    setSelectedIds(prev => new Set([...prev, componentId]));
+
+    // Persist in background
+    restoreKpi({ db_id: dbId, component_id: componentId })
+      .catch(() => showToast("error", "Failed to restore KPI — changes may not persist"));
+  };
+
   // Skip streaming on mount if we already have a snapshot for this dbId
   useEffect(() => {
     if (!orgId || !dbId) return;
@@ -757,7 +849,7 @@ export default function DynamicDashboard({
     return () => { clearTimeout(t); abortRef.current?.abort(); };
   }, [orgId, dbId]); // eslint-disable-line
 
-  const handleRefresh = () => { userCustomizedRef.current = false; startStream(true); };
+  const handleRefresh = handleRefreshWithReview;
 
   // ── Real-time polling ────────────────────────────────────────────────────
   useEffect(() => {
@@ -814,17 +906,24 @@ export default function DynamicDashboard({
   const kpiCards    = components.filter(c => c.type === "kpi_card");
   const chartComps  = components.filter(c => c.type !== "kpi_card");
 
-  const visibleKpis = selectedIds.size > 0
+  const visibleKpis = (selectedIds.size > 0
     ? kpiCards.filter(c => selectedIds.has(c.id))
-    : kpiCards;
+    : kpiCards
+  ).filter(c =>
+    !c.error &&
+    c.kpi_value !== null &&
+    c.kpi_value !== undefined &&
+    c.kpi_value !== ""
+  );
 
   const visibleCharts = (selectedIds.size > 0
     ? chartComps.filter(c => selectedIds.has(c.id))
     : chartComps
   ).filter(c => {
-    if (c.error) return false;
     if (c.type === "data_table") return !!c.table_data && c.table_data.length > 0;
-    return !!c.plotly_html;
+    // chart: show if it has plotly_html, OR can fall back to table_data
+    if (c.plotly_html) return true;
+    return !!c.table_data && c.table_data.length > 0;
   });
 
   const kpiColCount  = Math.min(visibleKpis.length, 4);
@@ -834,6 +933,7 @@ export default function DynamicDashboard({
   return (
     <div>
       <ToastContainer toasts={toasts} onClose={dismiss} />
+
       {/* ── Header ── */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -874,6 +974,9 @@ export default function DynamicDashboard({
               disabled={busy}
               label="KPIs"
               headerTitle="Configure Dashboard"
+              reviewMode={reviewMode}
+              kpiReviews={reviewState.kpi_reviews}
+              onReviewSave={handleKpiReview}
             />
           )}
 
@@ -922,6 +1025,23 @@ export default function DynamicDashboard({
             <RefreshCw size={12} style={{ animation: busy ? "spin 1s linear infinite" : "none" }} />
             {isLoading ? "Generating…" : "Refresh"}
           </button>
+
+          {reviewMode && !busy && components.length > 0 && reviewState.dashboard_status !== "confirmed" && (
+            <button
+              onClick={handleConfirmReview}
+              style={{
+                display: "flex", alignItems: "center", gap: 5,
+                fontSize: "0.72rem", fontWeight: 600, color: "#fff",
+                background: "#d97706", border: "none", borderRadius: 6,
+                padding: "5px 10px", cursor: "pointer", transition: "background 0.15s",
+              }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = "#b45309"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = "#d97706"; }}
+            >
+              <CheckCircle size={12} />
+              Confirm
+            </button>
+          )}
         </div>
       </div>
 
@@ -982,6 +1102,9 @@ export default function DynamicDashboard({
           schemaName={schemaName}
           onClose={() => setIsCustomizeOpen(false)}
           onSave={handleSaveCustomization}
+          reviewMode={reviewMode}
+          kpiReviews={reviewState.kpi_reviews}
+          onRestoreKpi={handleRestoreKpi}
         />
       )}
 
