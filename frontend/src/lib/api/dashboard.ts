@@ -149,12 +149,22 @@ export interface DashboardStatusResponse {
 }
 
 export async function getDashboardStatus(org_id: string, db_id: string): Promise<DashboardStatusResponse> {
-  const res = await fetch(
-    `${API_BASE}/api/dashboard/status?org_id=${encodeURIComponent(org_id)}&db_id=${encodeURIComponent(db_id)}`,
-    { credentials: "include" },
-  );
-  if (!res.ok) return { success: false, cached: false };
-  return res.json();
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/dashboard/status?org_id=${encodeURIComponent(org_id)}&db_id=${encodeURIComponent(db_id)}`,
+      { credentials: "include" },
+    );
+    if (!res.ok) return { success: false, cached: false };
+    const json = await res.json();
+    return {
+      success:      Boolean(json.success),
+      cached:       Boolean(json.cached),
+      generated_at: typeof json.generated_at === "string" ? json.generated_at : undefined,
+      age_minutes:  typeof json.age_minutes  === "number" ? json.age_minutes  : undefined,
+    };
+  } catch {
+    return { success: false, cached: false };
+  }
 }
 
 
@@ -248,6 +258,7 @@ export async function fetchEligibleColumns(params: {
   schema_name: string;
   table_name: string;
   org_id?: string;
+  widget_type?: DashboardComponentType;
 }): Promise<EligibleColumnsResponse> {
   try {
     const res = await fetch(`${API_BASE}/api/dashboard/eligible-columns`, {
