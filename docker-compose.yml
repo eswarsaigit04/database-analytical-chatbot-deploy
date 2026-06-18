@@ -19,6 +19,7 @@ services:
     environment:
       POSTGRESQL_CONNECTION_URI: "postgresql://doadmin:AVNS_hFkQoEOX71rdlUuvqjr@db-pgsql-blr1-00736-do-user-37471283-0.m.db.ondigitalocean.com:25061/defaultdb?sslmode=require"
       POSTGRESQL_CONNECTION_POOL_SIZE: 3
+      POSTGRESQL_TABLE_SCHEMA: "public"
     ports:
       - "3567:3567"
     restart: unless-stopped
@@ -39,6 +40,11 @@ services:
       - "5000:5000"
     env_file:
       - ./backend/.env
+    environment:
+      SUPERTOKENS_CONNECTION_URI: "http://supertokens:3567"
+      SUPERTOKENS_API_DOMAIN: "http://168.144.180.32:5000"
+      SUPERTOKENS_WEBSITE_DOMAIN: "http://168.144.180.32:3000"
+      CORS_ORIGINS: "http://168.144.180.32:3000"
     volumes:
       - chroma_data:/app/storage/chroma_db
       - dataset_storage:/app/dataset_storage

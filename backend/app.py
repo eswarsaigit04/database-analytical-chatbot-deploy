@@ -5,12 +5,17 @@ Database Analytics — Flask application entry point.
 """
 
 import os
+from dotenv import load_dotenv
+
+# Load environment variables from the absolute path to backend/.env first,
+# BEFORE any database connection, pooling, or routing modules are imported.
+_backend_dir = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(_backend_dir, ".env"))
 
 from flask import Flask, g
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
-from dotenv import load_dotenv
 
 from utils.logger import logger
 
@@ -44,8 +49,6 @@ from api.routes.history import history_blueprint
 from api.routes.settings import settings_blueprint
 from api.routes.dashboard import dashboard_blueprint, init_dashboard_routes
 from api.routes.notifications.routes import notifications_blueprint
-
-load_dotenv()
 
 # ---------------------------------------------------------------------------
 # Flask app

@@ -262,7 +262,7 @@ class MetadataPipeline:
         finally:
             try:
                 from pipeline.connection_manager import close_pool
-                close_pool(db_id)
+                close_pool(db_id, evict_registry=False)
             except Exception as e:
                 logger.warning(f"MetadataPipeline: Failed to close pool after run: {e}")
 
@@ -455,6 +455,6 @@ class MetadataPipeline:
         finally:
             try:
                 from pipeline.connection_manager import close_pool
-                close_pool(db_id)
+                close_pool(db_id, evict_registry=False)
             except Exception as e:
                 logger.warning(f"MetadataPipeline: Failed to close pool after smart_sync: {e}")

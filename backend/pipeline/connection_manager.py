@@ -318,11 +318,11 @@ def release_connection(db_id: str, conn) -> None:
             pass
 
 
-def close_pool(db_id: str) -> None:
+def close_pool(db_id: str, evict_registry: bool = True) -> None:
     """
-    Closes and removes the pool for a db_id, and evicts it from the in-memory
-    registry so stale entries cannot recreate a pool after deletion.
-    Called when a DB is deregistered or reset.
+    Closes and removes the pool for a db_id.
+    If evict_registry is True, also evicts it from the in-memory registry
+    so stale entries cannot recreate a pool after deletion.
     """
     try:
         if db_id in _pools:
@@ -337,7 +337,8 @@ def close_pool(db_id: str) -> None:
     except Exception as e:
         logger.error(f"ConnectionManager: close_pool error for db_id='{db_id}': {e}")
     finally:
-        _db_registry.pop(db_id, None)
+        if evict_registry:
+            _db_registry.pop(db_id, None)
 
 
 def test_connection(
