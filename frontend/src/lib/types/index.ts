@@ -199,14 +199,20 @@ export interface DashboardComponentResult {
   table_columns?: string[];
   // error state
   error?: string | null;
+  // Chart axis labels — set by LLM, used by chart renderer for human-readable titles
+  x_label?: string | null;
+  y_label?: string | null;
   // Internal fields — stored by backend for filter/rebucket re-execution (not rendered)
   _sql?: string;
+  _icon?: string | null;
   _x_key?: string | null;
   _y_key?: string | null;
   _label_key?: string | null;
   _value_key?: string | null;
   _format?: string | null;
   _time_column?: string | null;
+  _x_label?: string | null;
+  _y_label?: string | null;
   // LLM-decided filter config — persisted through all re-executions
   filter?: ComponentFilter;
 }

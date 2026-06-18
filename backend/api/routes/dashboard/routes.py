@@ -17,6 +17,7 @@ from flask import Response, g, jsonify, request, stream_with_context
 from auth.routes import require_auth
 from storage import dashboard_store
 from utils.logger import logger
+from services.schema_config_builder import load_cleaning_config
 
 from . import context
 from .executor import _execute_component, _run_pipeline
@@ -104,8 +105,8 @@ def refresh_dashboard():
     org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
     user_id     = getattr(g, "user_id", None)
     db_id       = data.get("db_id", "")
-    db_type     = data.get("db_type", "postgresql")
-    schema_name = data.get("schema_name", "public")
+    db_type     = data.get("db_type") or "postgresql"
+    schema_name = data.get("schema_name") or "public"
 
     if db_id:
         dashboard_store.delete_dashboard(org_id, db_id)
@@ -131,8 +132,8 @@ def filter_dashboard():
     data        = request.get_json() or {}
     org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
     db_id       = data.get("db_id", "")
-    db_type     = data.get("db_type", "postgresql")
-    schema_name = data.get("schema_name", "public")
+    db_type     = data.get("db_type") or "postgresql"
+    schema_name = data.get("schema_name") or "public"
     period      = data.get("period", "all")
 
     if not db_id:
@@ -144,6 +145,7 @@ def filter_dashboard():
 
     cached_components = cached.get("components", [])
     title             = cached.get("title", "Database Dashboard")
+    schema_cfg        = load_cleaning_config(org_id, db_id)
 
     def worker(event_q, SENTINEL):
         try:
@@ -151,6 +153,7 @@ def filter_dashboard():
                 rendered = _execute_component(
                     comp, db_id, org_id=org_id, db_type=db_type,
                     period=period, schema_name=schema_name,
+                    _schema_cfg=schema_cfg,
                 )
                 event_q.put({"type": "component", "component": rendered})
             event_q.put({"type": "done", "title": title, "cached": True})
@@ -175,8 +178,8 @@ def rebucket_dashboard():
     data        = request.get_json() or {}
     org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
     db_id       = data.get("db_id", "")
-    db_type     = data.get("db_type", "postgresql")
-    schema_name = data.get("schema_name", "public")
+    db_type     = data.get("db_type") or "postgresql"
+    schema_name = data.get("schema_name") or "public"
     granularity = data.get("granularity", "month")
     period      = data.get("period", "all")
     comp_ids    = data.get("comp_ids")
@@ -192,18 +195,26 @@ def rebucket_dashboard():
 
     cached_components = cached.get("components", [])
     title             = cached.get("title", "Database Dashboard")
+    schema_cfg        = load_cleaning_config(org_id, db_id)
 
     def worker(event_q, SENTINEL):
         try:
             for comp in cached_components:
-                time_col = comp.get("_time_column") or comp.get("time_column")
-                if not time_col:
-                    continue
                 if comp_ids and comp.get("id") not in comp_ids:
                     continue
 
-                sql = comp.get("_sql", "").strip()
-                if not sql:
+                time_col = comp.get("_time_column") or comp.get("time_column")
+                sql      = comp.get("_sql", "").strip()
+
+                if not time_col or not sql:
+                    # Non-time component (KPI card, static table, etc.) — re-execute
+                    # as-is so the frontend receives a fresh copy and stays in sync.
+                    rendered = _execute_component(
+                        comp, db_id, org_id=org_id, db_type=db_type,
+                        period=period, schema_name=schema_name,
+                        _schema_cfg=schema_cfg,
+                    )
+                    event_q.put({"type": "component", "component": rendered})
                     continue
 
                 rebucketed = _rebucket_sql(sql, time_col, granularity, db_type)
@@ -219,6 +230,7 @@ def rebucket_dashboard():
                 rendered = _execute_component(
                     comp_copy, db_id, org_id=org_id, db_type=db_type,
                     period="all", schema_name=schema_name,
+                    _schema_cfg=schema_cfg,
                 )
                 rendered["_granularity"] = granularity
                 event_q.put({"type": "component", "component": rendered})
@@ -249,10 +261,13 @@ def filter_bins_endpoint():
     data        = request.get_json() or {}
     org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
     db_id       = data.get("db_id", "")
-    db_type     = data.get("db_type", "postgresql")
-    schema_name = data.get("schema_name", "public")
+    db_type     = data.get("db_type") or "postgresql"
+    schema_name = data.get("schema_name") or "public"
     comp_id     = data.get("comp_id", "")
-    bins        = int(data.get("bins", 20))
+    try:
+        bins = int(data.get("bins") or 20)
+    except (TypeError, ValueError):
+        bins = 20
     period      = data.get("period", "all")
 
     if not db_id or not comp_id:
@@ -373,8 +388,8 @@ def live_refresh_dashboard():
     data        = request.get_json() or {}
     org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
     db_id       = data.get("db_id", "")
-    db_type     = data.get("db_type", "postgresql")
-    schema_name = data.get("schema_name", "public")
+    db_type     = data.get("db_type") or "postgresql"
+    schema_name = data.get("schema_name") or "public"
 
     if not db_id:
         return jsonify({"success": False, "message": "db_id is required"}), 400
@@ -432,8 +447,8 @@ def preview_chart():
     db_id       = data.get("db_id", "")
     comp        = data.get("component", {})
     new_type    = data.get("type", "")
-    db_type     = data.get("db_type", "postgresql")
-    schema_name = data.get("schema_name", "public")
+    db_type     = data.get("db_type") or "postgresql"
+    schema_name = data.get("schema_name") or "public"
 
     if not db_id or not comp or not new_type:
         return jsonify({"success": False, "message": "db_id, component, and type are required"}), 400

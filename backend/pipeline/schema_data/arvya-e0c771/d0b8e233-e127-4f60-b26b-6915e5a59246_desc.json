@@ -1,0 +1,336 @@
+[
+  {
+    "table_name": "netflix_titles",
+    "org_id": "arvya-e0c771",
+    "db_id": "d0b8e233-e127-4f60-b26b-6915e5a59246",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores metadata for titles available on Netflix, containing identifiers, descriptive details, and classification information used for cataloging and content discovery.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "show_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique identifier for each Netflix title.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "s1",
+          "s2",
+          "s3",
+          "s4",
+          "s5"
+        ],
+        "distinct_count": 8807
+      },
+      {
+        "name": "type",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Specifies whether the title is a Movie or a TV Show.",
+        "is_categorical": true,
+        "unique_values": [
+          "Movie",
+          "TV Show"
+        ],
+        "sample_values": [
+          "Movie",
+          "TV Show",
+          "TV Show",
+          "TV Show",
+          "TV Show"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "title",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Official title of the Netflix release.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Dick Johnson Is Dead",
+          "Blood & Water",
+          "Ganglands",
+          "Jailbirds New Orleans",
+          "Kota Factory"
+        ],
+        "distinct_count": 8807
+      },
+      {
+        "name": "director",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Name(s) of the director(s) credited for the title.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Kirsten Johnson",
+          "Julien Leclercq",
+          "Mike Flanagan",
+          "Robert Cullen, Jos\u00e9 Luis Ucha",
+          "Haile Gerima"
+        ],
+        "distinct_count": 4528
+      },
+      {
+        "name": "cast",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Comma-separated list of principal cast members appearing in the title.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Ama Qamata, Khosi Ngema, Gail Mabalane, Thabang Molaba, Dillon Windvogel, Natasha Thahane, Arno Greeff, Xolile Tshabalala, Getmore Sithole, Cindy Mahlangu, Ryle De Morny, Greteli Fincham, Sello Maake Ka-Ncube, Odwa Gwanya, Mekaila Mathys, Sandi Schultz, Duane Williams, Shamilla Miller, Patrick Mofokeng",
+          "Sami Bouajila, Tracy Gotoas, Samuel Jouy, Nabiha Akkari, Sofia Lesaffre, Salim Kechiouche, Noureddine Farihi, Geert Van Rampelberg, Bakary Diombera",
+          "Mayur More, Jitendra Kumar, Ranjan Raj, Alam Khan, Ahsaas Channa, Revathi Pillai, Urvi Singh, Arun Kumar",
+          "Kate Siegel, Zach Gilford, Hamish Linklater, Henry Thomas, Kristin Lehman, Samantha Sloyan, Igby Rigney, Rahul Kohli, Annarah Cymone, Annabeth Gish, Alex Essoe, Rahul Abburi, Matt Biedel, Michael Trucco, Crystal Balint, Louis Oliver",
+          "Vanessa Hudgens, Kimiko Glenn, James Marsden, Sofia Carson, Liza Koshy, Ken Jeong, Elizabeth Perkins, Jane Krakowski, Michael McKean, Phil LaMarr"
+        ],
+        "distinct_count": 7692
+      },
+      {
+        "name": "country",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Country of origin for the title.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "United States",
+          "South Africa",
+          "India",
+          "United States, Ghana, Burkina Faso, United Kingdom, Germany, Ethiopia",
+          "United Kingdom"
+        ],
+        "distinct_count": 748
+      },
+      {
+        "name": "date_added",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Calendar date on which the title was added to Netflix's catalog.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "September 25, 2021",
+          "September 24, 2021",
+          "September 24, 2021",
+          "September 24, 2021",
+          "September 24, 2021"
+        ],
+        "distinct_count": 1767
+      },
+      {
+        "name": "release_year",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Year the title was originally released.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2020",
+          "2021",
+          "2021",
+          "2021",
+          "2021"
+        ],
+        "min_value": "1925",
+        "max_value": "2021"
+      },
+      {
+        "name": "rating",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Content rating indicating viewer suitability or age appropriateness.",
+        "is_categorical": true,
+        "unique_values": [
+          "74 min",
+          "TV-Y",
+          "TV-Y7-FV",
+          "TV-G",
+          "66 min",
+          "TV-14",
+          "84 min",
+          "TV-MA",
+          "TV-Y7",
+          "G",
+          "NC-17",
+          "PG",
+          "TV-PG",
+          "PG-13",
+          "R",
+          "UR",
+          "NR"
+        ],
+        "sample_values": [
+          "PG-13",
+          "TV-MA",
+          "TV-MA",
+          "TV-MA",
+          "TV-MA"
+        ],
+        "distinct_count": 17
+      },
+      {
+        "name": "duration",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Length of the title, expressed in minutes for movies or number of seasons for series.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "90 min",
+          "2 Seasons",
+          "1 Season",
+          "1 Season",
+          "2 Seasons"
+        ],
+        "distinct_count": 220
+      },
+      {
+        "name": "listed_in",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Genres and formats that categorize the title.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Documentaries",
+          "International TV Shows, TV Dramas, TV Mysteries",
+          "Crime TV Shows, International TV Shows, TV Action & Adventure",
+          "Docuseries, Reality TV",
+          "International TV Shows, Romantic TV Shows, TV Comedies"
+        ],
+        "distinct_count": 514
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Short synopsis of the title's plot or premise.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "As her father nears the end of his life, filmmaker Kirsten Johnson stages his death in inventive and comical ways to help them both face the inevitable.",
+          "After crossing paths at a party, a Cape Town teen sets out to prove whether a private-school swimming star is her sister who was abducted at birth.",
+          "To protect his family from a powerful drug lord, skilled thief Mehdi and his expert team of robbers are pulled into a violent and deadly turf war.",
+          "Feuds, flirtations and toilet talk go down among the incarcerated women at the Orleans Justice Center in New Orleans on this gritty reality series.",
+          "In a city of coaching centers known to train India\u2019s finest collegiate minds, an earnest but unexceptional student and his friends navigate campus life."
+        ],
+        "distinct_count": 8775
+      }
+    ],
+    "column_stats": {
+      "show_id": {
+        "cardinality": 8807,
+        "distinct_values": []
+      },
+      "type": {
+        "cardinality": 2,
+        "distinct_values": [
+          "Movie",
+          "TV Show"
+        ]
+      },
+      "title": {
+        "cardinality": 8807,
+        "distinct_values": []
+      },
+      "director": {
+        "cardinality": 4528,
+        "distinct_values": []
+      },
+      "cast": {
+        "cardinality": 7692,
+        "distinct_values": []
+      },
+      "country": {
+        "cardinality": 748,
+        "distinct_values": []
+      },
+      "date_added": {
+        "cardinality": 1767,
+        "distinct_values": []
+      },
+      "release_year": {
+        "min_val": "1925",
+        "max_val": "2021",
+        "cardinality": null
+      },
+      "rating": {
+        "cardinality": 17,
+        "distinct_values": [
+          "74 min",
+          "TV-Y",
+          "TV-Y7-FV",
+          "TV-G",
+          "66 min",
+          "TV-14",
+          "84 min",
+          "TV-MA",
+          "TV-Y7",
+          "G",
+          "NC-17",
+          "PG",
+          "TV-PG",
+          "PG-13",
+          "R",
+          "UR",
+          "NR"
+        ]
+      },
+      "duration": {
+        "cardinality": 220,
+        "distinct_values": []
+      },
+      "listed_in": {
+        "cardinality": 514,
+        "distinct_values": []
+      },
+      "description": {
+        "cardinality": 8775,
+        "distinct_values": []
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

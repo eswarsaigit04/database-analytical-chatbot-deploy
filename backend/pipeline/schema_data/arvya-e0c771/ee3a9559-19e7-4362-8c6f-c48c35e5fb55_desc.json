@@ -1,0 +1,250 @@
+[
+  {
+    "table_name": "studentsperformance",
+    "org_id": "arvya-e0c771",
+    "db_id": "ee3a9559-19e7-4362-8c6f-c48c35e5fb55",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores demographic information and standardized test scores for students.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "gender",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Represents the student\u2019s gender, either male or female.",
+        "is_categorical": true,
+        "unique_values": [
+          "male",
+          "female"
+        ],
+        "sample_values": [
+          "female",
+          "female",
+          "female",
+          "male",
+          "male"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "race/ethnicity",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Denotes the student\u2019s race or ethnicity group, such as group A through group E.",
+        "is_categorical": true,
+        "unique_values": [
+          "group D",
+          "group A",
+          "group E",
+          "group B",
+          "group C"
+        ],
+        "sample_values": [
+          "group B",
+          "group C",
+          "group B",
+          "group A",
+          "group C"
+        ],
+        "distinct_count": 5
+      },
+      {
+        "name": "parental level of education",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Specifies the highest educational attainment of the student\u2019s parent, ranging from high school to master\u2019s degree.",
+        "is_categorical": true,
+        "unique_values": [
+          "master's degree",
+          "some college",
+          "bachelor's degree",
+          "high school",
+          "associate's degree",
+          "some high school"
+        ],
+        "sample_values": [
+          "bachelor's degree",
+          "some college",
+          "master's degree",
+          "associate's degree",
+          "some college"
+        ],
+        "distinct_count": 6
+      },
+      {
+        "name": "lunch",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicates whether the student receives free/reduced or standard lunch.",
+        "is_categorical": true,
+        "unique_values": [
+          "free/reduced",
+          "standard"
+        ],
+        "sample_values": [
+          "standard",
+          "standard",
+          "standard",
+          "free/reduced",
+          "standard"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "test preparation course",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Shows if the student completed a test preparation course, with options none or completed.",
+        "is_categorical": true,
+        "unique_values": [
+          "none",
+          "completed"
+        ],
+        "sample_values": [
+          "none",
+          "completed",
+          "none",
+          "none",
+          "none"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "math score",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Represents the student\u2019s numeric math test score.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "72",
+          "69",
+          "90",
+          "47",
+          "76"
+        ],
+        "min_value": "0",
+        "max_value": "100"
+      },
+      {
+        "name": "reading score",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Represents the student\u2019s numeric reading test score.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "72",
+          "90",
+          "95",
+          "57",
+          "78"
+        ],
+        "min_value": "17",
+        "max_value": "100"
+      },
+      {
+        "name": "writing score",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Represents the student\u2019s numeric writing test score.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "74",
+          "88",
+          "93",
+          "44",
+          "75"
+        ],
+        "min_value": "10",
+        "max_value": "100"
+      }
+    ],
+    "column_stats": {
+      "gender": {
+        "cardinality": 2,
+        "distinct_values": [
+          "male",
+          "female"
+        ]
+      },
+      "race/ethnicity": {
+        "cardinality": 5,
+        "distinct_values": [
+          "group D",
+          "group A",
+          "group E",
+          "group B",
+          "group C"
+        ]
+      },
+      "parental level of education": {
+        "cardinality": 6,
+        "distinct_values": [
+          "master's degree",
+          "some college",
+          "bachelor's degree",
+          "high school",
+          "associate's degree",
+          "some high school"
+        ]
+      },
+      "lunch": {
+        "cardinality": 2,
+        "distinct_values": [
+          "free/reduced",
+          "standard"
+        ]
+      },
+      "test preparation course": {
+        "cardinality": 2,
+        "distinct_values": [
+          "none",
+          "completed"
+        ]
+      },
+      "math score": {
+        "min_val": "0",
+        "max_val": "100",
+        "cardinality": null
+      },
+      "reading score": {
+        "min_val": "17",
+        "max_val": "100",
+        "cardinality": null
+      },
+      "writing score": {
+        "min_val": "10",
+        "max_val": "100",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

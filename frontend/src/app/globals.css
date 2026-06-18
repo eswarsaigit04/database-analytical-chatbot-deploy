@@ -687,7 +687,7 @@ main {
 .auth-field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 0;
 }
 
 .auth-field label {
@@ -711,7 +711,7 @@ main {
 .auth-input-icon {
   position: absolute;
   left: 13px;
-  color: rgba(255, 255, 255, 0.3);
+  color: rgba(18, 189, 189, 0.7);
   pointer-events: none;
   flex-shrink: 0;
 }

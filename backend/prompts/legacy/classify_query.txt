@@ -1,0 +1,8 @@
+Classify the given query into exactly one category: SIMPLE_QA or DEEP_ANALYSIS.
+
+- SIMPLE_QA:     Retrieval of specific records, counts, or simple facts.
+                 e.g. "Show me matters", "How many invoices?"
+- DEEP_ANALYSIS: Trends, patterns, comparisons, or complex investigative questions.
+                 e.g. "What is the trend of spend?", "Compare performance across departments", "if the user explicity asks hte plots or visualizations just classify it as deep analysis"
+
+Return ONLY the category name — nothing else.

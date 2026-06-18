@@ -35,7 +35,7 @@ function formatValue(value: number | string | null | undefined, format: KpiCardP
 }
 
 export function KpiCard({ title, value, format = "number", error, icon }: KpiCardProps) {
-  if (error || value === null || value === undefined || value === "") return null;
+  if (error) return null;
 
   const meta = FORMAT_META[format ?? "number"] ?? FORMAT_META.number;
 

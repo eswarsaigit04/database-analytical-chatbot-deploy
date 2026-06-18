@@ -9,8 +9,8 @@ export interface NavItem {
 }
 
 export const DEFAULT_NAV: NavItem[] = [
-  { icon: LayoutDashboard, label: "Dashboard", href: "/"          },
-  { icon: MessageSquare,   label: "Chat",      href: "/?chat=1"   },
+  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+  { icon: MessageSquare,   label: "Chat",      href: "/chat"      },
   { icon: Database,        label: "Databases", href: "/databases" },
 ];
 

@@ -3,21 +3,12 @@ import os
 from agents.llm_calls.llm_config import DB_QUERY_CLASSIFIER_AGENT_MODEL
 from agents.llm_calls.global_llm_call import call_global_llm
 from utils.logger import logger
+from prompts.loader import load
 import traceback
 import json
 
 
-SYSTEM_PROMPT = """
-You are a query classifier for a database AI assistant.
-
-Classify the user's query into EXACTLY one of:
-- SIMPLE_QA  : lookup specific records, counts, lists, basic facts, filtering rows
-- ANALYSIS   : trends over time, comparisons, patterns, correlations, charts,
-               visualizations, statistical summaries, or when the user explicitly
-               asks to "plot", "visualize", "analyze", "compare", "trend"
-
-Return ONLY the word: SIMPLE_QA or ANALYSIS (nothing else).
-"""
+SYSTEM_PROMPT = load("agent_prompts/query/db_classify.txt")
 
 
 class DBQueryClassifierAgent:

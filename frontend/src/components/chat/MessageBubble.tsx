@@ -1,0 +1,623 @@
+"use client";
+
+import React, { useState, useRef, useEffect } from "react";
+import { motion } from "framer-motion";
+import {
+  Loader2, Table, BarChart2, Code,
+  Check, ThumbsUp, ThumbsDown, Copy, RotateCcw, Maximize2, Database, FileText,
+} from "lucide-react";
+import type { Message } from "./types";
+import MarkdownRenderer from "./MarkdownRenderer";
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+export const isValidChartHtml = (html: string): boolean => {
+  if (!html || html.length < 100) return false;
+  if (
+    html.includes("Chart data could not be rendered") ||
+    html.includes("data: []") ||
+    (!html.includes("plotly") && !html.includes("chart") && !html.includes("Plotly"))
+  ) return false;
+  return true;
+};
+
+export const injectChartAnimation = (html: string): string => {
+  const css = `
+    <style>
+      @keyframes graphEntry {
+        from { transform: scale(0.85); opacity: 0; }
+        to   { transform: scale(1);    opacity: 1; }
+      }
+      html, body {
+        margin: 0; padding: 0; overflow: hidden; width: 100%; height: 100%;
+        background: transparent !important;
+        animation: graphEntry 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        transform-origin: center center;
+      }
+      .plotly-graph-div { margin: 0 auto; width: 100% !important; height: 100vh !important; }
+      /* Title shown in card header — hide duplicate inside iframe */
+      .gtitle { display: none !important; }
+      /* Hide free-floating text annotation overlays (LLM summary text injected by Python) */
+      .annotation { display: none !important; }
+    </style>
+  `;
+
+  const js = `
+    <script>
+    (function () {
+      function fixCharts() {
+        var divs = document.querySelectorAll('.js-plotly-plot');
+        if (!divs.length) { setTimeout(fixCharts, 60); return; }
+
+        divs.forEach(function (div) {
+          var fullData   = div._fullData   || [];
+          var fullLayout = div._fullLayout || {};
+
+          // ── Trace index collection ──────────────────────────────────────
+          var barIdx = [], pieIdx = [];
+          fullData.forEach(function (trace, i) {
+            var t = trace.type || '';
+            if (t === 'bar' || t === 'histogram') barIdx.push(i);
+            if (t === 'pie' || t === 'funnelarea' || t === 'donut') pieIdx.push(i);
+          });
+
+          // Pie charts: legend always shows category names — show only percent
+          // inside slices. A single pie trace can have many slices (fullData.length===1)
+          // so we cannot rely on fullData.length to detect a legend.
+          var hasPie = pieIdx.length > 0;
+
+          // Multi-trace bar/scatter charts need right-side legend room
+          var hasBarLegend = fullLayout.showlegend !== false && fullData.length > 1 && !hasPie;
+
+          // ── Layout fixes ────────────────────────────────────────────────
+          if (hasPie) {
+            // Pie: place legend vertically inside the right portion of the chart.
+            // Do NOT use x>1 (outside iframe) — it clips. Keep inside at ~0.78.
+            try {
+              Plotly.relayout(div, {
+                'margin.t': 20, 'margin.b': 20, 'margin.l': 10, 'margin.r': 10,
+                'legend.orientation': 'v',
+                'legend.x':           0.78,
+                'legend.y':           0.5,
+                'legend.xanchor':     'left',
+                'legend.yanchor':     'middle',
+              });
+            } catch (e) {}
+          } else {
+            // Bar / scatter / line: push x-axis title clear of tick labels,
+            // and anchor legend to the right with enough margin so it's never clipped.
+            try {
+              Plotly.relayout(div, {
+                'margin.r': hasBarLegend ? 160 : 20,
+                'margin.b': 90,
+                'xaxis.title.standoff': 20,
+                'legend.x':       1.02,
+                'legend.y':       0.5,
+                'legend.xanchor': 'left',
+                'legend.yanchor': 'middle',
+              });
+            } catch (e) {}
+          }
+
+          // ── Trace-level fixes ───────────────────────────────────────────
+
+          // Bar / histogram: move value labels to inside-middle of each bar
+          if (barIdx.length) {
+            try {
+              Plotly.restyle(div, {
+                textposition:     'inside',
+                insidetextanchor: 'middle',
+                insidetextfont:   { color: '#ffffff', size: 12 },
+              }, barIdx);
+            } catch (e) {}
+          }
+
+          // Pie / donut: show only percentage inside slices — name is in legend
+          if (hasPie) {
+            try {
+              Plotly.restyle(div, {
+                textinfo:     'percent',
+                textposition: 'inside',
+              }, pieIdx);
+            } catch (e) {}
+          }
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function(){ setTimeout(fixCharts, 150); });
+      } else {
+        setTimeout(fixCharts, 200);
+      }
+    })();
+    <\/script>
+  `;
+
+  let out = html;
+  if (out.includes("</head>")) {
+    out = out.replace("</head>", `${css}</head>`);
+  } else {
+    out = css + out;
+  }
+  if (out.includes("</body>")) {
+    out = out.replace("</body>", `${js}</body>`);
+  } else {
+    out = out + js;
+  }
+  return out;
+};
+
+// ── LazyIframe ────────────────────────────────────────────────────────────────
+
+export function LazyIframe({
+  srcDoc,
+  title,
+  height = 320,
+}: {
+  srcDoc: string;
+  title: string;
+  height?: number;
+}) {
+  const [visible, setVisible] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { setVisible(true); obs.disconnect(); } },
+      { rootMargin: "300px" },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} style={{ width: "100%", height }}>
+      {visible ? (
+        <iframe
+          srcDoc={srcDoc}
+          style={{ width: "100%", height: "100%", border: "none", display: "block" }}
+          title={title}
+          sandbox="allow-scripts"
+        />
+      ) : (
+        <div style={{
+          width: "100%", height: "100%",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          background: "rgba(0,0,0,0.02)", borderRadius: 8,
+        }}>
+          <Loader2 size={16} className="spin" style={{ color: "var(--muted)" }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── DataTable ─────────────────────────────────────────────────────────────────
+
+export function DataTable({
+  data,
+  title = "Query Results",
+}: {
+  data: Record<string, unknown>[];
+  title?: string;
+}) {
+  if (!data || data.length === 0) return null;
+
+  const headers = Object.keys(data[0]);
+  const displayData = data.slice(0, 5);
+
+  const openFullView = () => {
+    const csvRows = [
+      headers.join(","),
+      ...data.map(row =>
+        headers.map(h => {
+          const v = row[h] ?? "";
+          const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+          return `"${s.replace(/"/g, '""')}"`;
+        }).join(","),
+      ),
+    ].join("\\n");
+
+    const tableHtml = `<!DOCTYPE html><html>
+<head><title>${title}</title>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:40px;color:#333;background:#fcfcfc}
+  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+  h2{margin:0;color:#111;font-size:1.5rem}
+  .btn{background:#2e7d32;color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;font-weight:600;font-size:.9rem;box-shadow:0 2px 4px rgba(0,0,0,.1);transition:background .2s}
+  .btn:hover{background:#1b5e20}
+  table{width:100%;border-collapse:collapse;box-shadow:0 1px 3px rgba(0,0,0,.1);border-radius:12px;overflow:hidden;background:#fff}
+  th{background:#f8f9fa;padding:14px 18px;text-align:left;border-bottom:2px solid #dee2e6;color:#495057;font-weight:700;font-size:.9rem}
+  td{padding:12px 18px;border-bottom:1px solid #eee;white-space:nowrap;font-size:.85rem}
+  tr:hover{background:#f9f9f9}
+</style></head>
+<body>
+<div class="header">
+  <h2>${title} <span style="color:#888;font-weight:400;font-size:1rem">(${data.length} records)</span></h2>
+  <button class="btn" onclick="downloadCsv()">Download CSV</button>
+</div>
+<div style="overflow-x:auto;border-radius:12px;border:1px solid #eee">
+  <table>
+    <thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
+    <tbody>${data.map(row => `<tr>${headers.map(h => {
+      const v = row[h];
+      const d = typeof v === "object" ? JSON.stringify(v) : String(v ?? "");
+      return `<td>${d.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</td>`;
+    }).join("")}</tr>`).join("")}</tbody>
+  </table>
+</div>
+<script>
+function downloadCsv(){
+  const csv=\`${csvRows}\`;
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.setAttribute("download","${title.replace(/\s+/g, "_")}.csv");
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+}
+</script>
+</body></html>`;
+
+    const blob = new Blob([tableHtml], { type: "text/html" });
+    window.open(URL.createObjectURL(blob), "_blank");
+  };
+
+  const downloadCsv = () => {
+    const csvContent = [
+      headers.join(","),
+      ...data.map(row =>
+        headers.map(h => {
+          const v = row[h] ?? "";
+          const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+          return `"${s.replace(/"/g, '""')}"`;
+        }).join(","),
+      ),
+    ].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.setAttribute("download", "query_results.csv");
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  return (
+    <div className="card" style={{
+      marginTop: 12, overflow: "hidden", background: "#fff",
+      display: "flex", flexDirection: "column",
+      border: "1px solid var(--card-border)", borderRadius: 12,
+    }}>
+      <div style={{
+        padding: "10px 16px", borderBottom: "1px solid var(--card-border)",
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        background: "rgba(0,0,0,0.02)",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <Table size={14} color="var(--primary)" />
+          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--foreground)" }}>
+            {title} ({data.length} rows)
+          </span>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {data.length > 5 && (
+            <button onClick={openFullView} className="btn btn-outline"
+              style={{ padding: "4px 10px", fontSize: "0.7rem", gap: 5, borderColor: "var(--primary)", color: "var(--primary)" }}>
+              <Maximize2 size={12} />Full View
+            </button>
+          )}
+          <button onClick={downloadCsv} className="btn btn-outline"
+            style={{ padding: "4px 10px", fontSize: "0.7rem", gap: 5 }}>
+            <Database size={12} />Download CSV
+          </button>
+        </div>
+      </div>
+      <div style={{ padding: 0, overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem", textAlign: "left" }}>
+          <thead style={{ background: "rgba(0,0,0,0.01)", borderBottom: "1px solid var(--card-border)" }}>
+            <tr>
+              {headers.map((h, i) => (
+                <th key={i} style={{ padding: "10px 14px", fontWeight: 600, color: "var(--muted)", whiteSpace: "nowrap" }}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {displayData.map((row, i) => (
+              <tr key={i}
+                style={{ borderBottom: "1px solid var(--card-border)", transition: "background 0.15s" }}
+                onMouseEnter={e => (e.currentTarget.style.background = "rgba(0,0,0,0.02)")}
+                onMouseLeave={e => (e.currentTarget.style.background = "none")}
+              >
+                {headers.map((h, j) => {
+                  const v = row[h];
+                  const d = typeof v === "object" ? JSON.stringify(v) : String(v ?? "");
+                  return <td key={j} style={{ padding: "10px 14px", whiteSpace: "nowrap" }}>{d}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ── MessageActions ────────────────────────────────────────────────────────────
+
+export function MessageActions({
+  content,
+  onRegenerate,
+  onExpand,
+  hasCharts,
+}: {
+  content: string;
+  onRegenerate?: () => void;
+  onExpand?: () => void;
+  hasCharts?: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [liked, setLiked] = useState<"up" | "down" | null>(null);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(content);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="msg-actions">
+      <button
+        className={`msg-action-btn${liked === "up" ? " active" : ""}`}
+        onClick={() => setLiked(v => (v === "up" ? null : "up"))}
+        title="Good response"
+      >
+        <ThumbsUp size={14} />
+      </button>
+      <button
+        className={`msg-action-btn${liked === "down" ? " active" : ""}`}
+        onClick={() => setLiked(v => (v === "down" ? null : "down"))}
+        title="Bad response"
+      >
+        <ThumbsDown size={14} />
+      </button>
+      <button className="msg-action-btn" onClick={handleCopy} title={copied ? "Copied!" : "Copy"}>
+        {copied ? <Check size={14} /> : <Copy size={14} />}
+      </button>
+      {onRegenerate && (
+        <button className="msg-action-btn" onClick={onRegenerate} title="Regenerate">
+          <RotateCcw size={14} />
+        </button>
+      )}
+      {hasCharts && onExpand && (
+        <button
+          className="msg-action-btn"
+          onClick={onExpand}
+          title="Expand Chart View"
+          style={{ color: "var(--primary)" }}
+        >
+          <Maximize2 size={14} />
+          <span style={{ marginLeft: 4, fontSize: "0.7rem", fontWeight: 600 }}>Expand</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ── MessageBubble ─────────────────────────────────────────────────────────────
+
+export default function MessageBubble({
+  m,
+  isLast,
+  onRegenerate,
+  onExpandChart,
+}: {
+  m: Message;
+  isLast?: boolean;
+  onRegenerate?: () => void;
+  onExpandChart?: (html: string, title: string) => void;
+}) {
+  const [showSql, setShowSql] = useState(false);
+  const [showRaw, setShowRaw] = useState(false);
+  const isUser = m.role === "user";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2 }}
+      className={isUser ? undefined : "msg-actions-wrap"}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: isUser ? "flex-end" : "flex-start",
+        width: "100%",
+        padding: "0",
+      }}
+    >
+      {isUser ? (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, maxWidth: "85%" }}>
+          <div style={{
+            padding: "11px 16px",
+            borderRadius: 18,
+            background: "#f4f4f4",
+            color: "var(--foreground)",
+            fontSize: "0.92rem",
+            lineHeight: 1.6,
+            whiteSpace: "pre-wrap",
+            border: "1px solid rgba(0,0,0,0.06)",
+          }}>
+            {m.content}
+          </div>
+        </div>
+      ) : (
+        <div style={{ width: "100%" }}>
+          {/* AI text — type6 is a chart caption rendered inside the chart card, not here */}
+          {m.markdown_type !== "type6_minimal_narrative" && (
+            <MarkdownRenderer
+              content={m.content}
+              markdownType={m.markdown_type}
+              isError={m.isError}
+              hasData={!!m.data && m.data.length > 0}
+            />
+          )}
+
+          {/* Raw LLM output debug panel */}
+          {!m.streaming && (
+            <div style={{ marginTop: 8 }}>
+              <button
+                onClick={() => setShowRaw(v => !v)}
+                style={{
+                  padding: "3px 8px", fontSize: "0.7rem", gap: 4,
+                  color: "var(--muted)", display: "inline-flex", alignItems: "center",
+                  border: "1px dashed var(--card-border)", borderRadius: 5,
+                  background: showRaw ? "rgba(0,0,0,0.04)" : "transparent",
+                  cursor: "pointer", fontFamily: "monospace",
+                }}
+              >
+                <FileText size={11} />
+                {showRaw ? "hide raw" : "raw"}
+                {m.markdown_type && (
+                  <span style={{ marginLeft: 4, color: "var(--primary)", fontWeight: 600 }}>
+                    [{m.markdown_type}]
+                  </span>
+                )}
+              </button>
+              {showRaw && (
+                <pre style={{
+                  marginTop: 6, padding: "10px 12px",
+                  background: "#f8f8f8", border: "1px dashed var(--card-border)",
+                  borderRadius: 7, fontSize: "0.78rem", fontFamily: "monospace",
+                  whiteSpace: "pre-wrap", wordBreak: "break-word",
+                  color: "#444", lineHeight: 1.55, maxHeight: 300, overflowY: "auto",
+                }}>
+                  {m.content}
+                </pre>
+              )}
+            </div>
+          )}
+
+          {/* SQL toggle */}
+          {m.sql && (
+            <div style={{ marginTop: 12 }}>
+              <button
+                onClick={() => setShowSql(v => !v)}
+                className="btn btn-outline"
+                style={{
+                  padding: "4px 10px", fontSize: "0.75rem", gap: 5,
+                  color: "var(--muted)", display: "inline-flex", alignItems: "center",
+                  border: "1px solid var(--card-border)", borderRadius: 6,
+                  background: showSql ? "rgba(0,0,0,0.04)" : "transparent", cursor: "pointer",
+                }}
+              >
+                <Code size={12} />
+                {showSql ? "Hide SQL" : "View SQL"}
+              </button>
+              {showSql && (
+                <div style={{
+                  marginTop: 8, padding: 12,
+                  background: "rgba(0,0,0,0.03)", border: "1px solid var(--card-border)",
+                  color: "var(--foreground)", borderRadius: 8,
+                  fontSize: "0.85rem", fontFamily: "monospace",
+                  whiteSpace: "pre-wrap", overflowX: "auto",
+                }}>
+                  {m.sql}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Data table */}
+          {m.data && m.data.length > 0 && (
+            <DataTable data={m.data} title="Data Results" />
+          )}
+
+          {/* Charts */}
+          {m.charts && m.charts.length > 0 && (() => {
+            const valid = m.charts.filter(isValidChartHtml);
+            if (valid.length === 0) return null;
+            const isCaption = m.markdown_type === "type6_minimal_narrative";
+            return (
+              <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 14 }}>
+                {valid.map((html, idx) => {
+                  // Prefer Plotly layout title over generic HTML <title> tag
+                  const plotlyTitle =
+                    html.match(/"title"\s*:\s*\{\s*"text"\s*:\s*"([^"]+)"/)  ||
+                    html.match(/"title"\s*:\s*"([^"]+)"/)                     ||
+                    html.match(/title:\s*\{\s*text:\s*['"]([^'"]+)['"]/);
+                  const htmlTitle = html.match(/<title>(.*?)<\/title>/i);
+                  // Discard generic HTML titles like "Chart 1", "Plotly", empty
+                  const htmlTitleVal = htmlTitle?.[1];
+                  const isGenericHtml = !htmlTitleVal || /^chart\s*\d*$/i.test(htmlTitleVal.trim()) || htmlTitleVal.trim().toLowerCase() === "plotly";
+                  const chartTitle = plotlyTitle?.[1] || (!isGenericHtml ? htmlTitleVal! : `Chart ${idx + 1}`);
+
+                  return (
+                    <div key={idx} className="card" style={{ overflow: "hidden", background: "#fff", display: "flex", flexDirection: "column" }}>
+                      {/* Card header */}
+                      <div style={{
+                        padding: "10px 16px", borderBottom: "1px solid var(--card-border)",
+                        display: "flex", alignItems: "center", justifyContent: "space-between",
+                        background: "rgba(0,0,0,0.02)",
+                      }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <BarChart2 size={14} color="var(--primary)" />
+                          <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--foreground)" }}>
+                            {chartTitle}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => onExpandChart?.(html, chartTitle)}
+                          className="btn btn-outline"
+                          title="Analyze in Full View"
+                          style={{ padding: "4px 10px", fontSize: "0.7rem", gap: 5 }}
+                        >
+                          <Maximize2 size={12} />Full View
+                        </button>
+                      </div>
+
+                      {/* type6 caption — rendered inside the card, above the iframe */}
+                      {isCaption && idx === 0 && (
+                        <div style={{
+                          padding: "8px 16px",
+                          borderBottom: "1px solid var(--card-border)",
+                          background: "rgba(46,125,50,0.03)",
+                        }}>
+                          <MarkdownRenderer
+                            content={m.content}
+                            markdownType="type6_minimal_narrative"
+                          />
+                        </div>
+                      )}
+
+                      {/* Chart iframe */}
+                      <div style={{ padding: 12 }}>
+                        <LazyIframe srcDoc={injectChartAnimation(html)} title={chartTitle} height={320} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+
+          {/* Action bar — only after streaming completes */}
+          {!m.streaming && (() => {
+            const valid = m.charts?.filter(isValidChartHtml) ?? [];
+            return (
+              <MessageActions
+                content={m.content}
+                onRegenerate={isLast ? onRegenerate : undefined}
+                hasCharts={valid.length > 0}
+                onExpand={() => valid[0] && onExpandChart?.(valid[0], "Chart Analysis")}
+              />
+            );
+          })()}
+        </div>
+      )}
+    </motion.div>
+  );
+}

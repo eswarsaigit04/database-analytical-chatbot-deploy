@@ -1,6 +1,8 @@
 import psycopg2
 import os
 import json
+import threading
+from contextlib import contextmanager
 from typing import List, Dict
 
 import uuid
@@ -17,9 +19,12 @@ load_dotenv()
 
 
 db_pool = None
+_pool_semaphore: Optional[threading.Semaphore] = None
+_POOL_ACQUIRE_TIMEOUT = 30  # seconds to wait for a free slot before giving up
+
 
 def init_db_pool():
-    global db_pool
+    global db_pool, _pool_semaphore
     try:
         if db_pool is None:
             db_url = os.getenv('DATABASE_URL')
@@ -27,8 +32,15 @@ def init_db_pool():
                 raise Exception("DATABASE_URL not found in environment variables")
 
             min_conn = int(os.getenv("DB_POOL_MIN", "2"))
-            max_conn = int(os.getenv("DB_POOL_MAX", "20"))
+            # Default 10 — conservative for managed PostgreSQL (DigitalOcean basic allows ~25).
+            # The semaphore below acts as the wait queue, so a smaller pool is safe.
+            max_conn = int(os.getenv("DB_POOL_MAX", "10"))
             db_pool = pool.ThreadedConnectionPool(min_conn, max_conn, db_url)
+            # Semaphore tracks in-flight acquisitions so callers WAIT instead of
+            # getting PoolError. psycopg2's ThreadedConnectionPool raises immediately
+            # on exhaustion — the semaphore gives us the queuing behaviour SQLAlchemy
+            # provides out of the box.
+            _pool_semaphore = threading.Semaphore(max_conn)
             logger.info(
                 f"init_db_pool: Database connection pool initialized "
                 f"with minconn={min_conn}, maxconn={max_conn}."
@@ -37,53 +49,134 @@ def init_db_pool():
         logger.error(f"init_db_pool: Failed to initialize pool - {e}")
         logger.error(traceback.format_exc())
         return e
-        # Keep db_pool as None, fallback logic in get_db_connection will handle it
 
 
 def get_db_connection():
     """
-    Fetch a connection from the pool. If pool doesn't exist, fall back to new connection.
-    """
-    global db_pool
-    try:
-        # Initialize pool on first access if not already done
-        if db_pool is None:
-            init_db_pool()
+    Fetch a connection from the pool.
 
-        if db_pool:
-            return db_pool.getconn()
-        else:
-            # Fallback for environments where pool fails
-            logger.warning("get_db_connection: Falling back to direct connection")
-            return psycopg2.connect(os.getenv('DATABASE_URL'))
-    except Exception as e:
-        logger.error(f"get_db_connection: Failed to obtain connection - {e}")
-        logger.error(traceback.format_exc())
+    Uses a Semaphore as a wait queue — if all slots are taken, callers block
+    here (up to _POOL_ACQUIRE_TIMEOUT seconds) rather than getting an immediate
+    PoolError. This eliminates the retry loop and cascading-failure risk.
+    """
+    global db_pool, _pool_semaphore
+
+    if db_pool is None:
+        init_db_pool()
+
+    if not db_pool:
+        logger.warning("get_db_connection: Falling back to direct connection")
+        return psycopg2.connect(os.getenv('DATABASE_URL'))
+
+    if _pool_semaphore is not None:
+        acquired = _pool_semaphore.acquire(timeout=_POOL_ACQUIRE_TIMEOUT)
+        if not acquired:
+            raise TimeoutError(
+                f"get_db_connection: No connection available after {_POOL_ACQUIRE_TIMEOUT}s. "
+                f"Pool size may need to be increased (DB_POOL_MAX) or a query is holding a "
+                f"connection too long."
+            )
+
+    try:
+        conn = db_pool.getconn()
+        if getattr(conn, "closed", 0):
+            try:
+                db_pool.putconn(conn, close=True)
+            except Exception:
+                pass
+            conn = db_pool.getconn()
+        return conn
+    except Exception:
+        # Failed to actually get a connection — release the semaphore slot we just claimed
+        if _pool_semaphore is not None:
+            _pool_semaphore.release()
         raise
 
 
 def release_db_connection(conn):
     """
-    Return connection to the pool. If no pool exists, close it normally.
+    Return connection to the pool. Closed/broken connections are discarded so the
+    pool doesn't hold dead sockets that exhaust the slot count.
+
+    Always releases the semaphore in finally — even if putconn raises — so the
+    slot is never permanently lost.
     """
-    global db_pool
+    global db_pool, _pool_semaphore
+    if conn is None:
+        return
     try:
-        if conn is None:
-            return
+        is_dead = bool(getattr(conn, "closed", 0))
+        if not is_dead:
+            try:
+                from psycopg2.extensions import TRANSACTION_STATUS_INERROR, TRANSACTION_STATUS_UNKNOWN
+                tstatus = conn.get_transaction_status()
+                if tstatus in (TRANSACTION_STATUS_INERROR, TRANSACTION_STATUS_UNKNOWN):
+                    try:
+                        conn.rollback()
+                    except Exception:
+                        is_dead = True
+            except Exception:
+                pass
 
         if db_pool:
-            db_pool.putconn(conn)
+            db_pool.putconn(conn, close=is_dead)
         else:
             conn.close()
     except Exception as e:
         logger.error(f"release_db_connection: Error returning connection - {e}")
         logger.error(traceback.format_exc())
-        # Final safety: try closing if putconn fails
         try:
-            if conn:
-                conn.close()
-        except:
+            conn.close()
+        except Exception:
             pass
+    finally:
+        # Unconditionally free the semaphore slot — even if putconn raised above
+        if _pool_semaphore is not None:
+            _pool_semaphore.release()
+
+
+@contextmanager
+def db_cursor(commit: bool = False, dict_rows: bool = False):
+    """
+    Context manager that acquires a pooled connection and yields a cursor,
+    guaranteeing the connection is returned (or closed if broken) on every exit
+    path — including exceptions raised inside the `with` block.
+
+    Usage:
+        with db_cursor() as cur:
+            cur.execute("SELECT 1")
+            row = cur.fetchone()
+
+        with db_cursor(commit=True) as cur:
+            cur.execute("INSERT ...", (...,))
+
+        with db_cursor(dict_rows=True) as cur:
+            cur.execute("SELECT a, b FROM t")
+            for r in cur.fetchall():
+                ...  # r["a"], r["b"]
+    """
+    conn = get_db_connection()
+    cur = None
+    try:
+        cur = conn.cursor(
+            cursor_factory=psycopg2.extras.RealDictCursor if dict_rows else None
+        )
+        yield cur
+        if commit:
+            conn.commit()
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        if cur is not None:
+            try:
+                cur.close()
+            except Exception:
+                pass
+        release_db_connection(conn)
 
 
 class SchemaManager:
@@ -234,46 +327,147 @@ class SchemaManager:
     def get_all_schema_docs(self) -> List[Dict]:
         """
         Returns a list of dictionaries with full JSON metadata for vector indexing.
+
+        Uses a SINGLE pooled connection for the entire operation (one acquire/release
+        regardless of how many tables exist). Previously this opened 3 connections per
+        table (fetch_all_tables + fetch_table_ddl + fetch_table_columns + table-desc),
+        which caused pool exhaustion during metadata sync on large schemas.
         """
-        tables = self.fetch_all_tables()
         docs = []
-        for table in tables:
-            ddl = self.fetch_table_ddl(table)
-            columns = self.fetch_table_columns(table)
 
-            # Fetch table description separately
-            conn = get_db_connection()
-            cur = conn.cursor()
+        with db_cursor(dict_rows=False) as cur:
+            # ── 1. table list ────────────────────────────────────────────────
             cur.execute("""
-                SELECT obj_description(pgc.oid, 'pg_class')
-                FROM pg_class pgc
-                JOIN pg_namespace pgn ON pgc.relnamespace = pgn.oid
-                WHERE pgn.nspname = %s AND pgc.relname = %s
-            """, (self.schema_name, table))
-            row = cur.fetchone()
-            table_desc = row[0] if row else None
-            cur.close()
-            release_db_connection(conn)
+                SELECT table_name
+                FROM information_schema.tables
+                WHERE table_schema = %s AND table_type = 'BASE TABLE'
+            """, (self.schema_name,))
+            tables = [row[0] for row in cur.fetchall()]
+            logger.info(f"get_all_schema_docs: {len(tables)} tables in schema '{self.schema_name}'")
 
-            # Construct full metadata object
-            table_meta = {
-                "table_name": table,
-                "schema": self.schema_name,
-                "description": table_desc,
-                "columns": columns,
-                "ddl": ddl
-            }
+            for table in tables:
+                # ── 2. columns ───────────────────────────────────────────────
+                cur.execute("""
+                    SELECT column_name, data_type, is_nullable
+                    FROM information_schema.columns
+                    WHERE table_schema = %s AND table_name = %s
+                    ORDER BY ordinal_position
+                """, (self.schema_name, table))
+                raw_cols = cur.fetchall()
 
-            # Create a searchable summary that includes the description for better RAG hits
-            summary = f"Table: {table}. Description: {table_desc or 'No description'}. DDL: {ddl}"
-            docs.append({
-                "id": f"{self.schema_name}.{table}",
-                "text": summary,
-                "metadata": {
+                # ── 3. constraints ───────────────────────────────────────────
+                cur.execute("""
+                    SELECT tc.constraint_type, kcu.column_name
+                    FROM information_schema.table_constraints AS tc
+                    JOIN information_schema.key_column_usage AS kcu
+                      ON tc.constraint_name = kcu.constraint_name
+                     AND tc.table_schema    = kcu.table_schema
+                    WHERE tc.table_schema = %s AND tc.table_name = %s
+                      AND tc.constraint_type IN ('PRIMARY KEY', 'FOREIGN KEY')
+                """, (self.schema_name, table))
+                constraints = cur.fetchall()
+
+                # ── 4. table comment ─────────────────────────────────────────
+                cur.execute("""
+                    SELECT obj_description(pgc.oid, 'pg_class')
+                    FROM pg_class pgc
+                    JOIN pg_namespace pgn ON pgc.relnamespace = pgn.oid
+                    WHERE pgn.nspname = %s AND pgc.relname = %s
+                """, (self.schema_name, table))
+                row = cur.fetchone()
+                table_desc = row[0] if row else None
+
+                # ── 5. rich column metadata (FK refs, col comments, PK flag) ─
+                cur.execute("""
+                    SELECT
+                        cols.column_name                                      AS name,
+                        cols.data_type                                        AS type,
+                        cols.is_nullable = 'YES'                              AS nullable,
+                        cols.column_default                                   AS default_val,
+                        (
+                            SELECT pg_catalog.col_description(c.oid, cols.ordinal_position::int)
+                            FROM pg_catalog.pg_class c
+                            WHERE c.oid = (
+                                SELECT ('"' || cols.table_schema || '"."' || cols.table_name || '"')::regclass::oid
+                            )
+                        )                                                     AS description,
+                        EXISTS (
+                            SELECT 1
+                            FROM information_schema.key_column_usage kcu
+                            JOIN information_schema.table_constraints tc
+                              ON kcu.constraint_name = tc.constraint_name
+                            WHERE kcu.table_name    = cols.table_name
+                              AND kcu.column_name   = cols.column_name
+                              AND tc.constraint_type = 'PRIMARY KEY'
+                              AND kcu.table_schema  = cols.table_schema
+                        )                                                     AS is_pk,
+                        (
+                            SELECT ccu.table_name
+                            FROM information_schema.key_column_usage kcu
+                            JOIN information_schema.table_constraints tc
+                              ON kcu.constraint_name = tc.constraint_name
+                            JOIN information_schema.constraint_column_usage ccu
+                              ON ccu.constraint_name = tc.constraint_name
+                            WHERE kcu.table_name    = cols.table_name
+                              AND kcu.column_name   = cols.column_name
+                              AND tc.constraint_type = 'FOREIGN KEY'
+                              AND kcu.table_schema  = cols.table_schema
+                            LIMIT 1
+                        )                                                     AS foreign_key_table,
+                        (
+                            SELECT ccu.column_name
+                            FROM information_schema.key_column_usage kcu
+                            JOIN information_schema.table_constraints tc
+                              ON kcu.constraint_name = tc.constraint_name
+                            JOIN information_schema.constraint_column_usage ccu
+                              ON ccu.constraint_name = tc.constraint_name
+                            WHERE kcu.table_name    = cols.table_name
+                              AND kcu.column_name   = cols.column_name
+                              AND tc.constraint_type = 'FOREIGN KEY'
+                              AND kcu.table_schema  = cols.table_schema
+                            LIMIT 1
+                        )                                                     AS foreign_key_column
+                    FROM information_schema.columns cols
+                    WHERE cols.table_schema = %s AND cols.table_name = %s
+                    ORDER BY cols.ordinal_position
+                """, (self.schema_name, table))
+                rich_columns = [dict(zip(
+                    ["name", "type", "nullable", "default_val", "description",
+                     "is_pk", "foreign_key_table", "foreign_key_column"],
+                    r
+                )) for r in cur.fetchall()]
+
+                # ── 6. build DDL string ──────────────────────────────────────
+                desc_comment = f" -- Description: {table_desc}" if table_desc else ""
+                ddl = f"CREATE TABLE {self.schema_name}.{table} ({desc_comment}\n"
+                lines = []
+                for col in raw_cols:
+                    line = f"  {col[0]} {col[1]}"
+                    if col[2] == 'NO':
+                        line += " NOT NULL"
+                    lines.append(line)
+                for con in constraints:
+                    lines.append(f"  -- {con[0]}: {con[1]}")
+                ddl += ",\n".join(lines) + "\n);"
+
+                # ── 7. assemble doc ──────────────────────────────────────────
+                table_meta = {
                     "table_name": table,
-                    "schema": self.schema_name,
-                    "ddl": ddl,
-                    "json_metadata": json.dumps(table_meta, default=str)
+                    "schema":     self.schema_name,
+                    "description": table_desc,
+                    "columns":    rich_columns,
+                    "ddl":        ddl,
                 }
-            })
+                summary = f"Table: {table}. Description: {table_desc or 'No description'}. DDL: {ddl}"
+                docs.append({
+                    "id":   f"{self.schema_name}.{table}",
+                    "text": summary,
+                    "metadata": {
+                        "table_name":    table,
+                        "schema":        self.schema_name,
+                        "ddl":           ddl,
+                        "json_metadata": json.dumps(table_meta, default=str),
+                    },
+                })
+
         return docs

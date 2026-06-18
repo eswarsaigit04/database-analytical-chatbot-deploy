@@ -12,15 +12,13 @@ Collected per table:
       date/time → first_date, last_date
       categorical → distinct_count (+ unique_values list already stored)
 
-Parallelized with ThreadPoolExecutor for speed on large schemas.
+Sequential extraction (not parallelized) to respect connection pool limits.
+Parallel extraction with limited pool size (3) causes exhaustion; sequential is safer.
 Uses pipeline/connection_manager for pooled connections.
 """
 
-import math
-import json
 import traceback
 from typing import List, Dict, Any, Optional
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from utils.logger import logger
 from pipeline.connection_manager import get_connection, release_connection
@@ -68,7 +66,9 @@ class SchemaExtractor:
     ) -> List[Dict[str, Any]]:
         """
         Runs the full extraction pipeline for all (or a subset of) tables.
-        Parallelized with ThreadPoolExecutor.
+        SEQUENTIAL extraction (not parallelized) to avoid exhausting the connection pool.
+        With limited pool size (3 slots for shared DB), parallel extraction was causing
+        cascading connection failures. Sequential extraction respects pool limits.
 
         Args:
             schema_name:  The DB schema to introspect.
@@ -81,77 +81,81 @@ class SchemaExtractor:
             table_names = self._get_all_tables(schema_name)
 
         logger.info(
-            f"SchemaExtractor: Extracting {len(table_names)} tables "
-            f"from schema='{schema_name}' for db_id='{self.db_id}'"
+            f"SchemaExtractor: Extracting {len(table_names)} tables sequentially "
+            f"from schema='{schema_name}' for db_id='{self.db_id}' "
+            f"(pool_size=3, sequential to avoid exhaustion)"
         )
 
         def process_table(table: str) -> Dict:
-            logger.info(f"SchemaExtractor: Processing {schema_name}.{table}")
-            meta = build_table_metadata(
-                table_name=table,
-                org_id=self.org_id,
-                db_id=self.db_id,
-                db_type=self.db_type,
-                schema_name=schema_name,
-            )
-            meta["columns"] = self._extract_columns(schema_name, table)
-            if not meta["columns"]:
-                logger.warning(f"SchemaExtractor: Table {schema_name}.{table} contains zero columns.")
-
-            for col in meta["columns"]:
-                col["sample_values"] = self._extract_sample_values(
-                    schema_name, table, col["name"]
+            conn = get_connection(self.db_id)
+            try:
+                meta = build_table_metadata(
+                    table_name=table,
+                    org_id=self.org_id,
+                    db_id=self.db_id,
+                    db_type=self.db_type,
+                    schema_name=schema_name,
                 )
-                if col["is_categorical"]:
-                    distinct_count, unique_vals = self._extract_unique_values(
-                        schema_name, table, col["name"]
+                meta["columns"] = self._extract_columns(schema_name, table, conn)
+                if not meta["columns"]:
+                    logger.warning(f"SchemaExtractor: Table {schema_name}.{table} contains zero columns.")
+    
+                for col in meta["columns"]:
+                    col["sample_values"] = self._extract_sample_values(
+                        schema_name, table, col["name"], conn=conn
                     )
-                    col["distinct_count"] = distinct_count
-                    col["unique_values"]  = unique_vals
-                col.update(self._extract_column_stats(
-                    schema_name, table, col["name"], col["type"]
-                ))
+                    if col["is_categorical"]:
+                        distinct_count, unique_vals = self._extract_unique_values(
+                            schema_name, table, col["name"], conn=conn
+                        )
+                        col["distinct_count"] = distinct_count
+                        col["unique_values"]  = unique_vals
+                    col.update(self._extract_column_stats(
+                        schema_name, table, col["name"], col["type"], conn=conn
+                    ))
+    
+                # Reshape column-level stats into the table-level blocks that
+                # dashboard_agent._format_schema_for_prompt() reads directly.
+                meta["column_stats"]       = {}
+                meta["temporal_coverage"]  = {}
+                for col in meta["columns"]:
+                    cname = col["name"]
+                    if "min_value" in col or "max_value" in col:
+                        meta["column_stats"][cname] = {
+                            "min_val":    col.get("min_value"),
+                            "max_val":    col.get("max_value"),
+                            "cardinality": col.get("distinct_count"),
+                        }
+                    if "first_date" in col or "last_date" in col:
+                        meta["temporal_coverage"][cname] = {
+                            "min_date": col.get("first_date"),
+                            "max_date": col.get("last_date"),
+                        }
+                    if col.get("is_categorical") and "distinct_count" in col:
+                        entry = meta["column_stats"].setdefault(cname, {})
+                        entry["cardinality"]     = col["distinct_count"]
+                        entry["distinct_values"] = col.get("unique_values", [])
+    
+                return meta
+            finally:
+                release_connection(self.db_id, conn)
 
-            # Reshape column-level stats into the table-level blocks that
-            # dashboard_agent._format_schema_for_prompt() reads directly.
-            meta["column_stats"]       = {}
-            meta["temporal_coverage"]  = {}
-            for col in meta["columns"]:
-                cname = col["name"]
-                if "min_value" in col or "max_value" in col:
-                    meta["column_stats"][cname] = {
-                        "min_val":    col.get("min_value"),
-                        "max_val":    col.get("max_value"),
-                        "cardinality": col.get("distinct_count"),
-                    }
-                if "first_date" in col or "last_date" in col:
-                    meta["temporal_coverage"][cname] = {
-                        "min_date": col.get("first_date"),
-                        "max_date": col.get("last_date"),
-                    }
-                if col.get("is_categorical") and "distinct_count" in col:
-                    entry = meta["column_stats"].setdefault(cname, {})
-                    entry["cardinality"]     = col["distinct_count"]
-                    entry["distinct_values"] = col.get("unique_values", [])
-
-            logger.info(f"---Table Schema--- \n{meta}")
-            return meta
-
+        # Process tables SEQUENTIALLY (not in parallel) to respect pool limits.
+        # With pool size=3, parallel extraction with max_workers=2 causes exhaustion.
+        # Sequential processing takes slightly longer but avoids cascading failures.
         results = []
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            futures = {executor.submit(process_table, t): t for t in table_names}
-            for future in as_completed(futures):
-                try:
-                    results.append(future.result())
-                except Exception as e:
-                    logger.error(
-                        f"SchemaExtractor: Error processing table "
-                        f"'{futures[future]}' — {e}"
-                    )
-                    logger.error(traceback.format_exc())
+        for idx, table_name in enumerate(table_names, 1):
+            try:
+                logger.info(f"SchemaExtractor: Processing {idx}/{len(table_names)} — {schema_name}.{table_name}")
+                result = process_table(table_name)
+                results.append(result)
+            except Exception as e:
+                logger.error(
+                    f"SchemaExtractor: Error processing table '{table_name}' — {e}"
+                )
+                logger.error(traceback.format_exc())
 
-        logger.info(f"---Extracted Schema--- \n{results}")
-        logger.info(f"SchemaExtractor: Extracted {len(results)} tables successfully.")
+        logger.info(f"SchemaExtractor: Extracted {len(results)}/{len(table_names)} tables successfully.")
         return results
 
     # ------------------------------------------------------------------
@@ -182,8 +186,7 @@ class SchemaExtractor:
             cur.close()
             release_connection(self.db_id, conn)
 
-    def _extract_columns(self, schema: str, table: str) -> List[Dict]:
-        conn = get_connection(self.db_id)
+    def _extract_columns(self, schema: str, table: str, conn) -> List[Dict]:
         cur = None
         try:
             cur = conn.cursor()
@@ -281,13 +284,12 @@ class SchemaExtractor:
             logger.error(f"SchemaExtractor: _extract_columns error for {table} — {e}")
             return []
         finally:
-            cur.close()
-            release_connection(self.db_id, conn)
+            if cur:
+                cur.close()
 
     def _extract_sample_values(
-        self, schema: str, table: str, column: str, limit: int = 5
+        self, schema: str, table: str, column: str, conn, limit: int = 5
     ) -> List[str]:
-        conn = get_connection(self.db_id)
         cur = None
         try:
             cur = conn.cursor()
@@ -309,14 +311,13 @@ class SchemaExtractor:
             )
             return []
         finally:
-            cur.close()
-            release_connection(self.db_id, conn)
+            if cur:
+                cur.close()
 
     def _extract_unique_values(
-        self, schema: str, table: str, column: str
+        self, schema: str, table: str, column: str, conn
     ):
         """Returns (distinct_count, unique_values_list)."""
-        conn = get_connection(self.db_id)
         cur = None
         try:
             cur = conn.cursor()
@@ -356,11 +357,11 @@ class SchemaExtractor:
             )
             return 0, []
         finally:
-            cur.close()
-            release_connection(self.db_id, conn)
+            if cur:
+                cur.close()
 
     def _extract_column_stats(
-        self, schema: str, table: str, column: str, col_type: str
+        self, schema: str, table: str, column: str, col_type: str, conn
     ) -> Dict[str, Any]:
         """
         Returns type-appropriate stats for a column:
@@ -369,7 +370,6 @@ class SchemaExtractor:
           other     → {}
         """
         base_type = str(col_type).lower().split("(")[0].strip()
-        conn = get_connection(self.db_id)
         cur = None
         try:
             cur = conn.cursor()
@@ -404,5 +404,5 @@ class SchemaExtractor:
             )
             return {}
         finally:
-            cur.close()
-            release_connection(self.db_id, conn)
+            if cur:
+                cur.close()

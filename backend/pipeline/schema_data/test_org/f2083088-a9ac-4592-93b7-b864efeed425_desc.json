@@ -1,0 +1,118 @@
+[
+  {
+    "table_name": "retail_supply_calender",
+    "org_id": "test_org",
+    "db_id": "f2083088-a9ac-4592-93b7-b864efeed425",
+    "db_type": "postgresql",
+    "schema_name": "upl_test_org_retail_supply_standard_up",
+    "description": "Stores entries for a retail supply calendar with each record uniquely identified by a primary key.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Unnamed: 0",
+        "type": "integer",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Primary key integer that uniquely identifies each row in the table.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "b",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Integer column holding numeric data, exemplified by the sample values 3 and 4.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3",
+          "4"
+        ],
+        "min_value": "3",
+        "max_value": "4"
+      }
+    ],
+    "column_stats": {
+      "Unnamed: 0": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "b": {
+        "min_val": "3",
+        "max_val": "4",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "retail_supply_orders",
+    "org_id": "test_org",
+    "db_id": "f2083088-a9ac-4592-93b7-b864efeed425",
+    "db_type": "postgresql",
+    "schema_name": "upl_test_org_retail_supply_standard_up",
+    "description": "Stores retail supply order records with a primary key and a numeric attribute.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Unnamed: 0",
+        "type": "integer",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The primary key column used as a unique identifier for each record.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "a",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "An integer column containing small numeric values, potentially used to represent a categorical flag or status indicator.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "2"
+      }
+    ],
+    "column_stats": {
+      "Unnamed: 0": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "a": {
+        "min_val": "1",
+        "max_val": "2",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

@@ -216,6 +216,13 @@ def _collect_column_stats(
                     "negative_count": neg_count, "has_negatives": neg_count > 0,
                     "total_rows": total_rows,
                 }
+            # Cardinality for numeric columns — needed by eligible-columns endpoint
+            # to decide if a numeric column is suitable for bar X-axis or donut slices.
+            card_rows = _run(f"SELECT COUNT(DISTINCT {qcol}) AS cardinality FROM {qualified}")
+            if card_rows:
+                numeric_cardinality = int(card_rows[0].get("cardinality") or 0)
+                col_stats["cardinality"] = numeric_cardinality
+                col_stats["group_by_safe"] = numeric_cardinality <= 20
 
         elif is_text or is_date:
             rows = _run(f"SELECT COUNT(DISTINCT {qcol}) AS cardinality FROM {qualified}")

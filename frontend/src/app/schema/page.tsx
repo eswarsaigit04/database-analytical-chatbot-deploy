@@ -10,6 +10,7 @@ import Sidebar from "@/components/layout/Sidebar";
 import AuthGuard from "@/components/shared/AuthGuard";
 import { inspectSchema, syncSchema, resetSchema } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
 import { ConfirmDialog, CONFIRM_CLOSED, type ConfirmDialogState } from "@/components/ui/ConfirmDialog";
 import { ToastContainer, useToast } from "@/components/ui";
 
@@ -41,7 +42,7 @@ function normaliseColumns(raw: ColMeta[] | Record<string, ColMeta> | undefined):
   });
 }
 
-export default function SchemaPage() {
+export function SchemaPageContent() {
   const { orgId, activeDb } = useApp();
   const dbId = activeDb?.db_id ?? "default";
 
@@ -228,3 +229,5 @@ export default function SchemaPage() {
     </AuthGuard>
   );
 }
+
+export default SchemaPageContent;

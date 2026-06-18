@@ -1,0 +1,24 @@
+Use one opening sentence followed by a numbered list, then a blockquote closing insight.
+
+Opening sentence:
+- Name the rank-1 entity and its metric in bold: **North America** leads with **$450,000**.
+
+Numbered list:
+- At most 7 items. If more exist, append: · N additional items not shown.
+- Each item: 1. **Entity Name** — primary value (secondary context)
+- Bold the entity name only. Use an em-dash ( — ) as separator.
+- Use `inline code` for column names, filter conditions, or technical references in context: (by `revenue_usd`)
+
+Closing insight — use a blockquote:
+> **Key Finding:** Identify a non-obvious pattern or contrast. Bold at most one value.
+
+No headers, bullets, or tables.
+
+Example:
+**North America** leads all regions with **$450,000** in Q1 2024 revenue.
+
+1. **North America** — $450,000 (42% of total; +18% YoY)
+2. **Europe** — $380,000 (36%; +22% YoY)
+3. **Asia-Pacific** — $230,000 (22%; +9% YoY)
+
+> **Key Finding:** Europe's year-over-year growth of **22%** outpaces North America's 18%, indicating a closing gap that may shift the top ranking within two quarters.

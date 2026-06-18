@@ -1,11 +1,11 @@
 [
   {
-    "table_name": "sample_superstore",
+    "table_name": "retail_supply_chain_sales_dataset",
     "org_id": "arvya-2ec219",
     "db_id": "8c26b27b-1df9-4f7d-b131-4268fc0abc90",
     "db_type": "mysql",
     "schema_name": "defaultdb",
-    "description": "Stores detailed sales order records for a superstore, linking product, customer, shipping, and financial metrics.",
+    "description": "A transactional record of retail supply chain sales, tracking order details, product information, customer data, shipment, and financial metrics for each sale.",
     "sample_rows": [],
     "columns": [
       {
@@ -15,7 +15,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A unique identifier for each record.",
+        "description": "Unique internal row identifier for each sales record.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -26,7 +26,7 @@
           "5"
         ],
         "min_value": "1",
-        "max_value": "10194"
+        "max_value": "9994"
       },
       {
         "name": "order_id",
@@ -35,17 +35,17 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A text identifier for each sales order, composed of region, year, and sequential number.",
+        "description": "Alphanumeric identifier for a customer order that groups one or more line items.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "US-2023-103800",
-          "US-2023-112326",
-          "US-2023-112326",
-          "US-2023-112326",
-          "US-2023-141817"
+          "CA-2016-152156",
+          "CA-2016-152156",
+          "CA-2016-138688",
+          "US-2015-108966",
+          "US-2015-108966"
         ],
-        "distinct_count": 5111
+        "distinct_count": 5009
       },
       {
         "name": "order_date",
@@ -54,18 +54,18 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The timestamp when the order was placed.",
+        "description": "Timestamp when the order was placed by the customer.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
-          "2023-01-03 00:00:00",
-          "2023-01-04 00:00:00",
-          "2023-01-04 00:00:00",
-          "2023-01-04 00:00:00",
-          "2023-01-05 00:00:00"
+          "2016-08-11 00:00:00",
+          "2016-08-11 00:00:00",
+          "2016-12-06 00:00:00",
+          "2015-11-10 00:00:00",
+          "2015-11-10 00:00:00"
         ],
-        "first_date": "2023-01-03 00:00:00",
-        "last_date": "2026-12-30 00:00:00"
+        "first_date": "2014-01-02 00:00:00",
+        "last_date": "2017-12-30 00:00:00"
       },
       {
         "name": "ship_date",
@@ -74,18 +74,18 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The timestamp when the order was shipped.",
+        "description": "Timestamp when the order was shipped from the warehouse to the customer.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
-          "2023-01-07 00:00:00",
-          "2023-01-08 00:00:00",
-          "2023-01-08 00:00:00",
-          "2023-01-08 00:00:00",
-          "2023-01-12 00:00:00"
+          "2016-11-11 00:00:00",
+          "2016-11-11 00:00:00",
+          "2016-12-06 00:00:00",
+          "2015-11-10 00:00:00",
+          "2015-11-10 00:00:00"
         ],
-        "first_date": "2023-01-07 00:00:00",
-        "last_date": "2027-01-05 00:00:00"
+        "first_date": "2014-01-15 00:00:00",
+        "last_date": "2018-05-01 00:00:00"
       },
       {
         "name": "ship_mode",
@@ -94,18 +94,18 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The shipping method used for the order.",
+        "description": "Delivery method used for shipping, such as Second Class, Standard Class, First Class, or Same Day.",
         "is_categorical": true,
         "unique_values": [
+          "Second Class",
           "Standard Class",
           "First Class",
-          "Second Class",
           "Same Day"
         ],
         "sample_values": [
-          "Standard Class",
-          "Standard Class",
-          "Standard Class",
+          "Second Class",
+          "Second Class",
+          "Second Class",
           "Standard Class",
           "Standard Class"
         ],
@@ -118,17 +118,17 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A text identifier for the customer who placed the order.",
+        "description": "Unique identifier for the customer who placed the order.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "DP-13000",
-          "PO-19195",
-          "PO-19195",
-          "PO-19195",
-          "MB-18085"
+          "CG-12520",
+          "CG-12520",
+          "DV-13045",
+          "SO-20335",
+          "SO-20335"
         ],
-        "distinct_count": 804
+        "distinct_count": 793
       },
       {
         "name": "customer_name",
@@ -137,17 +137,17 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The full name of the customer.",
+        "description": "Full name of the customer who placed the order.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "Darren Powers",
-          "Phillina Ober",
-          "Phillina Ober",
-          "Phillina Ober",
-          "Mick Brown"
+          "Claire Gute",
+          "Claire Gute",
+          "Darrin Van Huff",
+          "Sean O'Donnell",
+          "Sean O'Donnell"
         ],
-        "distinct_count": 800
+        "distinct_count": 793
       },
       {
         "name": "segment",
@@ -156,34 +156,33 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The business segment classification of the customer: Consumer, Home Office, or Corporate.",
+        "description": "Customer segmentation label distinguishing Consumer, Corporate, or Home Office buyers.",
         "is_categorical": true,
         "unique_values": [
           "Consumer",
-          "Home Office",
-          "Corporate"
+          "Corporate",
+          "Home Office"
         ],
         "sample_values": [
           "Consumer",
-          "Home Office",
-          "Home Office",
-          "Home Office",
+          "Consumer",
+          "Corporate",
+          "Consumer",
           "Consumer"
         ],
         "distinct_count": 3
       },
       {
-        "name": "country_region",
+        "name": "country",
         "type": "text",
         "nullable": true,
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The country where the customer is located: United States or Canada.",
+        "description": "Country where the order was placed; currently only United States data is present.",
         "is_categorical": true,
         "unique_values": [
-          "United States",
-          "Canada"
+          "United States"
         ],
         "sample_values": [
           "United States",
@@ -192,7 +191,7 @@
           "United States",
           "United States"
         ],
-        "distinct_count": 2
+        "distinct_count": 1
       },
       {
         "name": "city",
@@ -201,106 +200,106 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The city of the customer's location.",
+        "description": "City component of the customer's shipping address.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "Houston",
-          "Naperville",
-          "Naperville",
-          "Naperville",
-          "Philadelphia"
+          "Henderson",
+          "Henderson",
+          "Los Angeles",
+          "Fort Lauderdale",
+          "Fort Lauderdale"
         ],
-        "distinct_count": 542
+        "distinct_count": 531
       },
       {
-        "name": "state_province",
+        "name": "state",
         "type": "text",
         "nullable": true,
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The state or province where the customer resides.",
+        "description": "State component of the customer's shipping address.",
         "is_categorical": true,
         "unique_values": [
-          "Texas",
-          "Illinois",
-          "Pennsylvania",
           "Kentucky",
-          "Georgia",
           "California",
-          "Virginia",
-          "Delaware",
-          "South Carolina",
-          "Ohio",
-          "Louisiana",
-          "Oregon",
-          "Arizona",
-          "Arkansas",
-          "Michigan",
-          "Tennessee",
           "Florida",
-          "Ontario",
-          "Indiana",
-          "Nevada",
-          "South Dakota",
-          "New York",
-          "Wisconsin",
-          "Washington",
-          "New Jersey",
-          "Missouri",
           "North Carolina",
-          "Colorado",
-          "Alberta",
+          "Washington",
+          "Texas",
+          "Wisconsin",
           "Utah",
-          "Minnesota",
-          "Mississippi",
-          "Iowa",
-          "New Mexico",
-          "Massachusetts",
-          "Alabama",
-          "Idaho",
-          "Montana",
-          "Maryland",
-          "Connecticut",
-          "New Hampshire",
-          "British Columbia",
-          "Quebec",
-          "Nova Scotia",
-          "Oklahoma",
           "Nebraska",
-          "Maine",
-          "Kansas",
+          "Pennsylvania",
+          "Illinois",
+          "Minnesota",
+          "Michigan",
+          "Delaware",
+          "Indiana",
+          "New York",
+          "Arizona",
+          "Virginia",
+          "Tennessee",
+          "Alabama",
+          "South Carolina",
+          "Oregon",
+          "Colorado",
+          "Iowa",
+          "Ohio",
+          "Missouri",
+          "Oklahoma",
+          "New Mexico",
+          "Louisiana",
+          "Connecticut",
+          "New Jersey",
+          "Massachusetts",
+          "Georgia",
+          "Nevada",
           "Rhode Island",
-          "Newfoundland and Labrador"
+          "Mississippi",
+          "Arkansas",
+          "Montana",
+          "New Hampshire",
+          "Maryland",
+          "District of Columbia",
+          "Kansas",
+          "Vermont",
+          "Maine",
+          "South Dakota",
+          "Idaho",
+          "North Dakota",
+          "Wyoming",
+          "West Virginia"
         ],
         "sample_values": [
-          "Texas",
-          "Illinois",
-          "Illinois",
-          "Illinois",
-          "Pennsylvania"
+          "Kentucky",
+          "Kentucky",
+          "California",
+          "Florida",
+          "Florida"
         ],
-        "distinct_count": 59
+        "distinct_count": 49
       },
       {
         "name": "postal_code",
-        "type": "text",
+        "type": "bigint",
         "nullable": true,
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The postal code for the customer's address.",
-        "is_categorical": true,
+        "description": "ZIP or postal code of the customer's shipping address.",
+        "is_categorical": false,
         "unique_values": [],
         "sample_values": [
-          "77095",
-          "60540",
-          "60540",
-          "60540",
-          "19143"
+          "42420",
+          "42420",
+          "90036",
+          "33311",
+          "33311"
         ],
-        "distinct_count": 654
+        "min_value": "1040",
+        "max_value": "99301"
       },
       {
         "name": "region",
@@ -309,20 +308,44 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The U.S. region grouping for the customer: Central, East, South, or West.",
+        "description": "Regional classification of the shipping location: South, West, Central, or East.",
         "is_categorical": true,
         "unique_values": [
-          "Central",
-          "East",
           "South",
-          "West"
-        ],
-        "sample_values": [
-          "Central",
-          "Central",
-          "Central",
+          "West",
           "Central",
           "East"
+        ],
+        "sample_values": [
+          "South",
+          "South",
+          "West",
+          "South",
+          "South"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "retail_sales_people",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Name of the salesperson responsible for the sale.",
+        "is_categorical": true,
+        "unique_values": [
+          "Cassandra Brandow",
+          "Anna Andreadi",
+          "Kelly Williams",
+          "Chuck Magee"
+        ],
+        "sample_values": [
+          "Cassandra Brandow",
+          "Cassandra Brandow",
+          "Anna Andreadi",
+          "Cassandra Brandow",
+          "Cassandra Brandow"
         ],
         "distinct_count": 4
       },
@@ -333,15 +356,15 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A text identifier for the product sold.",
+        "description": "SKU identifier for the product sold.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "OFF-PA-10000174",
-          "OFF-BI-10004094",
-          "OFF-LA-10003223",
-          "OFF-ST-10002743",
-          "OFF-AR-10003478"
+          "FUR-BO-10001798",
+          "FUR-CH-10000454",
+          "OFF-LA-10000240",
+          "FUR-TA-10000577",
+          "OFF-ST-10000760"
         ],
         "distinct_count": 1862
       },
@@ -352,18 +375,18 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The main product category, such as Office Supplies, Furniture, or Technology.",
+        "description": "High\u2011level product category, such as Furniture, Office Supplies, or Technology.",
         "is_categorical": true,
         "unique_values": [
-          "Office Supplies",
           "Furniture",
+          "Office Supplies",
           "Technology"
         ],
         "sample_values": [
+          "Furniture",
+          "Furniture",
           "Office Supplies",
-          "Office Supplies",
-          "Office Supplies",
-          "Office Supplies",
+          "Furniture",
           "Office Supplies"
         ],
         "distinct_count": 3
@@ -375,33 +398,33 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The product subcategory, e.g., Paper, Binders, Labels, Storage, or Art.",
+        "description": "More specific product grouping within the category, e.g., Bookcases, Chairs, Labels, Tables, or Storage.",
         "is_categorical": true,
         "unique_values": [
-          "Paper",
-          "Binders",
-          "Labels",
-          "Storage",
-          "Art",
-          "Chairs",
-          "Fasteners",
-          "Phones",
-          "Furnishings",
-          "Accessories",
           "Bookcases",
-          "Envelopes",
-          "Appliances",
+          "Chairs",
+          "Labels",
           "Tables",
+          "Storage",
+          "Furnishings",
+          "Art",
+          "Phones",
+          "Binders",
+          "Appliances",
+          "Paper",
+          "Accessories",
+          "Envelopes",
+          "Fasteners",
           "Supplies",
           "Machines",
           "Copiers"
         ],
         "sample_values": [
-          "Paper",
-          "Binders",
+          "Bookcases",
+          "Chairs",
           "Labels",
-          "Storage",
-          "Art"
+          "Tables",
+          "Storage"
         ],
         "distinct_count": 17
       },
@@ -412,17 +435,39 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The full name of the product being sold.",
+        "description": "Full descriptive name of the product sold.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "Message Book, Wirebound, Four 5 1/2\" X 4\" Forms/Pg., 200 Dupl. Sets/Book",
-          "GBC Standard Plastic Binding Systems Combs",
-          "Avery 508",
-          "SAFCO Boltless Steel Shelving",
-          "Avery Hi-Liter EverBold Pen Style Fluorescent Highlighters, 4/Pack"
+          "Bush Somerset Collection Bookcase",
+          "Hon Deluxe Fabric Upholstered Stacking Chairs, Rounded Back",
+          "Self-Adhesive Address Labels for Typewriters by Universal",
+          "Bretford CR4500 Series Slim Rectangular Table",
+          "Eldon Fold 'N Roll Cart System"
         ],
-        "distinct_count": 1849
+        "distinct_count": 1850
+      },
+      {
+        "name": "returned",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Flag indicating whether the product was returned; values are Not or Yes.",
+        "is_categorical": true,
+        "unique_values": [
+          "Not",
+          "Yes"
+        ],
+        "sample_values": [
+          "Not",
+          "Not",
+          "Not",
+          "Not",
+          "Not"
+        ],
+        "distinct_count": 2
       },
       {
         "name": "sales",
@@ -431,17 +476,17 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The total sales amount for the line item in dollars.",
+        "description": "Revenue generated from the sale before any deductions.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
-          "16.448",
-          "3.539999999999999",
-          "11.784",
-          "272.736",
-          "19.536"
+          "261.96",
+          "731.94",
+          "14.62",
+          "957.5775",
+          "22.368"
         ],
-        "min_value": "0.44399999999999995",
+        "min_value": "0.444",
         "max_value": "22638.48"
       },
       {
@@ -451,15 +496,15 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The number of units sold in the line item.",
+        "description": "Number of units of the product sold in this transaction.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
           "2",
+          "3",
           "2",
-          "3",
-          "3",
-          "3"
+          "5",
+          "2"
         ],
         "min_value": "1",
         "max_value": "14"
@@ -471,14 +516,14 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The discount applied to the line item as a fraction.",
+        "description": "Discount rate applied to the sale, expressed as a decimal fraction.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
-          "0.2",
-          "0.8",
-          "0.2",
-          "0.2",
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.45",
           "0.2"
         ],
         "min_value": "0.0",
@@ -491,132 +536,140 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The net profit earned on the line item in dollars.",
+        "description": "Net profit from the sale after accounting for cost and discount effects.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
-          "5.551199999999998",
-          "-5.487",
-          "4.271699999999999",
-          "-64.77480000000001",
-          "4.884"
+          "41.9136",
+          "219.582",
+          "6.8714",
+          "-383.031",
+          "2.5164"
         ],
-        "min_value": "-6599.978000000001",
-        "max_value": "8399.975999999999"
+        "min_value": "-6599.978",
+        "max_value": "8399.976"
       }
     ],
     "column_stats": {
       "row_id": {
         "min_val": "1",
-        "max_val": "10194",
+        "max_val": "9994",
         "cardinality": null
       },
       "order_id": {
-        "cardinality": 5111,
+        "cardinality": 5009,
         "distinct_values": []
       },
       "ship_mode": {
         "cardinality": 4,
         "distinct_values": [
+          "Second Class",
           "Standard Class",
           "First Class",
-          "Second Class",
           "Same Day"
         ]
       },
       "customer_id": {
-        "cardinality": 804,
+        "cardinality": 793,
         "distinct_values": []
       },
       "customer_name": {
-        "cardinality": 800,
+        "cardinality": 793,
         "distinct_values": []
       },
       "segment": {
         "cardinality": 3,
         "distinct_values": [
           "Consumer",
-          "Home Office",
-          "Corporate"
+          "Corporate",
+          "Home Office"
         ]
       },
-      "country_region": {
-        "cardinality": 2,
+      "country": {
+        "cardinality": 1,
         "distinct_values": [
-          "United States",
-          "Canada"
+          "United States"
         ]
       },
       "city": {
-        "cardinality": 542,
+        "cardinality": 531,
         "distinct_values": []
       },
-      "state_province": {
-        "cardinality": 59,
+      "state": {
+        "cardinality": 49,
         "distinct_values": [
-          "Texas",
-          "Illinois",
-          "Pennsylvania",
           "Kentucky",
-          "Georgia",
           "California",
-          "Virginia",
-          "Delaware",
-          "South Carolina",
-          "Ohio",
-          "Louisiana",
-          "Oregon",
-          "Arizona",
-          "Arkansas",
-          "Michigan",
-          "Tennessee",
           "Florida",
-          "Ontario",
-          "Indiana",
-          "Nevada",
-          "South Dakota",
-          "New York",
-          "Wisconsin",
-          "Washington",
-          "New Jersey",
-          "Missouri",
           "North Carolina",
-          "Colorado",
-          "Alberta",
+          "Washington",
+          "Texas",
+          "Wisconsin",
           "Utah",
-          "Minnesota",
-          "Mississippi",
-          "Iowa",
-          "New Mexico",
-          "Massachusetts",
-          "Alabama",
-          "Idaho",
-          "Montana",
-          "Maryland",
-          "Connecticut",
-          "New Hampshire",
-          "British Columbia",
-          "Quebec",
-          "Nova Scotia",
-          "Oklahoma",
           "Nebraska",
-          "Maine",
-          "Kansas",
+          "Pennsylvania",
+          "Illinois",
+          "Minnesota",
+          "Michigan",
+          "Delaware",
+          "Indiana",
+          "New York",
+          "Arizona",
+          "Virginia",
+          "Tennessee",
+          "Alabama",
+          "South Carolina",
+          "Oregon",
+          "Colorado",
+          "Iowa",
+          "Ohio",
+          "Missouri",
+          "Oklahoma",
+          "New Mexico",
+          "Louisiana",
+          "Connecticut",
+          "New Jersey",
+          "Massachusetts",
+          "Georgia",
+          "Nevada",
           "Rhode Island",
-          "Newfoundland and Labrador"
+          "Mississippi",
+          "Arkansas",
+          "Montana",
+          "New Hampshire",
+          "Maryland",
+          "District of Columbia",
+          "Kansas",
+          "Vermont",
+          "Maine",
+          "South Dakota",
+          "Idaho",
+          "North Dakota",
+          "Wyoming",
+          "West Virginia"
         ]
       },
       "postal_code": {
-        "cardinality": 654,
-        "distinct_values": []
+        "min_val": "1040",
+        "max_val": "99301",
+        "cardinality": null
       },
       "region": {
         "cardinality": 4,
         "distinct_values": [
-          "Central",
-          "East",
           "South",
-          "West"
+          "West",
+          "Central",
+          "East"
+        ]
+      },
+      "retail_sales_people": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Cassandra Brandow",
+          "Anna Andreadi",
+          "Kelly Williams",
+          "Chuck Magee"
         ]
       },
       "product_id": {
@@ -626,39 +679,46 @@
       "category": {
         "cardinality": 3,
         "distinct_values": [
-          "Office Supplies",
           "Furniture",
+          "Office Supplies",
           "Technology"
         ]
       },
       "sub_category": {
         "cardinality": 17,
         "distinct_values": [
-          "Paper",
-          "Binders",
-          "Labels",
-          "Storage",
-          "Art",
-          "Chairs",
-          "Fasteners",
-          "Phones",
-          "Furnishings",
-          "Accessories",
           "Bookcases",
-          "Envelopes",
-          "Appliances",
+          "Chairs",
+          "Labels",
           "Tables",
+          "Storage",
+          "Furnishings",
+          "Art",
+          "Phones",
+          "Binders",
+          "Appliances",
+          "Paper",
+          "Accessories",
+          "Envelopes",
+          "Fasteners",
           "Supplies",
           "Machines",
           "Copiers"
         ]
       },
       "product_name": {
-        "cardinality": 1849,
+        "cardinality": 1850,
         "distinct_values": []
       },
+      "returned": {
+        "cardinality": 2,
+        "distinct_values": [
+          "Not",
+          "Yes"
+        ]
+      },
       "sales": {
-        "min_val": "0.44399999999999995",
+        "min_val": "0.444",
         "max_val": "22638.48",
         "cardinality": null
       },
@@ -673,19 +733,19 @@
         "cardinality": null
       },
       "profit": {
-        "min_val": "-6599.978000000001",
-        "max_val": "8399.975999999999",
+        "min_val": "-6599.978",
+        "max_val": "8399.976",
         "cardinality": null
       }
     },
     "temporal_coverage": {
       "order_date": {
-        "min_date": "2023-01-03 00:00:00",
-        "max_date": "2026-12-30 00:00:00"
+        "min_date": "2014-01-02 00:00:00",
+        "max_date": "2017-12-30 00:00:00"
       },
       "ship_date": {
-        "min_date": "2023-01-07 00:00:00",
-        "max_date": "2027-01-05 00:00:00"
+        "min_date": "2014-01-15 00:00:00",
+        "max_date": "2018-05-01 00:00:00"
       }
     }
   }

@@ -4,7 +4,9 @@ import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { AppProvider } from "@/context/AppContext";
 import { ChatHistoryProvider } from "@/context/ChatHistoryContext";
+import { ChatSessionProvider } from "@/context/ChatSessionContext";
 import { DashboardStateProvider } from "@/context/DashboardStateContext";
+import { NotificationProvider } from "@/context/NotificationContext";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -29,9 +31,13 @@ export default function RootLayout({
       <body className={inter.className}>
         <AuthProvider>
           <AppProvider>
-            <ChatHistoryProvider>
-              <DashboardStateProvider>{children}</DashboardStateProvider>
-            </ChatHistoryProvider>
+            <NotificationProvider>
+              <ChatHistoryProvider>
+                <ChatSessionProvider>
+                  <DashboardStateProvider>{children}</DashboardStateProvider>
+                </ChatSessionProvider>
+              </ChatHistoryProvider>
+            </NotificationProvider>
           </AppProvider>
         </AuthProvider>
       </body>

@@ -3,115 +3,18 @@ from typing import List, Dict
 
 from agents.llm_calls.global_llm_call import call_llm
 from utils.logger import logger
+from prompts.loader import load
 import traceback
 
 
-# =============================================================================
-# Prompts for legacy LLM service
-# =============================================================================
-
-DECOMPOSE_QUERY_SYSTEM = """
-You are an expert Query Decomposer.
-Break down the user's question into 2-3 simple, atomic sub-queries that would
-help identify the relevant database tables.
-
-- If the user asks a very simple question, return just 1 sub-query.
-- If the user asks a complex question, return up to 3 sub-queries that together
-
-Example:
-  User: "Show me all invoices for matters handled by John Smith" - return 1 
-  User: "How many matters does John Smith have, and what's the total spend on those matters?" - return 2-3 sub-queries like:
-
-Return ONLY a valid JSON list of strings — no markdown, no extra text.
-"""
-
-QUERY_UNDERSTANDING_SYSTEM = """
-You are an expert data analyst for a Legal SaaS application.
-Given a user query and a retrieved database schema, produce a structured
-understanding of the request.
-
-Return ONLY a valid JSON object with exactly these keys:
-{
-    "intent":     "Brief description of what the user wants",
-    "entities":   ["list", "of", "main", "entities"],
-    "metrics":    ["list", "of", "metrics", "to", "calculate"],
-    "filters":    ["list", "of", "filters", "to", "apply"],
-    "complexity": "SIMPLE" or "COMPLEX"
-}
-No markdown, no extra text.
-"""
-
-CLASSIFY_QUERY_SYSTEM = """
-Classify the given query into exactly one category: SIMPLE_QA or DEEP_ANALYSIS.
-
-- SIMPLE_QA:     Retrieval of specific records, counts, or simple facts.
-                 e.g. "Show me matters", "How many invoices?"
-- DEEP_ANALYSIS: Trends, patterns, comparisons, or complex investigative questions.
-                 e.g. "What is the trend of spend?", "Compare performance across departments", "if the user explicity asks hte plots or visualizations just classify it as deep analysis"
-
-Return ONLY the category name — nothing else.
-"""
-
-SUGGEST_VISUALIZATIONS_SYSTEM = """
-You are a data visualization expert.
-Given a user query and a data sample, suggest 1-3 insightful Plotly charts.
-
-Return ONLY a valid JSON list of objects with this shape:
-[
-    {
-        "title": "Chart Title",
-        "type":  "bar" | "line" | "pie" | "scatter",
-        "x":     "column_name",
-        "y":     "column_name",
-        "color": "column_name (optional, omit if not applicable)"
-    }
-]
-No markdown, no extra text.
-"""
-
-GENERATE_ANALYSIS_CODE_SYSTEM = """
-You are an expert Python data scientist.
-Generate a complete, clean, and executable Python script for deep analysis
-and visualization based on the user's instructions.
-
-Rules:
-- Load data using pd.read_csv() with the exact path provided.
-- Perform deep analysis (trends, patterns, or comparisons) matching the query.
-- Generate 3-5 beautiful Plotly charts.
-- Save each chart as a standalone HTML file in the output directory provided.
-- Filenames must be descriptive: e.g. "01_trend_analysis.html".
-- Use: fig.write_html(path, include_plotlyjs="cdn", auto_open=False)
-- Use ONLY: pandas, plotly, statsmodels, scipy.
-- NO print() or console output.
-
-Return ONLY the Python script inside a ```python code block.
-"""
-
-EXTRACT_PACKAGES_SYSTEM = """
-You are a Python dependency analyzer.
-List all required pip-installable packages found in the provided code.
-Return ONLY a valid JSON list of package name strings (no versions).
-Example: ["pandas", "plotly", "statsmodels"]
-No markdown, no extra text.
-"""
-
-GENERATE_SQL_SYSTEM = """
-You are an expert PostgreSQL developer for a Legal SaaS application.
-Convert natural language questions into valid, safe PostgreSQL queries.
-
-Rules:
-1. Return ONLY the SQL query — no markdown, no explanations.
-2. Use the provided schema context to identify relevant tables and columns.
-3. ALWAYS prefix every table name with the schema name 'legal_saas' (e.g., legal_saas.table_name).
-4. Ensure the SQL is syntactically correct and executable.
-"""
-
-SUMMARIZE_RESULTS_SYSTEM = """
-You are a professional data analyst assistant.
-Given a user question and the raw database results, provide a concise,
-professional natural-language answer based ONLY on the data provided.
-If no data was found, politely inform the user.
-"""
+DECOMPOSE_QUERY_SYSTEM        = load("legacy/decompose_query.txt")
+QUERY_UNDERSTANDING_SYSTEM    = load("legacy/query_understanding.txt")
+CLASSIFY_QUERY_SYSTEM         = load("legacy/classify_query.txt")
+SUGGEST_VISUALIZATIONS_SYSTEM = load("legacy/suggest_visualizations.txt")
+GENERATE_ANALYSIS_CODE_SYSTEM = load("legacy/generate_analysis_code.txt")
+EXTRACT_PACKAGES_SYSTEM       = load("legacy/extract_packages.txt")
+GENERATE_SQL_SYSTEM           = load("legacy/generate_sql.txt")
+SUMMARIZE_RESULTS_SYSTEM      = load("legacy/summarize_results.txt")
 
 
 class LLMService:

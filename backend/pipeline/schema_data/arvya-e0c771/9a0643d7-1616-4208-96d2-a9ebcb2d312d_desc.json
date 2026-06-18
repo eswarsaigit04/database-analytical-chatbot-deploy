@@ -1,0 +1,330 @@
+[
+  {
+    "table_name": "udemy_online_education_courses_dataset",
+    "org_id": "arvya-e0c771",
+    "db_id": "9a0643d7-1616-4208-96d2-a9ebcb2d312d",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores metadata for Udemy courses, including title, URL, pricing, level, and engagement statistics.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "course_id",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique numeric identifier for each Udemy course.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1070968",
+          "1113822",
+          "1006314",
+          "1210588",
+          "1011058"
+        ],
+        "min_value": "8324",
+        "max_value": "1282064"
+      },
+      {
+        "name": "course_title",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Full title of the Udemy course offered.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Ultimate Investment Banking Course",
+          "Complete GST Course & Certification - Grow Your CA Practice",
+          "Financial Modeling for Business Analysts and Consultants",
+          "Beginner to Pro - Financial Analysis in Excel 2017",
+          "How To Maximize Your Profits Trading Options"
+        ],
+        "distinct_count": 3663
+      },
+      {
+        "name": "url",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Web URL where the course can be accessed on Udemy.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "https://www.udemy.com/ultimate-investment-banking-course/",
+          "https://www.udemy.com/goods-and-services-tax/",
+          "https://www.udemy.com/financial-modeling-for-business-analysts-and-consultants/",
+          "https://www.udemy.com/complete-excel-finance-course-from-beginner-to-pro/",
+          "https://www.udemy.com/how-to-maximize-your-profits-trading-options/"
+        ],
+        "distinct_count": 3672
+      },
+      {
+        "name": "is_paid",
+        "type": "boolean",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Boolean flag indicating whether the course requires a payment (True) or is free (False).",
+        "is_categorical": true,
+        "unique_values": [
+          "False",
+          "True"
+        ],
+        "sample_values": [
+          "True",
+          "True",
+          "True",
+          "True",
+          "True"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "price",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Cost in USD to enroll in the course when it is paid.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "200",
+          "75",
+          "45",
+          "95",
+          "200"
+        ],
+        "min_value": "0",
+        "max_value": "200"
+      },
+      {
+        "name": "num_subscribers",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of students currently enrolled in the course.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2147",
+          "2792",
+          "2174",
+          "2451",
+          "1276"
+        ],
+        "min_value": "0",
+        "max_value": "268923"
+      },
+      {
+        "name": "num_reviews",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Count of user reviews submitted for the course.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "23",
+          "923",
+          "74",
+          "11",
+          "45"
+        ],
+        "min_value": "0",
+        "max_value": "27445"
+      },
+      {
+        "name": "num_lectures",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total number of video lectures included in the course.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "51",
+          "274",
+          "51",
+          "36",
+          "26"
+        ],
+        "min_value": "0",
+        "max_value": "779"
+      },
+      {
+        "name": "level",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Target proficiency level for learners (e.g., Beginner, Intermediate, Expert, All Levels).",
+        "is_categorical": true,
+        "unique_values": [
+          "Intermediate Level",
+          "Expert Level",
+          "Beginner Level",
+          "All Levels"
+        ],
+        "sample_values": [
+          "All Levels",
+          "All Levels",
+          "Intermediate Level",
+          "All Levels",
+          "Intermediate Level"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "content_duration",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total duration of course content measured in hours.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.5",
+          "39.0",
+          "2.5",
+          "3.0",
+          "2.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "78.5"
+      },
+      {
+        "name": "published_timestamp",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "ISO8601 timestamp of when the course was first published on Udemy.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "2017-01-18T20:58:58Z",
+          "2017-03-09T16:34:20Z",
+          "2016-12-19T19:26:30Z",
+          "2017-05-30T20:07:24Z",
+          "2016-12-13T14:57:18Z"
+        ],
+        "distinct_count": 3672
+      },
+      {
+        "name": "subject",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Primary subject category under which the course is listed.",
+        "is_categorical": true,
+        "unique_values": [
+          "Business Finance",
+          "Musical Instruments",
+          "Graphic Design",
+          "Web Development"
+        ],
+        "sample_values": [
+          "Business Finance",
+          "Business Finance",
+          "Business Finance",
+          "Business Finance",
+          "Business Finance"
+        ],
+        "distinct_count": 4
+      }
+    ],
+    "column_stats": {
+      "course_id": {
+        "min_val": "8324",
+        "max_val": "1282064",
+        "cardinality": null
+      },
+      "course_title": {
+        "cardinality": 3663,
+        "distinct_values": []
+      },
+      "url": {
+        "cardinality": 3672,
+        "distinct_values": []
+      },
+      "is_paid": {
+        "cardinality": 2,
+        "distinct_values": [
+          "False",
+          "True"
+        ]
+      },
+      "price": {
+        "min_val": "0",
+        "max_val": "200",
+        "cardinality": null
+      },
+      "num_subscribers": {
+        "min_val": "0",
+        "max_val": "268923",
+        "cardinality": null
+      },
+      "num_reviews": {
+        "min_val": "0",
+        "max_val": "27445",
+        "cardinality": null
+      },
+      "num_lectures": {
+        "min_val": "0",
+        "max_val": "779",
+        "cardinality": null
+      },
+      "level": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Intermediate Level",
+          "Expert Level",
+          "Beginner Level",
+          "All Levels"
+        ]
+      },
+      "content_duration": {
+        "min_val": "0.0",
+        "max_val": "78.5",
+        "cardinality": null
+      },
+      "published_timestamp": {
+        "cardinality": 3672,
+        "distinct_values": []
+      },
+      "subject": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Business Finance",
+          "Musical Instruments",
+          "Graphic Design",
+          "Web Development"
+        ]
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

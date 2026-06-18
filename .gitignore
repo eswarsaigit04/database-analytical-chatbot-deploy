@@ -1,15 +1,14 @@
-# Node.js / Next.js
+# Dependency directories
 node_modules/
+jspm_packages/
+web_modules/
+
+# Next.js build output
 .next/
 out/
-.docusaurus/
-.docusaurus-bootstrap/
-dist/
-build/
-*.tsbuildinfo
-next-env.d.ts
+tsconfig.tsbuildinfo
 
-# Python / Flask
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -30,47 +29,23 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
-.pytest_cache/
-.coverage
-htmlcov/
-.tox/
-.nox/
-.poetry/
-Pipfile.lock
-poetry.lock
-.virtualenv/
 
-# Environment files and credentials (CRITICAL: Do not commit secrets!)
 
-.env.old
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-*.pem
-*.key
-*.cert
-
-# Databases & Runtime Data
-*.db
-*.sqlite
-*.sqlite3
-backend/chroma_db/
-backend/dataset_storage/
-backend/user_data/
+# Logs and databases
+*.log
+backend/logs/
 backend/token_logs/
 backend/token_traces/
-backend/logs/
 backend/db_dumps/
+backend/storage/
+backend/user_data/
 backend/scratch/
-*.csv
-*.xlsx
+backend/rog.txt
+chroma_db/
 
-# IDEs & System files
+# Editor / OS files
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
-
-# Backup folders
-Database_Analytics_*/
+desktop.ini

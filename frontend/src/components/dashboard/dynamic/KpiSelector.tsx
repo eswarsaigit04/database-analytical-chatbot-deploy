@@ -185,6 +185,9 @@ export function KpiSelector({
 
   const kpiItems   = kpis.filter(k => k.type === "kpi_card");
   const chartItems = kpis.filter(k => k.type !== "kpi_card");
+  // Count only IDs that exist in this kpis list — selectedIds may contain IDs from
+  // other sets (accepted/removed items) that are no longer in this dropdown
+  const visibleSelectedCount = kpis.filter(k => selectedIds.has(k.id)).length;
 
   return (
     <div ref={ref} style={{ position: "relative" }}>
@@ -208,7 +211,7 @@ export function KpiSelector({
           background: "rgba(99,102,241,0.12)", borderRadius: 10,
           padding: "1px 6px", minWidth: 30, textAlign: "center",
         }}>
-          {selectedIds.size}/{kpis.length}
+          {visibleSelectedCount}/{kpis.length}
         </span>
         <ChevronDown size={11} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
       </button>
@@ -238,13 +241,13 @@ export function KpiSelector({
                 <span style={{
                   fontSize: "0.62rem", fontWeight: 700, color: "#d97706",
                   background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.25)",
-                  borderRadius: 99, padding: "1px 6px",
+                  borderRadius: 99, padding: "1px 6px", whiteSpace: "nowrap",
                 }}>
                   Review Mode
                 </span>
               )}
               <span style={{ fontSize: "0.68rem", color: "var(--muted)", fontWeight: 500 }}>
-                {selectedIds.size} of {kpis.length} visible
+                {visibleSelectedCount} of {kpis.length} visible
               </span>
             </div>
           </div>

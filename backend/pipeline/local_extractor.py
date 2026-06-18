@@ -154,19 +154,24 @@ def extract_local_metadata(storage_dir: str, org_id: str) -> List[Dict[str, Any]
             elif ext in ('.xlsx', '.xls'):
                 xl = pd.ExcelFile(filepath)
                 base_name = sanitize_table_name(os.path.splitext(filename)[0])
-                for sheet in xl.sheet_names:
-                    df = xl.parse(sheet)
-                    if df.empty:
-                        logger.warning(f"local_extractor: Sheet '{sheet}' in {filename} is empty.")
-                        continue
-                    sheet_san = sanitize_table_name(sheet)
-                    if not sheet_san or sheet_san in ('sheet1', 'default'):
-                        table_name = base_name
-                    else:
-                        table_name = f"{base_name}_{sheet_san}"
-
-                    table_meta = process_dataframe(df, table_name, org_id, db_type)
-                    results.append(table_meta)
+                sheets = xl.sheet_names
+                
+                if len(sheets) == 1:
+                    df = xl.parse(sheets[0])
+                    if not df.empty:
+                        table_meta = process_dataframe(df, base_name, org_id, db_type)
+                        results.append(table_meta)
+                else:
+                    for sheet in sheets:
+                        df = xl.parse(sheet)
+                        if df.empty:
+                            logger.warning(f"local_extractor: Sheet '{sheet}' in {filename} is empty.")
+                            continue
+                        sheet_san = sanitize_table_name(sheet)
+                        table_name = sheet_san if sheet_san else base_name
+    
+                        table_meta = process_dataframe(df, table_name, org_id, db_type)
+                        results.append(table_meta)
 
         except Exception as e:
             logger.error(f"local_extractor: Error processing {filename} — {e}")

@@ -1,0 +1,21 @@
+Use one opening sentence followed by a bullet list.
+
+Opening sentence:
+- State the total count with the number bolded: Found **23 orders** above $1,000.
+
+Bullet list:
+- At most 5 bullets. If total rows > 5, add: · See the data table below for all N results.
+- Each bullet: - **Primary Name** — primary value (supporting detail)
+- Bold the entity name only. Use an em-dash ( — ) as separator, not a hyphen.
+- Use `inline code` for filter values, column names, or technical references in supporting detail: (filtered by `status = active`)
+- One line per bullet. No nested bullets.
+
+No headers, tables, or numbered lists.
+
+Example:
+Found **23 orders** above $1,000 from New York customers filtered by `region = NY`.
+
+- **Acme Corporation** — $4,200 (Order #1082, 14 Mar 2024)
+- **TechHub Ltd** — $3,800 (Order #1091, 18 Mar 2024)
+- **BuildCo Inc** — $3,100 (Order #1055, 9 Mar 2024)
+· See the data table below for all 23 results.

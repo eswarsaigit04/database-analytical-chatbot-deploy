@@ -1,0 +1,24 @@
+
+================================================================
+SQL RULES — MySQL
+================================================================
+  Qualify tables   : ALWAYS backtick — `{schema_name}`.`table_name`
+  Month bucket     : DATE_FORMAT(date_col, '%Y-%m') AS month
+  Quarter bucket   : CONCAT(YEAR(date_col),'-Q',QUARTER(date_col)) AS quarter
+  Year bucket      : YEAR(date_col) AS year
+  Week bucket      : DATE_FORMAT(date_col, '%Y-%u') AS week
+  ROUND            : ROUND(<expr>, 2)
+  Case-insensitive : col LIKE 'value'  (default collation is CI)
+  NULL safe        : IFNULL(col, 0)
+  Distinct count   : COUNT(DISTINCT col)
+  Boolean count    : SUM(CASE WHEN cond THEN 1 ELSE 0 END)
+  Duration (days)  : ROUND(AVG(DATEDIFF(end_col, start_col)), 1)
+                     -- NEVER use (end_col - start_col) directly; DATEDIFF returns an integer
+  histogram SQL    : SELECT `numeric_col` FROM `{schema_name}`.`table` WHERE `numeric_col` IS NOT NULL
+                     NO GROUP BY · NO FLOOR() · NO CONCAT() · NO binning expressions.
+                     Plotly handles binning from raw values. Binning SQL breaks only_full_group_by.
+
+  *** MANDATORY for trend charts ***
+  Any line_chart or bar_chart with a time_column MUST bucket dates with
+  DATE_FORMAT(date_col, '%Y-%m') or equivalent — raw date/timestamp columns
+  are FORBIDDEN as x-axis values (they produce sub-second labels on the chart).

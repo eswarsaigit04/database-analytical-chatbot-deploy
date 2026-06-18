@@ -1,6 +1,7 @@
 from agents.llm_calls.llm_config import SQL_GENERATOR_AGENT_MODEL
 from agents.llm_calls.global_llm_call import call_global_llm
 from utils.logger import logger
+from prompts.loader import load
 import traceback
 import json
 
@@ -10,25 +11,24 @@ class KPIWidgetAgent:
     Agent to design and generate a dashboard widget based on user prompt and schema context.
     """
 
-    def run(self, prompt: str, db_type: str, schema_name: str, schema_context: list) -> dict:
-        system_prompt = f"""You are an expert database dashboard designer.
-Your task is to analyze the user request and the provided database schema, and generate:
-1. A valid SELECT SQL query to fetch the requested metric or chart data.
-2. The most appropriate widget type for displaying this data. Must be exactly one of: "kpi_card", "line_chart", "bar_chart", "donut_chart", "data_table".
-3. A short, professional title for the widget.
+    KPI_CARD_ICONS = [
+        "contact", "mail", "message-square", "phone", "users", "book-open", "graduation-cap",
+        "library", "pencil", "school", "banknote", "briefcase", "coins", "landmark", "activity",
+        "alarm-clock", "calendar-days", "calendar", "clock", "history", "hourglass", "info", "star", "timer", "zap",
+        "cross", "heart-pulse", "pill", "thermometer", "building", "id-card", "user-check",
+        "user-plus", "archive", "boxes", "clipboard", "layers", "package", "compass", "globe",
+        "map-pin", "navigation", "truck", "factory", "hammer", "hard-hat", "settings", "wrench",
+        "megaphone", "rss", "share-2", "target", "credit-card", "dollar-sign", "shopping-cart",
+        "tag", "trending-up", "handshake", "shopping-bag", "store"
+    ]
 
-Rules:
-1. Return ONLY a valid JSON object. No explanations, no markdown blocks, no comments.
-2. The JSON object MUST contain exactly these three keys: "sql", "type", and "title".
-3. For PostgreSQL, MySQL, SQLite, etc. always use compatible syntax for {db_type}.
-4. If PostgreSQL or MySQL, prefix table names with the schema "{schema_name}" unless SQLite is specified.
-5. Example JSON structure:
-{{
-  "sql": "SELECT count(*) AS total_count FROM {schema_name}.users",
-  "type": "kpi_card",
-  "title": "Total Users"
-}}
-"""
+    def run(self, prompt: str, db_type: str, schema_name: str, schema_context: list) -> dict:
+        icons_list = ", ".join(self.KPI_CARD_ICONS)
+        system_prompt = load("agent_prompts/kpi/widget_run.txt").format(
+            db_type=db_type,
+            schema_name=schema_name,
+            icons_list=icons_list,
+        )
         human_prompt = f"""User Request: "{prompt}"
 Database Type: {db_type}
 Schema: {schema_name}
@@ -55,7 +55,7 @@ Schema Context: {json.dumps(schema_context, indent=2)}
                 if sql_match == -1:
                     sql_match = raw.lower().find("with")
                 sql = raw[sql_match:] if sql_match != -1 else ""
-                result = {"sql": sql, "type": "kpi_card", "title": "AI KPI Card"}
+                result = {"sql": sql, "type": "kpi_card", "title": "AI KPI Card", "icon": "activity"}
             return result
         except Exception as e:
             logger.error(f"KPIWidgetAgent run failed: {e}")
@@ -85,20 +85,54 @@ Schema Context: {json.dumps(schema_context, indent=2)}
         """
         cols_ctx = json.dumps(columns_context or [], indent=2)
 
+        # Compute clean aliases for column names
+        x_alias = x_col.lower().replace(" ", "_").replace("/", "_").replace("-", "_") if x_col else "label"
+        y_col_clean = y_col.lower().replace(" ", "_").replace("/", "_").replace("-", "_") if (y_col and y_col != "*") else ""
+        
+        use_distinct = (widget_type in ("line_chart", "bar_chart", "donut_chart")) and (agg.upper() == "COUNT")
+        display_agg = "COUNT(DISTINCT)" if use_distinct else agg
+
+        if agg.upper() == "NONE":
+            y_alias = y_col_clean if y_col_clean else "value"
+        elif not y_col_clean:
+            y_alias = "distinct_count" if use_distinct else agg.lower()
+        else:
+            y_alias = f"{y_col_clean}_distinct_count" if use_distinct else f"{y_col_clean}_{agg.lower()}"
+
         if widget_type in ("line_chart", "bar_chart"):
-            axis_rules = (
-                f'- X-axis column: "{x_col}"  → alias as "label".\n'
-                f'- Y-axis column: "{y_col}"  → apply {agg}(), alias as "value".\n'
-                f'- GROUP BY "{x_col}", ORDER BY "{x_col}" ASC, LIMIT 200.\n'
-                f'- In JSON set: "x_key": "label", "y_key": "value", "label_key": null, "value_key": null.'
-            )
+            if agg.upper() == "NONE":
+                axis_rules = (
+                    f'- X-axis column: "{x_col}"  → alias as "{x_alias}".\n'
+                    f'- Y-axis column: "{y_col}"  → alias as "{y_alias}". Do NOT wrap in any aggregation function.\n'
+                    f'- DO NOT apply GROUP BY. Simply SELECT the columns directly.\n'
+                    f'- ORDER BY "{x_col}" ASC, LIMIT 200.\n'
+                    f'- In JSON set: "x_key": "{x_alias}", "y_key": "{y_alias}", "label_key": null, "value_key": null.'
+                )
+            else:
+                agg_func = f'COUNT(DISTINCT "{y_col}")' if use_distinct else f'{agg}("{y_col}")'
+                axis_rules = (
+                    f'- X-axis column: "{x_col}"  → alias as "{x_alias}".\n'
+                    f'- Y-axis column: "{y_col}"  → apply {agg_func}, alias as "{y_alias}".\n'
+                    f'- GROUP BY "{x_col}", ORDER BY "{x_col}" ASC, LIMIT 200.\n'
+                    f'- In JSON set: "x_key": "{x_alias}", "y_key": "{y_alias}", "label_key": null, "value_key": null.'
+                )
         elif widget_type == "donut_chart":
-            axis_rules = (
-                f'- Category column: "{x_col}"  → alias as "label".\n'
-                f'- Value column:    "{y_col}"  → apply {agg}(), alias as "value".\n'
-                f'- GROUP BY "{x_col}", ORDER BY value DESC, LIMIT 50.\n'
-                f'- In JSON set: "label_key": "label", "value_key": "value", "x_key": null, "y_key": null.'
-            )
+            if agg.upper() == "NONE":
+                axis_rules = (
+                    f'- Category column: "{x_col}"  → alias as "{x_alias}".\n'
+                    f'- Value column:    "{y_col}"  → alias as "{y_alias}". Do NOT wrap in any aggregation function.\n'
+                    f'- DO NOT apply GROUP BY. Simply SELECT the columns directly.\n'
+                    f'- ORDER BY "{y_alias}" DESC, LIMIT 50.\n'
+                    f'- In JSON set: "label_key": "{x_alias}", "value_key": "{y_alias}", "x_key": null, "y_key": null.'
+                )
+            else:
+                agg_func = f'COUNT(DISTINCT "{y_col}")' if use_distinct else f'{agg}("{y_col}")'
+                axis_rules = (
+                    f'- Category column: "{x_col}"  → alias as "{x_alias}".\n'
+                    f'- Value column:    "{y_col}"  → apply {agg_func}, alias as "{y_alias}".\n'
+                    f'- GROUP BY "{x_col}", ORDER BY "{y_alias}" DESC, LIMIT 50.\n'
+                    f'- In JSON set: "label_key": "{x_alias}", "value_key": "{y_alias}", "x_key": null, "y_key": null.'
+                )
         else:  # kpi_card
             metric = y_col or x_col or "*"
             col_expr = "*" if metric == "*" else f'"{metric}"'
@@ -107,33 +141,21 @@ Schema Context: {json.dumps(schema_context, indent=2)}
                 f'- In JSON set all axis keys to null: "x_key": null, "y_key": null, "label_key": null, "value_key": null.'
             )
 
-        system_prompt = f"""You are an expert SQL writer for {db_type} databases.
-
-The user has selected specific columns for a dashboard widget. Generate a complete component specification as a single JSON object.
-
-REQUIRED JSON KEYS (every key must be present, use null where not applicable):
-  "sql"       — valid {db_type} SELECT statement
-  "type"      — exactly "{widget_type}"
-  "title"     — short professional widget title (4–8 words)
-  "x_key"     — SQL column alias for X-axis, or null
-  "y_key"     — SQL column alias for Y-axis, or null
-  "label_key" — SQL column alias for donut slice labels, or null
-  "value_key" — SQL column alias for donut slice values, or null
-
-AXIS RULES (follow exactly):
-{axis_rules}
-
-SQL RULES:
-- Schema-qualify the table: "{schema_name}"."{table_name}"
-- Double-quote all column and table identifiers.
-- Return ONLY the JSON object — no markdown fences, no commentary.
-"""
+        icons_list = ", ".join(self.KPI_CARD_ICONS)
+        system_prompt = load("agent_prompts/kpi/widget_build.txt").format(
+            db_type=db_type,
+            widget_type=widget_type,
+            schema_name=schema_name,
+            table_name=table_name,
+            axis_rules=axis_rules,
+            icons_list=icons_list,
+        )
         human_prompt = (
             f"Widget type : {widget_type}\n"
             f"Table       : {schema_name}.{table_name}\n"
             f"X / Category: {x_col}\n"
             f"Y / Metric  : {y_col}\n"
-            f"Aggregation : {agg}\n\n"
+            f"Aggregation : {display_agg}\n\n"
             f"Available columns:\n{cols_ctx}"
         )
 

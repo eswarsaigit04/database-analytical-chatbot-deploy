@@ -33,6 +33,7 @@ export interface QueryResponse {
   data?: Record<string, unknown>[];
   understanding?: string | Record<string, any>;
   query_type?: string;
+  markdown_type?: string;
   visualizations?: string[];
   conversation_id?: string;
   message?: string;
@@ -133,7 +134,7 @@ export interface InspectSchemaResponse {
 }
 
 export const inspectSchema = (org_id = "default", db_id = "default"): Promise<InspectSchemaResponse> =>
-  authFetch(`${API_BASE}/inspect-schema?org_id=${encodeURIComponent(org_id)}&db_id=${encodeURIComponent(db_id)}`);
+  authFetch(`${API_BASE}/inspect-schema?org_id=${encodeURIComponent(org_id)}&db_id=${encodeURIComponent(db_id)}&include_details=true`);
 
 export const resetSchema = (body: { org_id: string; db_id: string }): Promise<SyncSchemaResponse> =>
   authFetch(`${API_BASE}/reset-schema`, { method: "POST", body: JSON.stringify(body) });

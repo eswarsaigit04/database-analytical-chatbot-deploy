@@ -14,9 +14,9 @@ import { ToastContainer, useToast } from "@/components/ui";
 function PasswordStrength({ pw }: { pw: string }) {
   const strength =
     pw.length === 0 ? 0 :
-    pw.length < 6   ? 1 :
-    pw.length < 8   ? 2 :
-    /[A-Z]/.test(pw) && /[0-9]/.test(pw) ? 4 : 3;
+      pw.length < 6 ? 1 :
+        pw.length < 8 ? 2 :
+          /[A-Z]/.test(pw) && /[0-9]/.test(pw) ? 4 : 3;
 
   const labels = ["", "Weak", "Fair", "Good", "Strong"];
   const colors = ["", "#ef4444", "#f97316", "#3b82f6", "#22c55e"];
@@ -24,7 +24,7 @@ function PasswordStrength({ pw }: { pw: string }) {
   return pw.length > 0 ? (
     <div className="pw-strength">
       <div className="pw-bars">
-        {[1,2,3,4].map(n => (
+        {[1, 2, 3, 4].map(n => (
           <div
             key={n}
             className="pw-bar"
@@ -40,15 +40,15 @@ function PasswordStrength({ pw }: { pw: string }) {
 }
 
 export default function SignupPage() {
-  const router  = useRouter();
+  const router = useRouter();
   const { user, loading: authLoading, refresh } = useAuth();
 
-  const [name,     setName]    = useState("");
-  const [email,    setEmail]   = useState("");
-  const [orgName,  setOrgName] = useState("");
-  const [password, setPass]    = useState("");
-  const [showPw,   setShowPw]  = useState(false);
-  const [loading,  setLoading] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [orgName, setOrgName] = useState("");
+  const [password, setPass] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [loading, setLoading] = useState(false);
   const { toasts, showToast, dismiss } = useToast();
 
   useEffect(() => {
@@ -77,13 +77,6 @@ export default function SignupPage() {
     }
   };
 
-  const handleEmailBlur = () => {
-    if (!orgName && email.includes("@")) {
-      const domain = email.split("@")[1].split(".")[0];
-      setOrgName(domain.charAt(0).toUpperCase() + domain.slice(1));
-    }
-  };
-
   return (
     <div className="auth-page">
       <ToastContainer toasts={toasts} onClose={dismiss} />
@@ -105,7 +98,6 @@ export default function SignupPage() {
 
         <div className="auth-header">
           <h2 className="auth-title">Create your workspace</h2>
-          <p className="auth-subtitle">Free forever · No credit card required</p>
         </div>
 
         <form onSubmit={handleSubmit} className="auth-form">
@@ -137,8 +129,7 @@ export default function SignupPage() {
                   placeholder="you@company.com"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  onBlur={handleEmailBlur}
-                  autoComplete="email"
+autoComplete="email"
                   required
                 />
               </div>
@@ -167,7 +158,7 @@ export default function SignupPage() {
                 <CheckCircle2 size={12} color="#22c55e" />
                 <span>
                   Your workspace ID will be:{" "}
-                  <code>{orgName.toLowerCase().replace(/[^\w\s-]/g,"").replace(/[\s_]+/g,"-").replace(/-+/g,"-").trim()}-xxxxxx</code>
+                  <code>{orgName.toLowerCase().replace(/[^\w\s-]/g, "").replace(/[\s_]+/g, "-").replace(/-+/g, "-").trim()}-xxxxxx</code>
                 </span>
               </div>
             )}

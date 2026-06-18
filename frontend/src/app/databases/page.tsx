@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Database, Plus, RefreshCw, Trash2,
@@ -16,7 +18,6 @@ import {
   type DatabaseRecord,
 } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
-import { useAuth } from "@/context/AuthContext";
 
 import { Button, Badge, SyncBadge, ToastContainer, useToast, PageSpinner } from "@/components/ui";
 import { ConfirmDialog, CONFIRM_CLOSED, type ConfirmDialogState } from "@/components/ui/ConfirmDialog";
@@ -55,6 +56,18 @@ function SchemaView({
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmDialogState>(CONFIRM_CLOSED);
+  const [numCols, setNumCols] = useState(4);
+  const masonryRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!masonryRef.current) return;
+    const observer = new ResizeObserver(entries => {
+      const width = entries[0].contentRect.width;
+      setNumCols(Math.max(1, Math.floor(width / 309)));
+    });
+    observer.observe(masonryRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -167,7 +180,7 @@ function SchemaView({
         </div>
       </div>
 
-      <div className="page-body" style={{ overflowY: "auto" }}>
+      <div className="page-body" style={{ overflowY: "auto" }} onClick={() => setSelected(null)}>
         {/* Search */}
         <div style={{ position: "relative", marginBottom: 16 }}>
           <Search size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--muted)" }} />
@@ -195,74 +208,93 @@ function SchemaView({
             <p>{search ? "No tables match your search." : "No tables indexed. Click Sync Schema."}</p>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 14 }}>
-            {filtered.map((table, idx) => {
-              const cols = normaliseColumns(table.table_details?.columns);
-              const colCount = cols.length;
-              const tableId = `${table.db_id}-${table.table_name}`;
-              const isSel = selected === tableId;
-              return (
-                <motion.div
-                  key={tableId}
-                  className="card"
-                  initial={{ opacity: 0, scale: 0.96 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: idx * 0.025 }}
-                  onClick={() => setSelected(isSel ? null : tableId)}
-                  style={{
-                    cursor: "pointer",
-                    border: `1px solid ${isSel ? "var(--primary)" : "var(--card-border)"}`,
-                    boxShadow: isSel ? "0 0 0 3px var(--primary-glow)" : "var(--shadow-sm)",
-                    transition: "all 0.2s", overflow: "hidden",
-                  }}
-                  onMouseEnter={e => { if (!isSel) { e.currentTarget.style.borderColor = "var(--primary)"; e.currentTarget.style.transform = "translateY(-3px)"; } }}
-                  onMouseLeave={e => { if (!isSel) { e.currentTarget.style.borderColor = "var(--card-border)"; e.currentTarget.style.transform = "none"; } }}
-                >
-                  <div style={{ padding: "16px 18px" }}>
-                    <div style={{ display: "flex", gap: 11, alignItems: "flex-start", marginBottom: 10 }}>
-                      <div style={{ padding: 8, borderRadius: 8, background: "rgba(46,125,50,0.09)", flexShrink: 0 }}>
-                        <TableIcon size={17} color="var(--primary)" />
-                      </div>
-                      <h3 style={{ fontWeight: 700, fontSize: "0.9rem", margin: 0, wordBreak: "break-word", overflowWrap: "break-word", minWidth: 0 }}>{table.table_name}</h3>
-                    </div>
-                    <p style={{ fontSize: "0.77rem", color: "var(--muted)", lineHeight: 1.5, marginBottom: 10 }}>
-                      {table.table_details?.description ?? "No description available."}
-                    </p>
-                    <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.73rem", color: colCount > 0 ? "var(--primary)" : "#d97706", fontWeight: 600 }}>
-                      {colCount > 0 ? <Columns size={12} /> : <AlertCircle size={12} />}
-                      {colCount > 0 ? `${colCount} columns` : "0 columns (Please contact Admin)"}
-                    </div>
-                  </div>
-
-                  {/* Column detail */}
-                  <AnimatePresence>
-                    {isSel && colCount > 0 && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        style={{ borderTop: "1px solid var(--card-border)", padding: "12px 18px", background: "rgba(46,125,50,0.025)", overflow: "hidden" }}
-                      >
-                        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                          {cols.map(col => (
-                            <div key={col.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.75rem" }}>
-                              <span style={{ fontFamily: "monospace", color: "var(--foreground)" }}>
-                                {col.name}
-                                {col.is_pk && <span style={{ marginLeft: 5, fontSize: "0.65rem", color: "var(--primary)", fontWeight: 700 }}>PK</span>}
-                                {col.foreign_key_table && <span style={{ marginLeft: 5, fontSize: "0.65rem", color: "var(--muted)" }}>→ {col.foreign_key_table}</span>}
-                              </span>
-                              <span style={{ color: "var(--muted)", background: "rgba(46,125,50,0.06)", padding: "2px 8px", borderRadius: 5 }}>
-                                {col.type ?? "—"}
-                              </span>
-                            </div>
-                          ))}
+          <div ref={masonryRef} style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+            {Array.from({ length: numCols }, (_, colIdx) =>
+              filtered.filter((_, i) => i % numCols === colIdx)
+            ).map((colTables, colIdx) => (
+              <div key={colIdx} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 14 }}>
+                {colTables.map((table, idx) => {
+                  const cols = normaliseColumns(table.table_details?.columns);
+                  const colCount = cols.length;
+                  const tableId = `${table.db_id}-${table.table_name}`;
+                  const isSel = selected === tableId;
+                  const globalIdx = colIdx + idx * numCols;
+                  return (
+                    <motion.div
+                      key={tableId}
+                      className="card"
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: globalIdx * 0.025, duration: 0.2 }}
+                      onClick={(e) => { e.stopPropagation(); setSelected(isSel ? null : tableId); }}
+                      style={{
+                        cursor: "pointer",
+                        border: `1px solid ${isSel ? "var(--primary)" : "var(--card-border)"}`,
+                        boxShadow: isSel ? "0 0 0 3px var(--primary-glow)" : "var(--shadow-sm)",
+                        transition: "border-color 0.2s, box-shadow 0.2s", overflow: "hidden",
+                      }}
+                      onMouseEnter={e => { if (!isSel) { e.currentTarget.style.borderColor = "var(--primary)"; } }}
+                      onMouseLeave={e => { if (!isSel) { e.currentTarget.style.borderColor = "var(--card-border)"; } }}
+                    >
+                      <div style={{ padding: "16px 18px", height: isSel ? "auto" : 160, display: "flex", flexDirection: "column" }}>
+                        <div style={{ display: "flex", gap: 11, alignItems: "center", marginBottom: 10 }}>
+                          <div style={{ padding: 8, borderRadius: 8, background: "rgba(46,125,50,0.09)", flexShrink: 0 }}>
+                            <TableIcon size={17} color="var(--primary)" />
+                          </div>
+                          <h3 style={{ fontWeight: 700, fontSize: "0.9rem", margin: 0, wordBreak: "break-word", overflowWrap: "break-word", minWidth: 0 }}>{table.table_name}</h3>
                         </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </motion.div>
-              );
-            })}
+                        <p style={{
+                          fontSize: "0.77rem", color: "var(--muted)", lineHeight: 1.5, marginBottom: 10, flex: 1,
+                          ...(!isSel ? {
+                            display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden",
+                          } : {}),
+                        } as React.CSSProperties}>
+                          {table.table_details?.description ?? "No description available."}
+                        </p>
+                        <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.73rem", color: colCount > 0 ? "var(--primary)" : "#d97706", fontWeight: 600 }}>
+                          {colCount > 0 ? <Columns size={12} /> : <AlertCircle size={12} />}
+                          {colCount > 0 ? `${colCount} columns` : "0 columns (Please contact Admin)"}
+                        </div>
+                      </div>
+
+                      {/* Column detail */}
+                      <AnimatePresence initial={false}>
+                        {isSel && colCount > 0 && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.25, ease: [0.04, 0.62, 0.23, 0.98] }}
+                            style={{ overflow: "hidden" }}
+                          >
+                            <div style={{ borderTop: "1px solid var(--card-border)", padding: "12px 18px", background: "rgba(46,125,50,0.025)", display: "flex", flexDirection: "column", gap: 5 }}>
+                              {cols.map(col => (
+                                <div key={col.name} style={{ display: "flex", alignItems: "flex-start", gap: 12, fontSize: "0.75rem" }}>
+                                  <span style={{ fontFamily: "monospace", color: "var(--foreground)", flexShrink: 0, paddingTop: 2 }}>
+                                    {col.name}
+                                    {col.is_pk && <span style={{ marginLeft: 5, fontSize: "0.65rem", color: "var(--primary)", fontWeight: 700 }}>PK</span>}
+                                    {col.foreign_key_table && <span style={{ marginLeft: 5, fontSize: "0.65rem", color: "var(--muted)" }}>→ {col.foreign_key_table}</span>}
+                                  </span>
+                                  <span style={{
+                                    marginLeft: "auto",
+                                    color: "var(--muted)", background: "rgba(46,125,50,0.06)",
+                                    padding: "2px 8px", borderRadius: 5,
+                                    width: "max-content", maxWidth: "50%",
+                                    wordBreak: "break-word", textAlign: "right",
+                                  }}>
+                                    {col.type ?? "—"}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -308,32 +340,37 @@ function DBCard({
         borderRadius: 14,
       }}
     >
-      <div style={{ padding: "20px 22px" }}>
+      <div style={{ padding: "20px 22px", display: "flex", flexDirection: "column", height: 220 }}>
         {/* Top row */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ padding: 8, borderRadius: 10, background: isActive ? "var(--primary)" : "var(--primary-bg)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            {db.is_local
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+          <div style={{ padding: 8, borderRadius: 10, background: isActive ? "var(--primary)" : "var(--primary-bg)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 2 }}>
+            {(db.is_local || db.provider === "local_upload")
               ? <FileSpreadsheet size={16} color={isActive ? "white" : "var(--primary)"} />
               : <Database size={16} color={isActive ? "white" : "var(--primary)"} />}
           </div>
 
-          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <h3 style={{ fontWeight: 700, fontSize: "0.92rem", margin: 0, wordBreak: "break-word", color: "var(--foreground)", lineHeight: 1.3 }}>
+          <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 5 }}>
+            <h3 style={{
+              fontWeight: 700, fontSize: "0.92rem", margin: 0, color: "var(--foreground)", lineHeight: 1.3,
+              display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
+            } as React.CSSProperties}>
               {db.display_name}
             </h3>
-            <SyncBadge status={db.sync_status} />
-            {isActive && <Badge variant="green">● Active</Badge>}
-            {db.is_default && (
-              <span style={{
-                display: "inline-flex", alignItems: "center", gap: 4,
-                fontSize: "0.65rem", fontWeight: 700, color: "#f59e0b",
-                background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.25)",
-                borderRadius: 99, padding: "2px 7px",
-              }}>
-                <Star size={10} fill="#f59e0b" color="#f59e0b" />
-                Default
-              </span>
-            )}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <SyncBadge status={db.sync_status} />
+              {isActive && <Badge variant="green">● Active</Badge>}
+              {db.is_default && (
+                <span style={{
+                  display: "inline-flex", alignItems: "center", gap: 4,
+                  fontSize: "0.65rem", fontWeight: 700, color: "#f59e0b",
+                  background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.25)",
+                  borderRadius: 99, padding: "2px 7px",
+                }}>
+                  <Star size={10} fill="#f59e0b" color="#f59e0b" />
+                  Default
+                </span>
+              )}
+            </div>
           </div>
 
           {/* ⋮ menu */}
@@ -390,12 +427,18 @@ function DBCard({
         </div>
 
         {/* Info rows */}
-        <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
-          {db.is_local ? (
-            <div style={{ display: "flex", gap: 6, fontSize: "0.76rem" }}>
-              <span style={{ color: "var(--muted)", minWidth: 62 }}>Source:</span>
-              <span style={{ color: "var(--foreground)", fontWeight: 600 }}>Local File Upload (CSV / Excel)</span>
-            </div>
+        <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
+          {(db.is_local || db.provider === "local_upload") ? (
+            [
+              { label: "Type", value: "File Upload (CSV / Excel)" },
+              { label: "Uploaded", value: db.created_at ? new Date(db.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—" },
+              { label: "Last sync", value: db.last_synced_at ? new Date(db.last_synced_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "Never" },
+            ].map(({ label, value }) => (
+              <div key={label} style={{ display: "flex", gap: 6, fontSize: "0.76rem" }}>
+                <span style={{ color: "var(--muted)", minWidth: 62 }}>{label}:</span>
+                <span style={{ color: "var(--foreground)", fontWeight: 600 }}>{value}</span>
+              </div>
+            ))
           ) : (
             [
               { label: "Type", value: typeLabel },
@@ -411,7 +454,7 @@ function DBCard({
         </div>
 
         {/* Actions */}
-        <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "nowrap", overflow: "hidden" }}>
+        <div style={{ display: "flex", gap: 8, marginTop: "auto", flexWrap: "nowrap", overflow: "hidden" }}>
           <Button variant={isActive ? "primary" : "outline"} size="sm" onClick={onActivate}>
             {isActive ? "Active" : "Set as Active"}
           </Button>
@@ -432,15 +475,32 @@ function DBCard({
 }
 
 /* ── Page ─────────────────────────────────────────────────────────────── */
-export default function DatabasesPage() {
+export function DatabasesPageContent({ dbId, schemaName }: { dbId?: string | null; schemaName?: string | null }) {
   const { orgId, activeDb, setActiveDb } = useApp();
   const { user } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [dbs, setDbs] = useState<DatabaseRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showWiz, setShowWiz] = useState(false);
+  const [showWiz, setShowWiz] = useState(searchParams.get("wizard") === "1");
   const [wizKey, setWizKey] = useState(0);
   const [schemaDb, setSchemaDb] = useState<DatabaseRecord | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Sync schemaDb state with dbId prop from URL
+  useEffect(() => {
+    if (dbId && dbs.length > 0) {
+      const found = dbs.find(d => d.db_id === dbId);
+      if (found) {
+        setSchemaDb(found);
+      } else {
+        setSchemaDb(null);
+      }
+    } else {
+      setSchemaDb(null);
+    }
+  }, [dbId, dbs]);
   const [confirmState, setConfirmState] = useState<ConfirmDialogState>(CONFIRM_CLOSED);
   const [editDb, setEditDb] = useState<DatabaseRecord | null>(null);
   const [editName, setEditName] = useState("");
@@ -448,38 +508,44 @@ export default function DatabasesPage() {
   const [editSaving, setEditSaving] = useState(false);
   const { toasts, showToast, dismiss } = useToast();
 
+  // Stable fetch — only recreated when orgId changes (never on activeDb change)
   const load = useCallback(async (overrideOrg?: string) => {
     setLoading(true);
     try {
       const targetOrg = overrideOrg ?? orgId;
       const r = await listDatabases(targetOrg);
-      const combined: DatabaseRecord[] = r.success ? [...r.databases] : [];
-
-      setDbs(combined);
-      if (activeDb) {
-        const updated = combined.find(d => d.db_id === activeDb.db_id);
-        if (updated) setActiveDb(updated);
-      }
+      setDbs(r.success ? [...r.databases] : []);
     } catch { /* ignore */ }
     setLoading(false);
-  }, [orgId, activeDb, setActiveDb]);
+  }, [orgId]); // activeDb removed — was causing duplicate fetches on localStorage rehydration
 
-  useEffect(() => { load(); }, []); // eslint-disable-line
+  // Single fetch on mount (fires exactly once per orgId)
+  useEffect(() => { load(); }, [load]);
 
-  // Poll syncing DBs every 4 s
+  // Clear stale activeDb if it was deleted — runs after dbs loads, separate from fetch
+  useEffect(() => {
+    if (activeDb && dbs.length > 0 && !dbs.find(d => d.db_id === activeDb.db_id)) {
+      setActiveDb(null);
+    }
+  }, [dbs]); // eslint-disable-line
+
+  // Poll syncing DBs every 4s — updates only the changed card, no full re-fetch
   useEffect(() => {
     const syncing = dbs.filter(d => d.sync_status === "syncing");
     if (!syncing.length) return;
-    const id = setInterval(async () => {
-      let changed = false;
+
+    const pollId = setInterval(async () => {
       for (const db of syncing) {
         const s = await getSyncStatus(db.db_id).catch(() => null);
-        if (s?.status && s.status !== "syncing") changed = true;
+        if (s?.status && s.status !== "syncing") {
+          const newStatus = s.status;
+          setDbs(prev => prev.map(d => d.db_id === db.db_id ? { ...d, sync_status: newStatus } : d));
+        }
       }
-      if (changed) load();
     }, 4000);
-    return () => clearInterval(id);
-  }, [dbs, load]);
+
+    return () => clearInterval(pollId);
+  }, [dbs]); // load removed — polling no longer triggers a full list re-fetch
 
   const handleSync = async (db: DatabaseRecord) => {
     try {
@@ -518,6 +584,10 @@ export default function DatabasesPage() {
   };
 
   const handleDelete = (db: DatabaseRecord) => {
+    if (db.is_default) {
+      showToast("error", `"${db.display_name}" is the default database and cannot be deleted. Set another database as default first and try again.`);
+      return;
+    }
     setConfirmState({
       open: true,
       title: `Remove "${db.display_name}"?`,
@@ -577,7 +647,7 @@ export default function DatabasesPage() {
           <SchemaView
             db={schemaDb}
             orgId={orgId}
-            onBack={() => setSchemaDb(null)}
+            onBack={() => router.push(`/${orgId}/${user?.user_id}/databases`)}
             showToast={showToast}
           />
         ) : (
@@ -629,7 +699,7 @@ export default function DatabasesPage() {
                       onActivate={() => handleActivate(db)}
                       onSync={() => handleSync(db)}
                       onReset={() => handleReset(db)}
-                      onViewSchema={() => setSchemaDb(db)}
+                      onViewSchema={() => router.push(`/${orgId}/${user?.user_id}/databases/${db.db_id}/${db.schema_name}`)}
                       onEdit={() => { setEditDb(db); setEditName(db.display_name); setEditDashboardMode(db.dashboard_mode ?? "static"); }}
                       onDelete={() => handleDelete(db)}
                       onSetDefault={() => handleSetDefault(db)}
@@ -649,7 +719,6 @@ export default function DatabasesPage() {
             onSuccess={async (name) => {
               setShowWiz(false);
               const isFirst = dbs.length === 0;
-              load();
               if (isFirst) {
                 try {
                   const r = await listDatabases(orgId);
@@ -657,11 +726,13 @@ export default function DatabasesPage() {
                     const first = r.databases[0];
                     await setDefaultDatabase({ db_id: first.db_id, org_id: orgId });
                     setActiveDb(first);
+                    await load();
                     showToast("success", `"${name}" registered and set as default!`);
                     return;
                   }
-                } catch { /* fall through to generic toast */ }
+                } catch { /* fall through */ }
               }
+              await load();
               showToast("success", `"${name}" registered!`);
             }}
           />
@@ -768,5 +839,22 @@ export default function DatabasesPage() {
         </div>
       )}
     </AuthGuard>
+  );
+}
+
+export default function DatabasesPage() {
+  const router = useRouter();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (user?.org_id && user?.user_id) {
+      router.replace(`/${user.org_id}/${user.user_id}/databases`);
+    }
+  }, [user, router]);
+
+  return (
+    <Suspense fallback={<PageSpinner label="Loading..." />}>
+      <DatabasesPageContent />
+    </Suspense>
   );
 }

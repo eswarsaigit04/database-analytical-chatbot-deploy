@@ -1,0 +1,21 @@
+================================================================
+JSON STRUCTURE REFERENCE  (Oracle)
+================================================================
+This example shows the JSON shape and field names ONLY.
+DO NOT copy the chart types shown here. DO NOT keep this ordering.
+Pick metrics and visuals based on the actual schema columns and sample data.
+Column names tbl/cat_col/num_col/date_col/cnt_col are placeholders — use REAL column names.
+
+{{"dashboard_title":"Sample Analytics Dashboard","components":[
+  {{"id":"kpi_total_amount","type":"kpi_card","title":"Total Amount","sql":"SELECT ROUND(SUM(num_col), 2) AS value FROM {schema_name}.tbl","size":"small","value_key":"value","format":"currency"}},
+  {{"id":"kpi_record_count","type":"kpi_card","title":"Record Count","sql":"SELECT COUNT(*) AS value FROM {schema_name}.tbl","size":"small","value_key":"value","format":"number"}},
+  {{"id":"kpi_unique_categories","type":"kpi_card","title":"Unique Categories","sql":"SELECT COUNT(DISTINCT cat_col) AS value FROM {schema_name}.tbl","size":"small","value_key":"value","format":"number"}},
+  {{"id":"kpi_avg_quantity","type":"kpi_card","title":"Average Quantity","sql":"SELECT ROUND(AVG(cnt_col), 2) AS value FROM {schema_name}.tbl","size":"small","value_key":"value","format":"decimal"}},
+  {{"id":"amount_by_category","type":"bar_chart","title":"Amount by Category","sql":"SELECT cat_col, ROUND(SUM(num_col), 2) AS total_amount FROM {schema_name}.tbl GROUP BY cat_col ORDER BY total_amount DESC","size":"medium","x_key":"cat_col","y_key":"total_amount","time_column":null}},
+  {{"id":"share_by_category","type":"donut_chart","title":"Records by Category","sql":"SELECT cat_col AS category_group, COUNT(*) AS record_count FROM {schema_name}.tbl GROUP BY cat_col ORDER BY record_count DESC","size":"medium","label_key":"category_group","value_key":"record_count","time_column":null}},
+  {{"id":"monthly_trend","type":"line_chart","title":"Monthly Amount Trend","sql":"SELECT TRUNC(date_col,'MM') AS event_month, ROUND(SUM(num_col), 2) AS monthly_amount FROM {schema_name}.tbl GROUP BY TRUNC(date_col,'MM') ORDER BY event_month","size":"medium","x_key":"event_month","y_key":"monthly_amount","time_column":"date_col"}},
+  {{"id":"recent_records","type":"data_table","title":"Recent Records","sql":"SELECT name_col, cat_col, num_col, date_col FROM {schema_name}.tbl ORDER BY date_col DESC","size":"large"}}
+]}}
+
+Reminder: NO LIMIT anywhere. Pick chart types and order based on the schema
+in front of you — the structure above shows fields, not recommendations.

@@ -310,41 +310,61 @@ def require_auth(fn):
     """
     @wraps(fn)
     def wrapper(*args, **kwargs):
+        import time as _time
         from flask import jsonify
-        session: SessionContainer = g.supertokens
-        g.user_id = session.get_user_id()
-        payload   = session.get_access_token_payload()
-        g.org_id  = payload.get("org_id", "")
+        t0 = _time.perf_counter()
+        try:
+            session: SessionContainer = g.supertokens
+            t_session = _time.perf_counter()
+            if not session:
+                logger.warning(f"Auth: No session in g.supertokens for request {request.path}")
+                return jsonify({"success": False, "message": "Session validation failed."}), 401
 
-        # Fallback: if org_id missing from token (old session), fetch from DB
-        if not g.org_id:
-            conn = None
-            try:
-                conn = get_db_connection()
-                cur = conn.cursor()
-                cur.execute(
-                    "SELECT org_id, org_name, name FROM users_dataquery_signups WHERE user_id = %s",
-                    (g.user_id,),
-                )
-                row = cur.fetchone()
-                cur.close()
-                if row:
-                    g.org_id = row[0]
-                    session.sync_merge_into_access_token_payload(
-                        {"org_id": row[0], "org_name": row[1], "name": row[2]}
+            g.user_id = session.get_user_id()
+            payload   = session.get_access_token_payload()
+            g.org_id  = payload.get("org_id", "")
+            t_payload = _time.perf_counter()
+            logger.info(f"[require_auth] {request.path} t_session={t_session - t0:.3f}s t_payload={t_payload - t_session:.3f}s org_id_in_token={bool(g.org_id)}")
+
+            # Fallback: if org_id missing from token (old session), fetch from DB
+            if not g.org_id:
+                conn = None
+                try:
+                    t_fb0 = _time.perf_counter()
+                    conn = get_db_connection()
+                    t_fb1 = _time.perf_counter()
+                    cur = conn.cursor()
+                    cur.execute(
+                        "SELECT org_id, org_name, name FROM users_dataquery_signups WHERE user_id = %s",
+                        (g.user_id,),
                     )
-                    logger.info(f"Auth: Restored org_id='{g.org_id}' into access token payload for user_id='{g.user_id}'")
-            except Exception as e:
-                logger.error(f"Auth: Failed to restore org_id for user_id='{g.user_id}' — {e}")
-            finally:
-                if conn:
-                    release_db_connection(conn)
+                    row = cur.fetchone()
+                    cur.close()
+                    t_fb2 = _time.perf_counter()
+                    logger.info(f"[require_auth] org_id fallback DB: t_conn={t_fb1 - t_fb0:.3f}s t_query={t_fb2 - t_fb1:.3f}s")
+                    if row:
+                        g.org_id = row[0]
+                        session.sync_merge_into_access_token_payload(
+                            {"org_id": row[0], "org_name": row[1], "name": row[2]}
+                        )
+                        logger.info(f"Auth: Restored org_id='{g.org_id}' into access token payload for user_id='{g.user_id}'")
+                except Exception as e:
+                    logger.error(f"Auth: Failed to restore org_id for user_id='{g.user_id}' — {e}")
+                finally:
+                    if conn:
+                        release_db_connection(conn)
 
-        if not g.org_id:
-            logger.warning(f"Auth: Access denied (403 Forbidden) for user_id='{g.user_id}' because org_id is missing.")
-            return jsonify({"success": False, "message": "Forbidden: Organization not configured."}), 403
+            if not g.org_id:
+                logger.warning(f"Auth: Access denied (403 Forbidden) for user_id='{g.user_id}' because org_id is missing.")
+                return jsonify({"success": False, "message": "Forbidden: Organization not configured."}), 403
 
-        return fn(*args, **kwargs)
+            t_done = _time.perf_counter()
+            logger.info(f"[require_auth] {request.path} total_auth={t_done - t0:.3f}s")
+            return fn(*args, **kwargs)
+        except Exception as e:
+            logger.error(f"Auth: require_auth wrapper error for {request.path}: {e}")
+            logger.error(traceback.format_exc())
+            return jsonify({"success": False, "message": "Authentication error."}), 401
 
     return verify_session()(wrapper)
 
@@ -395,3 +415,59 @@ def me():
     except Exception as e:
         logger.error(f"me error: {e}\n{traceback.format_exc()}")
         return jsonify({"success": False, "message": "Failed to fetch profile."}), 500
+
+
+# ---------------------------------------------------------------------------
+# /session-status — returns current session status for debugging
+# ---------------------------------------------------------------------------
+
+@auth_blueprint.route("/session-status", methods=["GET"])
+def session_status():
+    """
+    GET /api/auth/session-status
+    Returns current session status without requiring valid auth.
+    Useful for debugging session/refresh token issues.
+    """
+    try:
+        cookies = request.cookies
+        headers = dict(request.headers)
+
+        # Check if session cookies exist
+        st_session = cookies.get("sAccessToken") or cookies.get("sIdRefreshToken")
+
+        session_info = {
+            "has_access_token": bool(cookies.get("sAccessToken")),
+            "has_refresh_token": bool(cookies.get("sIdRefreshToken")),
+            "cookies_present": bool(st_session),
+            "auth_header": bool(headers.get("Authorization")),
+            "origin": headers.get("Origin", "unknown"),
+            "referer": headers.get("Referer", "unknown"),
+        }
+
+        # Try to get session if valid
+        try:
+            session: SessionContainer = g.supertokens
+            if session:
+                user_id = session.get_user_id()
+                payload = session.get_access_token_payload()
+                session_info.update({
+                    "session_valid": True,
+                    "user_id": user_id,
+                    "org_id": payload.get("org_id"),
+                })
+                logger.info(f"Auth: session-status — valid session for user_id='{user_id}'")
+            else:
+                session_info["session_valid"] = False
+                logger.info("Auth: session-status — no valid session found")
+        except Exception as e:
+            session_info["session_valid"] = False
+            session_info["session_error"] = str(e)[:100]
+            logger.info(f"Auth: session-status — session validation failed: {e}")
+
+        return jsonify({
+            "success": True,
+            "session": session_info
+        }), 200
+    except Exception as e:
+        logger.error(f"session-status error: {e}\n{traceback.format_exc()}")
+        return jsonify({"success": False, "message": "Failed to check session status."}), 500

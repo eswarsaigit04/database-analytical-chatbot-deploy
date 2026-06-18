@@ -1,0 +1,1891 @@
+[
+  {
+    "table_name": "food_coded",
+    "org_id": "gmail-357f51",
+    "db_id": "e9ce1c49-771f-42dc-b8cb-03d7ea5488d9",
+    "db_type": "postgresql",
+    "schema_name": "upl_gmail_357f_3408b56d_4_test_local",
+    "description": "Stores survey responses about respondents\u2019 academic performance, demographics, dietary habits, and food preferences.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "GPA",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The student\u2019s cumulative grade point average, stored as text and may include the value 'Unknown'.",
+        "is_categorical": true,
+        "unique_values": [
+          "2.8",
+          "3.65",
+          "3.7",
+          "Unknown",
+          "3.882",
+          "2.9",
+          "3.63",
+          "4",
+          "2.71",
+          "3.654",
+          "3.79 bitch",
+          "3.75",
+          "3.35",
+          "3.83",
+          "2.2",
+          "3.67",
+          "3.1",
+          "3.9",
+          "3",
+          "3.3",
+          "3.68",
+          "3.92",
+          "2.4",
+          "2.6",
+          "3.89",
+          "3.292",
+          "3.904",
+          "2.25",
+          "3.77",
+          "3.8",
+          "3.2",
+          "3.87",
+          "3.73",
+          "Personal",
+          "3.4",
+          "3.6",
+          "3.5",
+          "3.605"
+        ],
+        "sample_values": [
+          "2.4",
+          "3.654",
+          "3.3",
+          "3.2",
+          "3.5"
+        ],
+        "distinct_count": 38
+      },
+      {
+        "name": "Gender",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A numeric code representing the respondent\u2019s gender.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "2"
+      },
+      {
+        "name": "breakfast",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator of whether the respondent eats breakfast (1 for yes, 0 for no).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "2"
+      },
+      {
+        "name": "calories_chicken",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Calories per serving of chicken consumed by the respondent.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "430",
+          "610",
+          "720",
+          "430",
+          "720"
+        ],
+        "min_value": "265",
+        "max_value": "720"
+      },
+      {
+        "name": "calories_day",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Average daily calorie intake recorded by the respondent.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3.0",
+          "4.0",
+          "3.0",
+          "2.0",
+          "3.0"
+        ],
+        "min_value": "2.0",
+        "max_value": "4.0"
+      },
+      {
+        "name": "calories_scone",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Calories per serving of scone consumed by the respondent.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "315.0",
+          "420.0",
+          "420.0",
+          "420.0",
+          "420.0"
+        ],
+        "min_value": "315.0",
+        "max_value": "980.0"
+      },
+      {
+        "name": "coffee",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of coffee cups consumed by the respondent.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "2",
+          "2",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "2"
+      },
+      {
+        "name": "comfort_food",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field listing comfort foods favored by the respondent.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "chocolate, chips, ice cream",
+          "frozen yogurt, pizza, fast food",
+          "Pizza, Mac and cheese, ice cream",
+          "Ice cream, chocolate, chips",
+          "Candy, brownies and soda."
+        ],
+        "distinct_count": 123
+      },
+      {
+        "name": "comfort_food_reasons",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field listing reasons the respondent turns to comfort food.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "we dont have comfort",
+          "Stress, bored, anger",
+          "stress, sadness",
+          "Boredom",
+          "Stress, boredom, cravings"
+        ],
+        "distinct_count": 103
+      },
+      {
+        "name": "comfort_food_reasons_coded",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric code representing the primary reason for eating comfort food.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "9.0",
+          "1.0",
+          "1.0",
+          "2.0",
+          "1.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "9.0"
+      },
+      {
+        "name": "cook",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of how often the respondent cooks at home.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2.0",
+          "3.0",
+          "1.0",
+          "2.0",
+          "1.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "5.0"
+      },
+      {
+        "name": "comfort_food_reasons_coded.1",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Alternate numeric code for comfort food reasons (same concept as comfort_food_reasons_coded).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "9",
+          "1",
+          "1",
+          "2",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "9"
+      },
+      {
+        "name": "cuisine",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of the respondent's overall cuisine preference diversity.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "3.0",
+          "2.0",
+          "2.0",
+          "1.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "6.0"
+      },
+      {
+        "name": "diet_current",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field describing the respondent's current dietary habits.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "eat good and exercise",
+          "I eat about three times a day with some snacks. I try to eat healthy but it doesn't always work out that- sometimes eat fast food and mainly eat at Laker/ Egan",
+          "toast and fruit for breakfast, salad for lunch, usually grilled chicken and veggies (or some variation) for dinner",
+          "College diet, cheap and easy foods most nights. Weekends traditionally, cook better homemade meals",
+          "I try to eat healthy but often struggle because of living on campus. I still try to keep the choices I do make balanced with fruits and vegetables and limit the sweats."
+        ],
+        "distinct_count": 124
+      },
+      {
+        "name": "diet_current_coded",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric code categorizing the respondent's current diet type.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "3",
+          "2",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "drink",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of beverage consumption frequency.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "2.0",
+          "1.0",
+          "2.0",
+          "2.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "2.0"
+      },
+      {
+        "name": "eating_changes",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field describing changes in the respondent\u2019s eating behavior.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "eat faster",
+          "I eat out more than usual.",
+          "sometimes choosing to eat fast food instead of cooking simply for convenience",
+          "Accepting cheap and premade/store bought foods",
+          "I have eaten generally the same foods but I do find myself eating the same food frequently due to what I have found I like from egan and the laker."
+        ],
+        "distinct_count": 120
+      },
+      {
+        "name": "eating_changes_coded",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric code summarizing eating behavior changes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "3"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "eating_changes_coded1",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Secondary numeric code for eating changes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "3",
+          "3",
+          "4"
+        ],
+        "min_value": "1",
+        "max_value": "13"
+      },
+      {
+        "name": "eating_out",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of how often the respondent eats out.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3",
+          "2",
+          "2",
+          "2",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "employment",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of the respondent's employment status.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3.0",
+          "2.0",
+          "3.0",
+          "3.0",
+          "2.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "3.0"
+      },
+      {
+        "name": "ethnic_food",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating indicating preference for ethnic foods.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "4",
+          "5",
+          "5",
+          "4"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "exercise",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of exercise frequency.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "1.0",
+          "2.0",
+          "3.0",
+          "1.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "3.0"
+      },
+      {
+        "name": "father_education",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of the father's education level.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5.0",
+          "2.0",
+          "2.0",
+          "2.0",
+          "4.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "5.0"
+      },
+      {
+        "name": "father_profession",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field describing the father's profession.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "profesor",
+          "Self employed",
+          "owns business",
+          "Mechanic",
+          "IT"
+        ],
+        "distinct_count": 109
+      },
+      {
+        "name": "fav_cuisine",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field of the respondent's favorite cuisine.",
+        "is_categorical": true,
+        "unique_values": [
+          "I really love italian food and thai food",
+          "Italian/German",
+          "Korean",
+          "I do not like cuisine",
+          "Chinese",
+          "Seafood",
+          "Orange chicken and chow mani noodles",
+          "Greek",
+          "Authentic Chinese and Vietnamese food",
+          "sushi",
+          "Barbecue",
+          "HISPANIC CUISINE.",
+          "American",
+          "Anything american style.",
+          "Japanese",
+          "American or Italian",
+          "don't have one",
+          "Chicken",
+          "lebanese or greek",
+          "Chinese food",
+          "African",
+          "Thai food",
+          "All",
+          "italian and chinese",
+          "Indian food - samosas are amazing",
+          "Mexican",
+          "chinese",
+          "Nepali",
+          "Mexican cuisine",
+          "Italian or Chinese",
+          "italian food",
+          "Spanish",
+          "Indian",
+          "French",
+          "Asian",
+          "Thai",
+          "Sub sandwhiches",
+          "Vietnamese cuisine",
+          "mac and cheese",
+          "italian",
+          "Turkish",
+          "Lean",
+          "mexican",
+          "american",
+          "Chinese cuisine (General Tso's)",
+          "Italian food",
+          "Italian",
+          "Jamaican",
+          "Any type of Colombian cuisine",
+          "Indian food"
+        ],
+        "sample_values": [
+          "Arabic cuisine",
+          "Italian",
+          "italian",
+          "Turkish",
+          "Italian"
+        ],
+        "distinct_count": 53
+      },
+      {
+        "name": "fav_cuisine_coded",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric code representing the favorite cuisine selection.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3",
+          "1",
+          "1",
+          "3",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "8"
+      },
+      {
+        "name": "fav_food",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of favorite food preference.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "1.0",
+          "3.0",
+          "1.0",
+          "3.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "3.0"
+      },
+      {
+        "name": "food_childhood",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field listing foods common in the respondent's childhood.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "rice  and chicken",
+          "chicken and biscuits, beef soup, baked beans",
+          "mac and cheese, pizza, tacos",
+          "Beef stroganoff, tacos, pizza",
+          "Pasta, chicken tender, pizza"
+        ],
+        "distinct_count": 112
+      },
+      {
+        "name": "fries",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of french fries consumption.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "1",
+          "1",
+          "2",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "2"
+      },
+      {
+        "name": "fruit_day",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of fruit servings per day.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5",
+          "4",
+          "5",
+          "4",
+          "4"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "grade_level",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric code for the respondent's current academic grade level.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "4",
+          "3",
+          "4",
+          "4"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "greek_food",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of preference for Greek food.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5",
+          "4",
+          "5",
+          "5",
+          "4"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "healthy_feeling",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of how healthy the respondent feels.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "5",
+          "6",
+          "7",
+          "6"
+        ],
+        "min_value": "1",
+        "max_value": "10"
+      },
+      {
+        "name": "healthy_meal",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field describing typical healthy meals.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "looks not oily",
+          "Grains, Veggies, (more of grains and veggies), small protein and fruit with dairy",
+          "usually includes natural ingredients; nonprocessed food",
+          "Fresh fruits& vegetables, organic meats",
+          "A lean protein such as grilled chicken, green vegetables and  brown rice or other whole grain"
+        ],
+        "distinct_count": 123
+      },
+      {
+        "name": "ideal_diet",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field describing the respondent's ideal diet.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "being healthy",
+          "Try to eat 5-6 small meals a day. While trying to properly distribute carbs, protein, fruits, veggies, and dairy.",
+          "i would say my ideal diet is my current diet",
+          "Healthy, fresh veggies/fruits & organic foods",
+          "Ideally I would like to be able to eat healthier foods in order to loose weight."
+        ],
+        "distinct_count": 124
+      },
+      {
+        "name": "ideal_diet_coded",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric code representing the ideal diet type.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "8",
+          "3",
+          "6",
+          "2",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "8"
+      },
+      {
+        "name": "income",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of the respondent's household income level.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5.0",
+          "4.0",
+          "6.0",
+          "6.0",
+          "6.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "6.0"
+      },
+      {
+        "name": "indian_food",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of preference for Indian food.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5",
+          "4",
+          "5",
+          "5",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "italian_food",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of preference for Italian food.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5",
+          "4",
+          "5",
+          "5",
+          "5"
+        ],
+        "min_value": "3",
+        "max_value": "5"
+      },
+      {
+        "name": "life_rewarding",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of the respondent's sense of life reward.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "1.0",
+          "7.0",
+          "2.0",
+          "1.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "10.0"
+      },
+      {
+        "name": "marital_status",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of the respondent's marital status.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "2.0",
+          "2.0",
+          "2.0",
+          "1.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "4.0"
+      },
+      {
+        "name": "meals_dinner_friend",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field listing dishes eaten with friends at dinner.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "rice, chicken,  soup",
+          "Pasta, steak, chicken",
+          "chicken and rice with veggies, pasta, some kind of healthy recipe",
+          "Grilled chicken \rStuffed Shells\rHomemade Chili",
+          "Chicken Parmesan, Pulled Pork, Spaghetti and meatballs"
+        ],
+        "distinct_count": 121
+      },
+      {
+        "name": "mother_education",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of the mother's education level.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "4.0",
+          "2.0",
+          "4.0",
+          "5.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "5.0"
+      },
+      {
+        "name": "mother_profession",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field describing the mother's profession.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "unemployed",
+          "Nurse RN",
+          "owns business",
+          "Special Education Teacher",
+          "Substance Abuse Conselor"
+        ],
+        "distinct_count": 107
+      },
+      {
+        "name": "nutritional_check",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of how often the respondent checks nutritional information.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5",
+          "4",
+          "4",
+          "2",
+          "3"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "on_off_campus",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric indicator of whether the respondent lives on or off campus.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "1.0",
+          "2.0",
+          "1.0",
+          "1.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "4.0"
+      },
+      {
+        "name": "parents_cook",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric indicator of whether parents cook for the respondent.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "pay_meal_out",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of how often the respondent pays for meals out.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "4",
+          "3",
+          "2",
+          "4"
+        ],
+        "min_value": "2",
+        "max_value": "6"
+      },
+      {
+        "name": "persian_food",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of preference for Persian food.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5.0",
+          "4.0",
+          "5.0",
+          "5.0",
+          "2.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "5.0"
+      },
+      {
+        "name": "self_perception_weight",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of how the respondent perceives their weight.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3.0",
+          "3.0",
+          "6.0",
+          "5.0",
+          "4.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "6.0"
+      },
+      {
+        "name": "soup",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of soup consumption.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "1.0",
+          "1.0",
+          "1.0",
+          "1.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "2.0"
+      },
+      {
+        "name": "sports",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of sports participation.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "1.0",
+          "2.0",
+          "2.0",
+          "1.0"
+        ],
+        "min_value": "1.0",
+        "max_value": "2.0"
+      },
+      {
+        "name": "thai_food",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of preference for Thai food.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "5",
+          "5",
+          "4"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "tortilla_calories",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Calories per serving of tortilla consumed by the respondent.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1165.0",
+          "725.0",
+          "1165.0",
+          "725.0",
+          "940.0"
+        ],
+        "min_value": "580.0",
+        "max_value": "1165.0"
+      },
+      {
+        "name": "turkey_calories",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Calories per serving of turkey consumed by the respondent.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "345",
+          "690",
+          "500",
+          "690",
+          "500"
+        ],
+        "min_value": "345",
+        "max_value": "850"
+      },
+      {
+        "name": "type_sports",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field describing sports the respondent plays.",
+        "is_categorical": true,
+        "unique_values": [
+          "Lacrosse",
+          "Wrestling",
+          "When I can, rarely though play pool, darts, and basketball.",
+          "Soccer and basketball",
+          "Water polo and running",
+          "Skiing",
+          "wrestling & rowing",
+          "basketball",
+          "No, I don't play sport.",
+          "Basketball",
+          "competitive skiing",
+          "dancing",
+          "Dancing",
+          "softball and basketball",
+          "tennis soccer gym",
+          "Rowing, Running, and Cycling",
+          "intramural volleyball",
+          "None.",
+          "Tennis",
+          "Hockey",
+          "Collegiate Water Polo",
+          "Volleyball",
+          "Ice hockey",
+          "tennis",
+          "Recreational Basketball, Equestrian Team",
+          "Football, Basketball, Volleyball, Golf",
+          "no particular engagement",
+          "I danced in high school",
+          "crew",
+          "field hockey",
+          "hockey, soccer, golf",
+          "Marching Band",
+          "Tennis, Basketball",
+          "snowboarding",
+          "soccer",
+          "Soccer",
+          "softball",
+          "car racing",
+          "volleyball, lacrosse",
+          "Volleyball, Track",
+          "hockey",
+          "horse back riding",
+          "Ice Hockey",
+          "Gaelic Football",
+          "none organized",
+          "rowing",
+          "wrestling",
+          "None at the moment",
+          "Running",
+          "skiing"
+        ],
+        "sample_values": [
+          "car racing",
+          "Basketball",
+          "Softball",
+          "None.",
+          "soccer"
+        ],
+        "distinct_count": 57
+      },
+      {
+        "name": "veggies_day",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of vegetable servings per day.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5",
+          "4",
+          "5",
+          "3",
+          "4"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "vitamins",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric rating of vitamin supplement intake.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "1",
+          "1",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "2"
+      },
+      {
+        "name": "waffle_calories",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Calories per serving of waffle consumed by the respondent.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1315",
+          "900",
+          "900",
+          "1315",
+          "760"
+        ],
+        "min_value": "575",
+        "max_value": "1315"
+      },
+      {
+        "name": "weight",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field containing the respondent's weight, which may be a numeric value or a non-answer.",
+        "is_categorical": true,
+        "unique_values": [
+          "129",
+          "113",
+          "115",
+          "140",
+          "187",
+          "138",
+          "180",
+          "190",
+          "110",
+          "156",
+          "130",
+          "264",
+          "195",
+          "168",
+          "170",
+          "169",
+          "128",
+          "116",
+          "145",
+          "230",
+          "165",
+          "205",
+          "Not sure, 240",
+          "120",
+          "185",
+          "167",
+          "155",
+          "135",
+          "144 lbs",
+          "100",
+          "125",
+          "175",
+          "192",
+          "I'm not answering this.",
+          "105",
+          "150",
+          "127",
+          "260",
+          "200",
+          "160",
+          "137",
+          "184",
+          "265",
+          "112",
+          "210",
+          "118",
+          "123"
+        ],
+        "sample_values": [
+          "187",
+          "155",
+          "I'm not answering this.",
+          "Not sure, 240",
+          "190"
+        ],
+        "distinct_count": 47
+      }
+    ],
+    "column_stats": {
+      "GPA": {
+        "cardinality": 38,
+        "distinct_values": [
+          "2.8",
+          "3.65",
+          "3.7",
+          "Unknown",
+          "3.882",
+          "2.9",
+          "3.63",
+          "4",
+          "2.71",
+          "3.654",
+          "3.79 bitch",
+          "3.75",
+          "3.35",
+          "3.83",
+          "2.2",
+          "3.67",
+          "3.1",
+          "3.9",
+          "3",
+          "3.3",
+          "3.68",
+          "3.92",
+          "2.4",
+          "2.6",
+          "3.89",
+          "3.292",
+          "3.904",
+          "2.25",
+          "3.77",
+          "3.8",
+          "3.2",
+          "3.87",
+          "3.73",
+          "Personal",
+          "3.4",
+          "3.6",
+          "3.5",
+          "3.605"
+        ]
+      },
+      "Gender": {
+        "min_val": "1",
+        "max_val": "2",
+        "cardinality": null
+      },
+      "breakfast": {
+        "min_val": "1",
+        "max_val": "2",
+        "cardinality": null
+      },
+      "calories_chicken": {
+        "min_val": "265",
+        "max_val": "720",
+        "cardinality": null
+      },
+      "calories_day": {
+        "min_val": "2.0",
+        "max_val": "4.0",
+        "cardinality": null
+      },
+      "calories_scone": {
+        "min_val": "315.0",
+        "max_val": "980.0",
+        "cardinality": null
+      },
+      "coffee": {
+        "min_val": "1",
+        "max_val": "2",
+        "cardinality": null
+      },
+      "comfort_food": {
+        "cardinality": 123,
+        "distinct_values": []
+      },
+      "comfort_food_reasons": {
+        "cardinality": 103,
+        "distinct_values": []
+      },
+      "comfort_food_reasons_coded": {
+        "min_val": "1.0",
+        "max_val": "9.0",
+        "cardinality": null
+      },
+      "cook": {
+        "min_val": "1.0",
+        "max_val": "5.0",
+        "cardinality": null
+      },
+      "comfort_food_reasons_coded.1": {
+        "min_val": "1",
+        "max_val": "9",
+        "cardinality": null
+      },
+      "cuisine": {
+        "min_val": "1.0",
+        "max_val": "6.0",
+        "cardinality": null
+      },
+      "diet_current": {
+        "cardinality": 124,
+        "distinct_values": []
+      },
+      "diet_current_coded": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "drink": {
+        "min_val": "1.0",
+        "max_val": "2.0",
+        "cardinality": null
+      },
+      "eating_changes": {
+        "cardinality": 120,
+        "distinct_values": []
+      },
+      "eating_changes_coded": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "eating_changes_coded1": {
+        "min_val": "1",
+        "max_val": "13",
+        "cardinality": null
+      },
+      "eating_out": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "employment": {
+        "min_val": "1.0",
+        "max_val": "3.0",
+        "cardinality": null
+      },
+      "ethnic_food": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "exercise": {
+        "min_val": "1.0",
+        "max_val": "3.0",
+        "cardinality": null
+      },
+      "father_education": {
+        "min_val": "1.0",
+        "max_val": "5.0",
+        "cardinality": null
+      },
+      "father_profession": {
+        "cardinality": 109,
+        "distinct_values": []
+      },
+      "fav_cuisine": {
+        "cardinality": 53,
+        "distinct_values": [
+          "I really love italian food and thai food",
+          "Italian/German",
+          "Korean",
+          "I do not like cuisine",
+          "Chinese",
+          "Seafood",
+          "Orange chicken and chow mani noodles",
+          "Greek",
+          "Authentic Chinese and Vietnamese food",
+          "sushi",
+          "Barbecue",
+          "HISPANIC CUISINE.",
+          "American",
+          "Anything american style.",
+          "Japanese",
+          "American or Italian",
+          "don't have one",
+          "Chicken",
+          "lebanese or greek",
+          "Chinese food",
+          "African",
+          "Thai food",
+          "All",
+          "italian and chinese",
+          "Indian food - samosas are amazing",
+          "Mexican",
+          "chinese",
+          "Nepali",
+          "Mexican cuisine",
+          "Italian or Chinese",
+          "italian food",
+          "Spanish",
+          "Indian",
+          "French",
+          "Asian",
+          "Thai",
+          "Sub sandwhiches",
+          "Vietnamese cuisine",
+          "mac and cheese",
+          "italian",
+          "Turkish",
+          "Lean",
+          "mexican",
+          "american",
+          "Chinese cuisine (General Tso's)",
+          "Italian food",
+          "Italian",
+          "Jamaican",
+          "Any type of Colombian cuisine",
+          "Indian food"
+        ]
+      },
+      "fav_cuisine_coded": {
+        "min_val": "0",
+        "max_val": "8",
+        "cardinality": null
+      },
+      "fav_food": {
+        "min_val": "1.0",
+        "max_val": "3.0",
+        "cardinality": null
+      },
+      "food_childhood": {
+        "cardinality": 112,
+        "distinct_values": []
+      },
+      "fries": {
+        "min_val": "1",
+        "max_val": "2",
+        "cardinality": null
+      },
+      "fruit_day": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "grade_level": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "greek_food": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "healthy_feeling": {
+        "min_val": "1",
+        "max_val": "10",
+        "cardinality": null
+      },
+      "healthy_meal": {
+        "cardinality": 123,
+        "distinct_values": []
+      },
+      "ideal_diet": {
+        "cardinality": 124,
+        "distinct_values": []
+      },
+      "ideal_diet_coded": {
+        "min_val": "1",
+        "max_val": "8",
+        "cardinality": null
+      },
+      "income": {
+        "min_val": "1.0",
+        "max_val": "6.0",
+        "cardinality": null
+      },
+      "indian_food": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "italian_food": {
+        "min_val": "3",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "life_rewarding": {
+        "min_val": "1.0",
+        "max_val": "10.0",
+        "cardinality": null
+      },
+      "marital_status": {
+        "min_val": "1.0",
+        "max_val": "4.0",
+        "cardinality": null
+      },
+      "meals_dinner_friend": {
+        "cardinality": 121,
+        "distinct_values": []
+      },
+      "mother_education": {
+        "min_val": "1.0",
+        "max_val": "5.0",
+        "cardinality": null
+      },
+      "mother_profession": {
+        "cardinality": 107,
+        "distinct_values": []
+      },
+      "nutritional_check": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "on_off_campus": {
+        "min_val": "1.0",
+        "max_val": "4.0",
+        "cardinality": null
+      },
+      "parents_cook": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "pay_meal_out": {
+        "min_val": "2",
+        "max_val": "6",
+        "cardinality": null
+      },
+      "persian_food": {
+        "min_val": "1.0",
+        "max_val": "5.0",
+        "cardinality": null
+      },
+      "self_perception_weight": {
+        "min_val": "1.0",
+        "max_val": "6.0",
+        "cardinality": null
+      },
+      "soup": {
+        "min_val": "1.0",
+        "max_val": "2.0",
+        "cardinality": null
+      },
+      "sports": {
+        "min_val": "1.0",
+        "max_val": "2.0",
+        "cardinality": null
+      },
+      "thai_food": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "tortilla_calories": {
+        "min_val": "580.0",
+        "max_val": "1165.0",
+        "cardinality": null
+      },
+      "turkey_calories": {
+        "min_val": "345",
+        "max_val": "850",
+        "cardinality": null
+      },
+      "type_sports": {
+        "cardinality": 57,
+        "distinct_values": [
+          "Lacrosse",
+          "Wrestling",
+          "When I can, rarely though play pool, darts, and basketball.",
+          "Soccer and basketball",
+          "Water polo and running",
+          "Skiing",
+          "wrestling & rowing",
+          "basketball",
+          "No, I don't play sport.",
+          "Basketball",
+          "competitive skiing",
+          "dancing",
+          "Dancing",
+          "softball and basketball",
+          "tennis soccer gym",
+          "Rowing, Running, and Cycling",
+          "intramural volleyball",
+          "None.",
+          "Tennis",
+          "Hockey",
+          "Collegiate Water Polo",
+          "Volleyball",
+          "Ice hockey",
+          "tennis",
+          "Recreational Basketball, Equestrian Team",
+          "Football, Basketball, Volleyball, Golf",
+          "no particular engagement",
+          "I danced in high school",
+          "crew",
+          "field hockey",
+          "hockey, soccer, golf",
+          "Marching Band",
+          "Tennis, Basketball",
+          "snowboarding",
+          "soccer",
+          "Soccer",
+          "softball",
+          "car racing",
+          "volleyball, lacrosse",
+          "Volleyball, Track",
+          "hockey",
+          "horse back riding",
+          "Ice Hockey",
+          "Gaelic Football",
+          "none organized",
+          "rowing",
+          "wrestling",
+          "None at the moment",
+          "Running",
+          "skiing"
+        ]
+      },
+      "veggies_day": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "vitamins": {
+        "min_val": "1",
+        "max_val": "2",
+        "cardinality": null
+      },
+      "waffle_calories": {
+        "min_val": "575",
+        "max_val": "1315",
+        "cardinality": null
+      },
+      "weight": {
+        "cardinality": 47,
+        "distinct_values": [
+          "129",
+          "113",
+          "115",
+          "140",
+          "187",
+          "138",
+          "180",
+          "190",
+          "110",
+          "156",
+          "130",
+          "264",
+          "195",
+          "168",
+          "170",
+          "169",
+          "128",
+          "116",
+          "145",
+          "230",
+          "165",
+          "205",
+          "Not sure, 240",
+          "120",
+          "185",
+          "167",
+          "155",
+          "135",
+          "144 lbs",
+          "100",
+          "125",
+          "175",
+          "192",
+          "I'm not answering this.",
+          "105",
+          "150",
+          "127",
+          "260",
+          "200",
+          "160",
+          "137",
+          "184",
+          "265",
+          "112",
+          "210",
+          "118",
+          "123"
+        ]
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

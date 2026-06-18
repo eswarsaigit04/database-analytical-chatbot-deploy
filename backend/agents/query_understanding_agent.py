@@ -3,33 +3,12 @@ import os
 from agents.llm_calls.llm_config import QUERY_UNDERSTANDING_AGENT_MODEL
 from agents.llm_calls.global_llm_call import call_global_llm
 from utils.logger import logger
+from prompts.loader import load
 import traceback
 import json
 
 
-SYSTEM_PROMPT = """
-You are an expert data analyst AI assistant.
-
-Given:
-1. A user's question
-2. Retrieved database schema (tables, columns, descriptions)
-
-Produce a structured understanding of what the user wants.
-
-Return ONLY a valid JSON object with exactly these keys:
-{
-    "intent":     "One sentence describing what the user wants",
-    "entities":   ["main", "entities", "involved"],
-    "metrics":    ["metrics or calculations needed"],
-    "filters":    ["any filters or conditions mentioned"],
-    "complexity": "SIMPLE or COMPLEX"
-}
-
-Rules:
-- SIMPLE: single table, no joins, basic count/list/filter
-- COMPLEX: multiple tables, joins, aggregations, trends, comparisons
-- No markdown, no explanation — ONLY the JSON object.
-"""
+SYSTEM_PROMPT = load("agent_prompts/query/understand.txt")
 
 
 class QueryUnderstandingAgent:

@@ -1,1 +1,1 @@
-SELECT sales, profit FROM public.retails_order_full_dataset WHERE sales IS NOT NULL AND profit IS NOT NULL
+SELECT sales AS sales, profit AS profit FROM public.retails_order_full_dataset WHERE sales IS NOT NULL AND profit IS NOT NULL

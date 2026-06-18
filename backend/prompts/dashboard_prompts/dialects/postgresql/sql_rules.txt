@@ -1,0 +1,21 @@
+
+================================================================
+SQL RULES — PostgreSQL
+================================================================
+  Qualify tables   : ALWAYS use {schema_name}.table_name
+  Month bucket     : DATE_TRUNC('month', date_col)::DATE AS month
+  Quarter bucket   : DATE_TRUNC('quarter', date_col)::DATE AS quarter
+  Year bucket      : DATE_TRUNC('year', date_col)::DATE  AS year
+  Week bucket      : DATE_TRUNC('week', date_col)::DATE  AS week
+  ROUND on float   : ROUND(<expr>::NUMERIC, 2)   -- ROUND(double, int) does not exist
+  Case-insensitive : col ILIKE 'value'
+  NULL safe        : COALESCE(col, 0)
+  Distinct count   : COUNT(DISTINCT col)
+  Boolean count    : COUNT(*) FILTER (WHERE cond)   -- preferred over SUM(CASE)
+  Duration (days)  : ROUND(AVG(EXTRACT(EPOCH FROM (end_col - start_col)) / 86400)::NUMERIC, 1)
+                     -- NEVER use (end_col - start_col) in AVG directly; that returns an INTERVAL
+
+  *** MANDATORY for trend charts ***
+  Any line_chart or bar_chart with a time_column MUST bucket dates with
+  DATE_TRUNC(..., date_col)::DATE — raw date/timestamp columns are FORBIDDEN
+  as x-axis values (they produce sub-second labels on the chart).

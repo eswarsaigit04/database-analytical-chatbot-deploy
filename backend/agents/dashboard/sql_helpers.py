@@ -167,11 +167,8 @@ def repair_sql(
     )
     intent = comp.get("intent", "")
 
-    system_prompt = (
-        "You are a SQL repair expert. Fix the broken SQL so it runs without errors "
-        "and returns columns matching the declared keys. "
-        "Output ONLY the corrected SQL — no explanation, no fences, no LIMIT."
-    )
+    from prompts.loader import load
+    system_prompt = load("dashboard_prompts/sql_repair.txt")
     human_prompt = (
         f"Component type : {comp_type}\n"
         f"Component title: {comp_title}\n"

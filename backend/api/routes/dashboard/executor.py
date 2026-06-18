@@ -7,7 +7,7 @@ _execute_component  — run one component (SQL → chart HTML or KPI value)
 _run_pipeline       — background worker that generates a full dashboard
 """
 
-import json
+import math
 import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -20,17 +20,73 @@ from utils.logger import logger
 from storage import dashboard_store
 from tools.sql_execution_tool import SQLExecutionTool
 from services.preprocessor import preprocess_dataframe
+from services.schema_config_builder import load_cleaning_config
 
 from . import context
 from .sql_helpers import (
     _sanitize_pg_round, _strip_limits, _inject_period_where,
     _repair_sql, _repair_chart, _compute_schema_fingerprint,
 )
-from .chart_helpers import _make_chart_html
+from .chart_helpers import _make_chart_html, _INVALID_DATA_PREFIX
 from .schema_helpers import (
     _get_schema_tables, _fetch_sample_rows,
     _collect_column_stats, _collect_temporal_coverage,
 )
+
+
+# ---------------------------------------------------------------------------
+# KPI value coercion helper
+# ---------------------------------------------------------------------------
+
+def _coerce_kpi_float(raw) -> tuple:
+    """
+    Safely coerce any SQL scalar to (float | None, error_message | None).
+
+    Return contract:
+      (float,  None)  — valid numeric value, including 0.0
+      (None,   str)   — no usable value; caller must set result["error"]
+
+    Handles:
+      None / empty string → (None, "No data returned.")
+      bool                → treated as int (True=1, False=0)
+      int / float         → direct cast; NaN/Inf → error
+      numeric string      → strip currency symbols and commas, then parse
+      non-numeric string  → clear error message; never silently returns 0
+
+    Rounds to 3 decimals max to avoid floating-point artifacts (e.g., 22718227.990000002 → 22718227.99)
+    """
+    if raw is None:
+        return None, "No data returned."
+
+    if isinstance(raw, bool):
+        return float(raw), None
+
+    if isinstance(raw, (int, float)):
+        if math.isnan(raw) or math.isinf(raw):
+            return None, f"KPI SQL returned non-finite number ({raw!r}) — check the query for division by zero."
+        # Round to 3 decimals to avoid floating-point artifacts
+        rounded = round(float(raw), 3)
+        return rounded, None
+
+    # String path
+    s = str(raw).strip().replace(",", "").lstrip("$£€¥₹")
+    if not s:
+        return None, "KPI SQL returned an empty value."
+
+    try:
+        parsed = float(s)
+    except (ValueError, TypeError):
+        return None, (
+            f"KPI SQL returned a non-numeric value ({raw!r}). "
+            "Ensure the query returns a single number, not a date or text."
+        )
+
+    if math.isnan(parsed) or math.isinf(parsed):
+        return None, f"KPI SQL produced a non-finite result after parsing ({raw!r})."
+
+    # Round to 3 decimals to avoid floating-point artifacts
+    rounded = round(parsed, 3)
+    return rounded, None
 
 
 # ---------------------------------------------------------------------------
@@ -45,6 +101,8 @@ def _execute_component(
     period: str = "all",
     schema_name: str = "public",
     user_id: str = None,
+    _schema_cfg: dict = None,
+    _record_event=None,
 ) -> dict:
     """
     Execute one dashboard component and return a result dict.
@@ -53,13 +111,28 @@ def _execute_component(
     data_table  → SQL → table_data + table_columns
     charts      → SQL → DataFrame → Plotly HTML
                    Layer 1 column auto-heal + Layer 2 LLM chart repair on failure
+
+    Parameters
+    ----------
+    _schema_cfg : dict, optional
+        Pre-loaded schema cleaning config. If None, loads from disk (slower).
+        Pass from _run_pipeline to avoid repeated disk I/O.
+    _record_event : callable, optional
+        Telemetry recorder with the same kwargs as `dashboard_store.log_component_event`.
+        When None (legacy callers), falls back to writing each event with its own
+        connection. When `_run_pipeline` passes a buffer-appending closure, events
+        are batched into a single INSERT at end-of-pipeline — reducing pool pressure
+        during the worker fanout.
     """
+    if _record_event is None:
+        _record_event = dashboard_store.log_component_event
     comp_start = time.perf_counter()
     result = {
         "id":           comp.get("id", "unknown"),
         "type":         comp.get("type", "kpi_card"),
         "title":        comp.get("title", ""),
         "size":         comp.get("size", "medium"),
+        "icon":         comp.get("icon"),
         "error":        None,
         "_sql":         None,
         "_python":      comp.get("python") or comp.get("_python"),
@@ -69,11 +142,18 @@ def _execute_component(
         "_value_key":   comp.get("value_key") or comp.get("_value_key"),
         "_format":      comp.get("format")    or comp.get("_format"),
         "_time_column": comp.get("time_column") or comp.get("_time_column"),
+        "_icon":        comp.get("icon"),
+        "_x_label":     comp.get("x_label") or comp.get("_x_label"),
+        "_y_label":     comp.get("y_label") or comp.get("_y_label"),
+        "x_label":      comp.get("x_label") or comp.get("_x_label"),
+        "y_label":      comp.get("y_label") or comp.get("_y_label"),
         "filter":       comp.get("filter"),
     }
 
-    comp_type = comp.get("type", "")
-    sql       = (comp.get("_sql") or comp.get("sql", "")).strip()
+    comp_type  = comp.get("type", "")
+    sql        = (comp.get("_sql") or comp.get("sql", "")).strip()
+    if _schema_cfg is None:
+        _schema_cfg = load_cleaning_config(org_id, db_id)
 
     if not sql:
         result["error"] = "No SQL provided."
@@ -81,15 +161,20 @@ def _execute_component(
 
     if db_type == "postgresql":
         sql = _sanitize_pg_round(sql)
-    sql = _strip_limits(sql, comp.get("id", "unknown"))
+    
+    if not comp.get("_skip_strip_limits"):
+        sql = _strip_limits(sql, comp.get("id", "unknown"))
 
     time_col = comp.get("time_column") or comp.get("_time_column")
     if (
         period != "all" and time_col
-        and comp_type in ("line_chart", "bar_chart", "scatter_chart", "histogram", "donut_chart")
+        and comp_type in (
+            "kpi_card",
+            "line_chart", "bar_chart", "scatter_chart", "histogram", "donut_chart",
+        )
     ):
         sql = _inject_period_where(sql, time_col, period, db_type)
-        logger.info(f"[period-filter] id={comp.get('id')} period={period}")
+        logger.info(f"[period-filter] id={comp.get('id')} type={comp_type} period={period}")
 
     result["_sql"] = sql
     logger.info(
@@ -108,35 +193,66 @@ def _execute_component(
                 lambda conn: context._cm_release_connection(db_id, conn),
             )
             sql_elapsed = time.perf_counter() - sql_start
-            raw_val = list(rows[0].values())[0] if rows else None
-            result["kpi_value"]  = float(raw_val) if raw_val is not None else 0
-            result["kpi_format"] = comp.get("format") or comp.get("_format") or "number"
+
+            # Apply preprocessing to KPI data (handles outliers, null values, business rules)
+            df = pd.DataFrame(rows) if rows else pd.DataFrame()
+            if not df.empty:
+                _merged = {**comp, "cleaning_config": {**_schema_cfg, **comp.get("cleaning_config", {})}} if _schema_cfg else comp
+                df = preprocess_dataframe(df, _merged)
+                rows = df.to_dict(orient="records") if not df.empty else []
+
+            # Safely extract the first scalar from the result set
+            if not rows:
+                result["error"]     = "KPI query returned no rows."
+                result["kpi_value"] = None
+            else:
+                row_values = list(rows[0].values()) if rows[0] else []
+                raw_val    = row_values[0] if row_values else None
+                coerced, coerce_err = _coerce_kpi_float(raw_val)
+                if coerce_err:
+                    result["error"]     = coerce_err
+                    result["kpi_value"] = None
+                else:
+                    result["kpi_value"]  = coerced
+                    result["kpi_format"] = comp.get("format") or comp.get("_format") or "number"
+
             comp_elapsed = time.perf_counter() - comp_start
-            logger.info(
-                f"[dashboard-result] id={comp.get('id')} type=kpi_card "
-                f"value={result['kpi_value']} format={result['kpi_format']} "
-                f"sql_elapsed={sql_elapsed:.3f}s total_elapsed={comp_elapsed:.3f}s"
-            )
-            dashboard_store.log_component_event(
-                org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-                comp_type="kpi_card", event="sql_success",
-                sql_elapsed_ms=int(sql_elapsed * 1000),
-                total_elapsed_ms=int(comp_elapsed * 1000),
-            )
+            if not result.get("error"):
+                logger.info(
+                    f"[dashboard-result] id={comp.get('id')} type=kpi_card "
+                    f"value={result['kpi_value']} format={result.get('kpi_format')} "
+                    f"sql_elapsed={sql_elapsed:.3f}s total_elapsed={comp_elapsed:.3f}s"
+                )
+                _record_event(
+                    org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+                    comp_type="kpi_card", event="sql_success",
+                    sql_elapsed_ms=int(sql_elapsed * 1000),
+                    total_elapsed_ms=int(comp_elapsed * 1000),
+                )
         except Exception as e:
             comp_elapsed = time.perf_counter() - comp_start
-            result["kpi_value"]  = 0
+            result["kpi_value"]  = None
             result["kpi_format"] = comp.get("format") or comp.get("_format") or "number"
             result["error"] = str(e)
             logger.warning(f"[dashboard-kpi] id={comp.get('id')} FAILED: {e}")
-            repaired = _repair_sql(sql, str(e), comp, db_type, schema_name)
-            if repaired and repaired != sql and not comp.get("_repair_attempted"):
-                comp_copy = dict(comp)
-                comp_copy["_sql"] = repaired
-                comp_copy["_repair_attempted"] = True
-                return _execute_component(comp_copy, db_id, org_id=org_id,
-                                          db_type=db_type, period=period, schema_name=schema_name,
-                                          user_id=user_id)
+            if not comp.get("_schema_repair_attempted"):
+                use_schema = comp.get("_repair_attempted", False)
+                repaired = _repair_sql(
+                    sql, str(e), comp, db_type, schema_name,
+                    org_id=org_id if use_schema else "",
+                    db_id=db_id   if use_schema else "",
+                )
+                if repaired and repaired != sql:
+                    comp_copy = dict(comp)
+                    comp_copy["_sql"] = repaired
+                    if use_schema:
+                        comp_copy["_schema_repair_attempted"] = True
+                    else:
+                        comp_copy["_repair_attempted"] = True
+                    return _execute_component(comp_copy, db_id, org_id=org_id,
+                                              db_type=db_type, period=period, schema_name=schema_name,
+                                              user_id=user_id, _schema_cfg=_schema_cfg,
+                                              _record_event=_record_event)
         return result
 
     # ── data_table ────────────────────────────────────────────────────────────
@@ -149,8 +265,10 @@ def _execute_component(
                 lambda: context._cm_get_connection(db_id),
                 lambda conn: context._cm_release_connection(db_id, conn),
             )
+            # Data tables show raw SQL results — do NOT run preprocess_dataframe.
+            # The preprocessor drops rows (sparse, duplicates, outliers) and injects
+            # extra columns like `{col}_invalid_value` which corrupt the display.
             df = pd.DataFrame(rows) if rows else pd.DataFrame()
-            df = preprocess_dataframe(df, comp)
 
             working_dir = Path("storage") / "dashboard_scripts" / org_id / db_id / comp.get("id", "unknown")
             working_dir.mkdir(parents=True, exist_ok=True)
@@ -170,7 +288,7 @@ def _execute_component(
                     f"rows={len(df)} cols={list(df.columns)} "
                     f"pre={pre_elapsed:.2f}s total={comp_elapsed:.2f}s"
                 )
-                dashboard_store.log_component_event(
+                _record_event(
                     org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
                     comp_type="data_table", event="sql_success",
                     total_elapsed_ms=int(comp_elapsed * 1000),
@@ -190,12 +308,14 @@ def _execute_component(
             lambda conn: context._cm_release_connection(db_id, conn),
         )
         df = pd.DataFrame(rows) if rows else pd.DataFrame()
-        df = preprocess_dataframe(df, comp)
+        _merged = {**comp, "cleaning_config": {**_schema_cfg, **comp.get("cleaning_config", {})}} if _schema_cfg else comp
+        df = preprocess_dataframe(df, _merged)
 
         working_dir = Path("storage") / "dashboard_scripts" / org_id / db_id / comp.get("id", "unknown")
         working_dir.mkdir(parents=True, exist_ok=True)
         df.to_csv(working_dir / "data.csv", index=False)
         (working_dir / "query.sql").write_text(sql, encoding="utf-8")
+        print("Directory path : ", working_dir)
 
         pre_elapsed = time.perf_counter() - pre_start
 
@@ -207,13 +327,27 @@ def _execute_component(
         html, chart_error = _make_chart_html(df, comp)
         comp_elapsed = time.perf_counter() - comp_start
 
+        # Data validation failures are not alias errors — skip the LLM repair loop.
+        if not html and chart_error.startswith(_INVALID_DATA_PREFIX):
+            clean_err = chart_error[len(_INVALID_DATA_PREFIX):]
+            result["error"] = clean_err
+            logger.warning(f"[chart-validate] id={comp.get('id')} rejected: {clean_err}")
+            _record_event(
+                org_id=org_id, db_id=db_id, user_id=user_id,
+                comp_id=comp.get("id", "?"), comp_type=comp_type,
+                event="chart_invalid_data",
+                error_msg=clean_err[:300],
+                total_elapsed_ms=int(comp_elapsed * 1000),
+            )
+            return result
+
         if html:
             result["plotly_html"] = html
             logger.info(
                 f"[dashboard-result] id={comp.get('id')} type={comp_type} "
                 f"rows={len(df)} pre={pre_elapsed:.2f}s total={comp_elapsed:.2f}s"
             )
-            dashboard_store.log_component_event(
+            _record_event(
                 org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
                 comp_type=comp_type, event="sql_success",
                 total_elapsed_ms=int(comp_elapsed * 1000),
@@ -225,40 +359,47 @@ def _execute_component(
                 f"[chart-gen] id={comp.get('id')} type={comp_type} failed after Layer 1 "
                 f"— reason: {chart_error} | df_columns={list(df.columns)}"
             )
-            if not comp.get("_chart_repair_attempted"):
+            if not comp.get("_chart_schema_repair_attempted"):
+                use_schema = comp.get("_chart_repair_attempted", False)
                 repaired = _repair_chart(
                     sql, chart_error, list(df.columns), comp, db_type, schema_name,
+                    org_id=org_id if use_schema else "",
+                    db_id=db_id   if use_schema else "",
                 )
                 if repaired and repaired != sql:
                     logger.info(f"[chart-repair] id={comp.get('id')} retrying with repaired SQL")
-                    dashboard_store.log_component_event(
+                    _record_event(
                         org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
                         comp_type=comp_type, event="chart_repaired",
-                        error_msg=chart_error[:300],
+                        error_msg=str(chart_error or "")[:300],
                     )
                     comp_copy = dict(comp)
                     comp_copy["_sql"] = repaired
-                    comp_copy["_chart_repair_attempted"] = True
+                    if use_schema:
+                        comp_copy["_chart_schema_repair_attempted"] = True
+                    else:
+                        comp_copy["_chart_repair_attempted"] = True
                     return _execute_component(
                         comp_copy, db_id, org_id=org_id, db_type=db_type,
                         period=period, schema_name=schema_name, user_id=user_id,
+                        _schema_cfg=_schema_cfg, _record_event=_record_event,
                     )
 
             result["error"] = f"Chart generation failed: {chart_error}" if chart_error else "Chart generation failed."
-            dashboard_store.log_component_event(
+            _record_event(
                 org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
                 comp_type=comp_type, event="chart_fail",
                 total_elapsed_ms=int((time.perf_counter() - comp_start) * 1000),
-                error_msg=chart_error[:300] if chart_error else "",
+                error_msg=str(chart_error or "")[:300],
             )
 
     except Exception as e:
         comp_elapsed = time.perf_counter() - comp_start
         logger.warning(f"[dashboard-sql] id={comp.get('id')} FAILED: {e} elapsed={comp_elapsed:.2f}s")
 
-        if comp.get("_repair_attempted"):
+        if comp.get("_schema_repair_attempted"):
             result["error"] = str(e)
-            dashboard_store.log_component_event(
+            _record_event(
                 org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
                 comp_type=comp_type, event="sql_error",
                 total_elapsed_ms=int(comp_elapsed * 1000),
@@ -266,24 +407,33 @@ def _execute_component(
             )
             return result
 
-        repaired = _repair_sql(sql, str(e), comp, db_type, schema_name)
+        use_schema = comp.get("_repair_attempted", False)
+        repaired = _repair_sql(
+            sql, str(e), comp, db_type, schema_name,
+            org_id=org_id if use_schema else "",
+            db_id=db_id   if use_schema else "",
+        )
         if repaired and repaired != sql:
             logger.info(f"[sql-repair] id={comp.get('id')} retrying with repaired SQL")
-            dashboard_store.log_component_event(
+            _record_event(
                 org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
                 comp_type=comp_type, event="sql_repaired",
                 error_msg=str(e)[:500],
             )
             comp_copy = dict(comp)
             comp_copy["_sql"] = repaired
-            comp_copy["_repair_attempted"] = True
+            if use_schema:
+                comp_copy["_schema_repair_attempted"] = True
+            else:
+                comp_copy["_repair_attempted"] = True
             return _execute_component(
                 comp_copy, db_id, org_id=org_id, db_type=db_type,
                 period=period, schema_name=schema_name, user_id=user_id,
+                _schema_cfg=_schema_cfg, _record_event=_record_event,
             )
 
         result["error"] = str(e)
-        dashboard_store.log_component_event(
+        _record_event(
             org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
             comp_type=comp_type, event="sql_error",
             total_elapsed_ms=int(comp_elapsed * 1000),
@@ -304,14 +454,8 @@ def _run_pipeline(org_id, db_id, db_type, schema_name, force_refresh, event_q, S
 
     pipeline_start = time.perf_counter()
     try:
-        # Fire-and-forget: record who triggered this dashboard and touch their session
-        dashboard_store.upsert_dashboard_user(user_id=user_id, org_id=org_id)
-        dashboard_store.log_user_session(user_id=user_id, org_id=org_id, db_id=db_id)
-
-        if force_refresh:
-            dashboard_store.delete_dashboard(org_id, db_id)
-            dashboard_store.delete_llm_config(org_id, db_id)
-        else:
+        # Check cache FIRST before any DB writes so cached responses are instant
+        if not force_refresh:
             cached = dashboard_store.get_dashboard(org_id, db_id)
             if cached:
                 elapsed = time.perf_counter() - pipeline_start
@@ -322,7 +466,31 @@ def _run_pipeline(org_id, db_id, db_type, schema_name, force_refresh, event_q, S
                 for comp in cached["components"]:
                     event_q.put({"type": "component", "component": comp})
                 event_q.put({"type": "done", "title": cached["title"], "cached": True})
+                # Fire-and-forget analytics — combined into one connection
+                # (record_dashboard_view runs both upserts in a single transaction).
+                import threading as _threading
+                _threading.Thread(
+                    target=lambda: dashboard_store.record_dashboard_view(
+                        user_id=user_id, org_id=org_id, db_id=db_id,
+                    ),
+                    daemon=True,
+                ).start()
                 return
+
+        # Force-refresh path: clear caches then record analytics
+        if force_refresh:
+            dashboard_store.delete_dashboard(org_id, db_id)
+            dashboard_store.delete_llm_config(org_id, db_id)
+
+        # Analytics writes for non-cached (generation) path — run in background.
+        # Combined into one connection via record_dashboard_view.
+        import threading as _threading
+        _threading.Thread(
+            target=lambda: dashboard_store.record_dashboard_view(
+                user_id=user_id, org_id=org_id, db_id=db_id,
+            ),
+            daemon=True,
+        ).start()
 
         tables = _get_schema_tables(org_id, db_id)
         if not tables:
@@ -408,11 +576,28 @@ def _run_pipeline(org_id, db_id, db_type, schema_name, force_refresh, event_q, S
         components = config.get("components", [])
         results_map: Dict[int, dict] = {}
 
+        # Load schema config once for all components (avoid repeated disk I/O)
+        schema_cfg = load_cleaning_config(org_id, db_id)
+
+        # Buffered telemetry: workers append events into _events_buf under a lock,
+        # and we drain the buffer with a single batched INSERT after fanout
+        # completes. This avoids N independent pool acquisitions racing the
+        # workers' real work during the parallel phase.
+        import threading as _threading
+        _events_buf: list = []
+        _events_lock = _threading.Lock()
+
+        def _record_event(**kwargs):
+            with _events_lock:
+                _events_buf.append(kwargs)
+
         def _execute_one(idx_comp):
             idx, comp = idx_comp
             return idx, _execute_component(
                 comp, db_id, org_id=org_id, db_type=db_type,
                 schema_name=schema_name, user_id=user_id,
+                _schema_cfg=schema_cfg,
+                _record_event=_record_event,
             )
 
         with ThreadPoolExecutor(max_workers=6) as pool:
@@ -424,6 +609,14 @@ def _run_pipeline(org_id, db_id, db_type, schema_name, force_refresh, event_q, S
                     event_q.put({"type": "component", "component": rendered})
                 except Exception as ex:
                     logger.error(f"dashboard: component future failed: {ex}")
+
+        # Drain telemetry buffer with one batched INSERT (one pool connection).
+        # Snapshot under the lock so any straggler thread can't race the drain.
+        with _events_lock:
+            _events_snapshot = list(_events_buf)
+            _events_buf.clear()
+        if _events_snapshot:
+            dashboard_store.bulk_log_component_events(_events_snapshot)
 
         results = [results_map[i] for i in range(len(components)) if i in results_map]
         dashboard_store.save_dashboard(org_id, db_id, title, results, user_id=user_id)

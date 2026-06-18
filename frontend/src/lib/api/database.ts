@@ -2,38 +2,64 @@
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
+// Request deduplication: if identical requests are made within 100ms, return cached result
+const requestCache = new Map<string, { promise: Promise<any>; timestamp: number }>();
+const CACHE_TTL = 100; // milliseconds
+
 async function authFetch<T>(url: string, options?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      credentials: "include",
-      headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
-      ...options,
-    });
-  } catch (err) {
-    throw new Error(
-      err instanceof TypeError
-        ? "Unable to reach the server. Check your network connection."
-        : `Request failed: ${String(err)}`
-    );
-  }
+  // For GET requests, use caching to avoid duplicates (e.g., from React StrictMode or multiple effects)
+  const isGetRequest = !options || options.method === "GET" || options.method === undefined;
+  const cacheKey = isGetRequest ? `${options?.method ?? "GET"}:${url}` : null;
 
-  if (!res.ok) {
-    let message = `HTTP ${res.status}`;
-    try {
-      const body = await res.json();
-      message = body?.error || body?.message || message;
-    } catch {
-      // response body is not JSON — keep the HTTP status message
+  // Check if identical request is in-flight
+  if (cacheKey && requestCache.has(cacheKey)) {
+    const cached = requestCache.get(cacheKey)!;
+    if (Date.now() - cached.timestamp < CACHE_TTL) {
+      return cached.promise as Promise<T>;
     }
-    throw new Error(message);
+    requestCache.delete(cacheKey);
   }
 
-  try {
-    return (await res.json()) as T;
-  } catch {
-    throw new Error("Server returned an unexpected response. Please try again.");
+  const fetchPromise = (async () => {
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
+        ...options,
+      });
+    } catch (err) {
+      throw new Error(
+        err instanceof TypeError
+          ? "Unable to reach the server. Check your network connection."
+          : `Request failed: ${String(err)}`
+      );
+    }
+
+    if (!res.ok) {
+      let message = `HTTP ${res.status}`;
+      try {
+        const body = await res.json();
+        message = body?.error || body?.message || message;
+      } catch {
+        // response body is not JSON — keep the HTTP status message
+      }
+      throw new Error(message);
+    }
+
+    try {
+      return (await res.json()) as T;
+    } catch {
+      throw new Error("Server returned an unexpected response. Please try again.");
+    }
+  })();
+
+  // Cache the promise for GET requests
+  if (cacheKey) {
+    requestCache.set(cacheKey, { promise: fetchPromise, timestamp: Date.now() });
   }
+
+  return fetchPromise;
 }
 
 export interface DBCredentials {

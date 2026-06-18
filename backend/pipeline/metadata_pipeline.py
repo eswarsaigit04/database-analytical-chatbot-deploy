@@ -15,6 +15,7 @@ and re-indexing only the tables that changed or were added.
 Runs in a background thread so API calls return immediately.
 """
 
+import json
 import traceback
 from typing import Dict, List
 from datetime import datetime
@@ -25,6 +26,7 @@ from pipeline.extractor import SchemaExtractor
 from pipeline.description_generator import generate_descriptions
 from pipeline.discovery import fetch_tables_in_schema
 from services.vector_store import VectorStore
+from services.schema_config_builder import write_cleaning_config
 
 
 # ---------------------------------------------------------------------------
@@ -106,9 +108,9 @@ class MetadataPipeline:
     Designed to be called in a background thread.
     """
 
-    def __init__(self):
-        self.registry     = DBRegistry()
-        self.vector_store = VectorStore()
+    def __init__(self, registry=None, vector_store=None):
+        self.registry     = registry     or DBRegistry()
+        self.vector_store = vector_store or VectorStore()
 
     # -----------------------------------------------------------------------
     # Full pipeline
@@ -120,6 +122,7 @@ class MetadataPipeline:
         org_id: str,
         db_type: str,
         schema_name: str,
+        user_id: str = "",
     ) -> None:
         """
         Full pipeline: Extract → Describe → Index → Mark synced.
@@ -191,6 +194,17 @@ class MetadataPipeline:
             # Step 4: Mark as synced
             # ------------------------------------------------------------------
             self.registry.update_sync_status(db_id, "synced")
+
+            # ------------------------------------------------------------------
+            # Step 5: Write schema-informed cleaning config (non-fatal)
+            # ------------------------------------------------------------------
+            try:
+                write_cleaning_config(enriched_tables, org_id, db_id)
+            except Exception as _e:
+                logger.warning(
+                    f"MetadataPipeline [{db_id}]: cleaning config write failed (non-fatal): {_e}"
+                )
+
             _sync_status[db_id].update({
                 "status":      "synced",
                 "step":        "complete",
@@ -201,6 +215,21 @@ class MetadataPipeline:
                 f"MetadataPipeline [{db_id}]: Pipeline complete. "
                 f"{len(enriched_tables)} tables indexed."
             )
+
+            if user_id:
+                try:
+                    db_cfg = self.registry.get_db_config(db_id) or {}
+                    db_name = db_cfg.get("display_name") or db_id
+                    from api.routes.notifications.store import create_notification
+                    create_notification(
+                        org_id=org_id,
+                        user_id=user_id,
+                        type="sync_completed",
+                        message=f'Database "{db_name}" synced successfully.',
+                        metadata={"db_id": db_id, "db_name": db_name, "status": "success"},
+                    )
+                except Exception as _ne:
+                    logger.warning(f"sync notification failed (non-fatal): {_ne}")
 
         except Exception as e:
             error_msg = str(e)
@@ -215,6 +244,21 @@ class MetadataPipeline:
                 "error":       error_msg,
             })
 
+            if user_id:
+                try:
+                    db_cfg = self.registry.get_db_config(db_id) or {}
+                    db_name = db_cfg.get("display_name") or db_id
+                    from api.routes.notifications.store import create_notification
+                    create_notification(
+                        org_id=org_id,
+                        user_id=user_id,
+                        type="sync_completed",
+                        message=f'Database "{db_name}" sync failed.',
+                        metadata={"db_id": db_id, "db_name": db_name, "status": "failed"},
+                    )
+                except Exception as _ne:
+                    logger.warning(f"sync error notification failed (non-fatal): {_ne}")
+
     # -----------------------------------------------------------------------
     # Smart sync — only re-index changed/new tables
     # -----------------------------------------------------------------------
@@ -225,6 +269,7 @@ class MetadataPipeline:
         org_id: str,
         db_type: str,
         schema_name: str,
+        user_id: str = "",
     ) -> None:
         """
         Schema-drift detection sync. Fetches live schema and compares against
@@ -327,6 +372,24 @@ class MetadataPipeline:
             )
 
             self.registry.update_sync_status(db_id, "synced")
+
+            # Rebuild cleaning config from the full current indexed set
+            # (smart_sync only re-processes a subset, so we fetch all tables
+            # from the vector store to get the complete picture)
+            try:
+                all_data   = self.vector_store.get_all_indexed_tables(org_id=org_id, db_id=db_id)
+                all_tables = [
+                    json.loads(m.get("json_data", "{}"))
+                    for m in all_data.get("metadatas", [])
+                    if m.get("json_data")
+                ]
+                all_tables = [t for t in all_tables if t.get("table_name")]
+                write_cleaning_config(all_tables, org_id, db_id)
+            except Exception as _e:
+                logger.warning(
+                    f"MetadataPipeline [{db_id}]: cleaning config write failed (non-fatal): {_e}"
+                )
+
             _sync_status[db_id].update({
                 "status":      "synced",
                 "step":        "complete",
@@ -338,6 +401,21 @@ class MetadataPipeline:
                 "finished_at": datetime.utcnow().isoformat(),
             })
             logger.info(f"MetadataPipeline [{db_id}]: Smart sync complete.")
+
+            if user_id:
+                try:
+                    db_cfg = self.registry.get_db_config(db_id) or {}
+                    db_name = db_cfg.get("display_name") or db_id
+                    from api.routes.notifications.store import create_notification
+                    create_notification(
+                        org_id=org_id,
+                        user_id=user_id,
+                        type="sync_completed",
+                        message=f'Database "{db_name}" synced successfully.',
+                        metadata={"db_id": db_id, "db_name": db_name, "status": "success"},
+                    )
+                except Exception as _ne:
+                    logger.warning(f"smart_sync notification failed (non-fatal): {_ne}")
 
         except Exception as e:
             error_msg = str(e)
@@ -351,3 +429,18 @@ class MetadataPipeline:
                 "finished_at": datetime.utcnow().isoformat(),
                 "error":       error_msg,
             })
+
+            if user_id:
+                try:
+                    db_cfg = self.registry.get_db_config(db_id) or {}
+                    db_name = db_cfg.get("display_name") or db_id
+                    from api.routes.notifications.store import create_notification
+                    create_notification(
+                        org_id=org_id,
+                        user_id=user_id,
+                        type="sync_completed",
+                        message=f'Database "{db_name}" sync failed.',
+                        metadata={"db_id": db_id, "db_name": db_name, "status": "failed"},
+                    )
+                except Exception as _ne:
+                    logger.warning(f"smart_sync error notification failed (non-fatal): {_ne}")

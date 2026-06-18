@@ -39,8 +39,9 @@ def get_review_status():
         return jsonify({"success": False, "error": "user_id is required"}), 400
 
     try:
-        dashboard_review = review_store.get_dashboard_review(org_id, db_id, user_id)
-        kpi_reviews      = review_store.get_kpi_reviews(org_id, db_id, user_id)
+        # Single pooled connection for both queries — halves connection pressure
+        # on this frequently-polled endpoint.
+        dashboard_review, kpi_reviews = review_store.get_review_state(org_id, db_id, user_id)
 
         # Build a fast component_id → review dict for the frontend
         reviews_by_id = {r["component_id"]: r for r in kpi_reviews}

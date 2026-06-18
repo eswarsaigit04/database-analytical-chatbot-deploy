@@ -34,6 +34,9 @@ def init_db_routes(vector_store, semantic_cache) -> None:
     _vector_store   = vector_store
     _semantic_cache = semantic_cache
 
+    from api.routes.database_upload import init_upload_routes
+    init_upload_routes(db_blueprint, db_registry)
+
 
 @db_blueprint.route("/test-connection", methods=["POST"])
 @require_auth
@@ -126,7 +129,14 @@ def register_database():
         db_type     = d["db_type"]
         org_id      = d["org_id"]
 
-        # 1. Quick connection test before saving anything
+        # 1. Reject duplicate display names within the org (case-insensitive)
+        if db_registry.display_name_exists(org_id, d["display_name"]):
+            return jsonify({
+                "success": False,
+                "error": f"A connection named \"{d['display_name']}\" already exists. Please choose a different name."
+            }), 400
+
+        # 2. Quick connection test before saving anything (avoids saving broken creds)
         ok, err = cm_test_connection(
             db_type=db_type,
             host=d["host"],
@@ -175,7 +185,8 @@ def register_database():
         t = threading.Thread(
             target=pipeline.run,
             kwargs=dict(db_id=db_id, org_id=org_id,
-                        db_type=db_type, schema_name=schema_name),
+                        db_type=db_type, schema_name=schema_name,
+                        user_id=getattr(g, "user_id", "")),
             daemon=True,
         )
         t.start()
@@ -193,21 +204,34 @@ def register_database():
 @require_auth
 def list_databases():
     """List all registered databases for an org. Query param: ?org_id="""
+    import time as _time
+    t0 = _time.perf_counter()
     try:
         org_id = getattr(g, "org_id", None) or request.args.get("org_id")
+        t_auth = _time.perf_counter()
+        logger.info(f"[list-databases] t_auth={t_auth - t0:.3f}s org_id={org_id}")
+
         if not org_id:
             return jsonify({"success": False, "message": "org_id is required"}), 400
+
         dbs = db_registry.list_databases(org_id)
-        return jsonify({"success": True, "databases": [
+        t_query = _time.perf_counter()
+        logger.info(f"[list-databases] t_query={t_query - t_auth:.3f}s rows={len(dbs)}")
+
+        result = [
             {**db, "db_id": str(db["db_id"]),
              "sync_status":    db.get("status"),
              "is_default":     bool(db.get("is_default", False)),
              "last_synced_at": str(db["last_synced_at"]) if db.get("last_synced_at") else None,
              "created_at":     str(db["created_at"])     if db.get("created_at")     else None}
             for db in dbs
-        ]}), 200
+        ]
+        t_total = _time.perf_counter()
+        logger.info(f"[list-databases] t_serialize={t_total - t_query:.3f}s t_total={t_total - t0:.3f}s")
+
+        return jsonify({"success": True, "databases": result}), 200
     except Exception as e:
-        logger.error(f"list-databases error: {e}")
+        logger.error(f"list-databases error after {_time.perf_counter() - t0:.3f}s: {e}")
         return jsonify({"success": False, "error": str(e)}), 500
 
 
@@ -268,7 +292,8 @@ def smart_sync():
         t = threading.Thread(
             target=pipeline.smart_sync,
             kwargs=dict(db_id=str(db_id), org_id=org_id,
-                        db_type=db_type, schema_name=schema_name),
+                        db_type=db_type, schema_name=schema_name,
+                        user_id=getattr(g, "user_id", "")),
             daemon=True,
         )
         t.start()
@@ -363,7 +388,8 @@ def reset_database():
         t = threading.Thread(
             target=pipeline.run,
             kwargs=dict(db_id=str(db_id), org_id=org_id,
-                        db_type=db_type, schema_name=schema_name),
+                        db_type=db_type, schema_name=schema_name,
+                        user_id=getattr(g, "user_id", "")),
             daemon=True,
         )
         t.start()
@@ -418,21 +444,28 @@ def delete_database():
         if not cfg:
             return jsonify({"success": False, "error": "Database connection not found"}), 404
 
-        # 0. For uploaded datasets: DROP the dedicated PostgreSQL database
+        # 0. For uploaded datasets: DROP the dedicated schema (and all its tables)
+        #    Uploads live as a schema inside the shared DATABASE_URL database — not a
+        #    separate database — so we DROP SCHEMA ... CASCADE, not DROP DATABASE.
         if cfg.get("provider") == "local_upload":
             try:
                 from sqlalchemy import create_engine, text as sa_text
-                pg_url = (
-                    f"postgresql://{cfg['username']}:{cfg['password']}"
-                    f"@{cfg['host']}:{cfg['port']}/postgres"
-                )
-                ac_engine = create_engine(pg_url, isolation_level="AUTOCOMMIT")
-                db_name_to_drop = cfg["database_name"]
-                with ac_engine.connect() as conn:
-                    conn.execute(sa_text(f'DROP DATABASE IF EXISTS "{db_name_to_drop}"'))
-                logger.info(f"delete: dropped uploaded dataset PG database '{db_name_to_drop}'")
+                schema_to_drop = cfg.get("schema_name", "")
+                db_url = os.getenv("DATABASE_URL", "")
+                if schema_to_drop and schema_to_drop.startswith("upl_") and db_url:
+                    drop_engine = create_engine(db_url)
+                    with drop_engine.connect() as conn:
+                        conn.execute(sa_text(f'DROP SCHEMA IF EXISTS "{schema_to_drop}" CASCADE'))
+                        conn.commit()
+                    drop_engine.dispose()
+                    logger.info(f"delete: dropped uploaded dataset schema '{schema_to_drop}'")
+                else:
+                    logger.warning(
+                        f"delete: skipped schema drop — schema_name='{schema_to_drop}' "
+                        f"DATABASE_URL set={bool(db_url)}"
+                    )
             except Exception as _e:
-                logger.warning(f"delete: failed to drop dataset PG database (non-fatal): {_e}")
+                logger.warning(f"delete: failed to drop upload schema (non-fatal): {_e}")
 
         # 1. Vector store
         try:
@@ -568,275 +601,4 @@ def set_default_database():
         return jsonify({"success": False, "error": str(e)}), 500
 
 
-@db_blueprint.route("/upload-datasets", methods=["POST"])
-@require_auth
-def upload_datasets():
-    """
-    Upload local dataset files (CSV, XLSX), create a PostgreSQL database,
-    load them as tables, register the database, and trigger standard sync.
-    """
-    try:
-        org_id = getattr(g, "org_id", None)
-        user_id = getattr(g, "user_id", None)
 
-        if not org_id or not user_id:
-            return jsonify({"success": False, "error": "Unauthorized session."}), 401
-
-        # Retrieve and validate display_name and database_name
-        display_name = request.form.get("display_name") or request.args.get("display_name")
-        database_name = request.form.get("database_name") or request.args.get("database_name")
-
-        if not display_name:
-            return jsonify({"success": False, "error": "Display name is required."}), 400
-        if not database_name:
-            return jsonify({"success": False, "error": "Database name is required."}), 400
-
-        # Sanitize database name (alphanumeric and underscores/hyphens only)
-        import re
-        safe_database_name = re.sub(r'[^a-zA-Z0-9_\-]', '', database_name).strip()
-        if not safe_database_name or safe_database_name in ('.', '..'):
-            return jsonify({"success": False, "error": "Invalid database name."}), 400
-
-        # Sanitize display name for use as a folder name
-        safe_display_name = re.sub(r'[^a-zA-Z0-9_\-\s]', '', display_name).strip()
-        if not safe_display_name or safe_display_name in ('.', '..'):
-            return jsonify({"success": False, "error": "Invalid display name."}), 400
-
-        # Formulate PostgreSQL database name
-        db_name = f"{user_id}-{safe_database_name}"
-
-        # Retrieve connection credentials from environment
-        ds_user = os.getenv("DATASET_INSTANCE_USERNAME", "postgres")
-        ds_pass = os.getenv("DATASET_INSTANCE_PASSWORD", "Arvya2025")
-        ds_host = os.getenv("DATASET_INSTANCE_HOSTNAME", "localhost")
-        ds_port = os.getenv("DATASET_INSTANCE_PORT", "5432")
-
-        from sqlalchemy import create_engine, text
-
-        # Step 1: Connect to pg default database to check if database exists
-        pg_url = f"postgresql://{ds_user}:{ds_pass}@{ds_host}:{ds_port}/postgres"
-        engine = create_engine(pg_url)
-        try:
-            with engine.connect() as conn:
-                result = conn.execute(
-                    text("SELECT 1 FROM pg_database WHERE datname = :dbname"),
-                    {"dbname": db_name}
-                )
-                exists = result.scalar() is not None
-                if exists:
-                    return jsonify({"success": False, "error": "database already existed"}), 400
-        except Exception as e:
-            logger.error(f"Failed to check database existence: {e}")
-            return jsonify({"success": False, "error": f"Failed to check database existence: {e}"}), 500
-
-        # Step 2: Create the database
-        try:
-            ac_engine = create_engine(pg_url, isolation_level="AUTOCOMMIT")
-            with ac_engine.connect() as conn:
-                conn.execute(text(f'CREATE DATABASE "{db_name}"'))
-            logger.info(f"Created dataset database: {db_name}")
-        except Exception as e:
-            logger.error(f"Failed to create database: {e}")
-            return jsonify({"success": False, "error": f"Failed to create database: {e}"}), 500
-
-        # Step 3: Check if files are present in the request
-        if not request.files:
-            # Cleanup created database on failure
-            try:
-                with ac_engine.connect() as conn:
-                    conn.execute(text(f'DROP DATABASE "{db_name}"'))
-            except Exception:
-                pass
-            return jsonify({"success": False, "error": "No files found in request."}), 400
-
-        uploaded_files = []
-        for key in request.files:
-            for file in request.files.getlist(key):
-                if file and file.filename:
-                    uploaded_files.append(file)
-
-        if not uploaded_files:
-            # Cleanup database
-            try:
-                with ac_engine.connect() as conn:
-                    conn.execute(text(f'DROP DATABASE "{db_name}"'))
-            except Exception:
-                pass
-            return jsonify({"success": False, "error": "No files selected."}), 400
-
-        # Step 4: Save files temporarily to local storage
-        _here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        storage_dir = os.path.join(_here, "dataset_storage", org_id, user_id, safe_display_name)
-        os.makedirs(storage_dir, exist_ok=True)
-
-        saved_files = []
-        for file in uploaded_files:
-            filename = os.path.basename(file.filename)
-            if not filename or filename == '.' or filename == '..':
-                continue
-            save_path = os.path.join(storage_dir, filename)
-            file.save(save_path)
-            saved_files.append(filename)
-
-        logger.info(f"Temporarily saved {len(saved_files)} files to {storage_dir}")
-
-        # Step 5: Load files as tables into the new database
-        import pandas as pd
-        from pipeline.local_extractor import sanitize_table_name
-
-        db_url = f"postgresql://{ds_user}:{ds_pass}@{ds_host}:{ds_port}/{db_name}"
-        db_engine = create_engine(db_url)
-
-        try:
-            for filename in saved_files:
-                filepath = os.path.join(storage_dir, filename)
-                ext = os.path.splitext(filename)[1].lower()
-
-                if ext == '.csv':
-                    df = None
-                    for enc in ['utf-8', 'windows-1252', 'latin-1']:
-                        try:
-                            df = pd.read_csv(filepath, encoding=enc, low_memory=False)
-                            break
-                        except UnicodeDecodeError:
-                            continue
-                    if df is None or df.empty:
-                        logger.warning(f"Could not load CSV file {filename} or it is empty.")
-                        continue
-
-                    # Keep original columns, strip whitespace
-                    df.columns = [str(c).strip() if str(c) not in ('', 'nan') else f'col_{i}' for i, c in enumerate(df.columns)]
-                    table_name = sanitize_table_name(os.path.splitext(filename)[0])
-                    df.to_sql(name=table_name, con=db_engine, if_exists="replace", index=False)
-                    logger.info(f"Loaded CSV table {table_name} into database {db_name}")
-
-                elif ext in ('.xlsx', '.xls'):
-                    with pd.ExcelFile(filepath) as xl:
-                        base_name = sanitize_table_name(os.path.splitext(filename)[0])
-                        for sheet in xl.sheet_names:
-                            df = xl.parse(sheet)
-                            if df.empty:
-                                continue
-
-                            df.columns = [str(c).strip() if str(c) not in ('', 'nan') else f'col_{i}' for i, c in enumerate(df.columns)]
-                            sheet_san = sanitize_table_name(sheet)
-                            if not sheet_san or sheet_san in ('sheet1', 'default'):
-                                table_name = base_name
-                            else:
-                                table_name = f"{base_name}_{sheet_san}"
-
-                            df.to_sql(name=table_name, con=db_engine, if_exists="replace", index=False)
-                            logger.info(f"Loaded Excel sheet {sheet} as table {table_name} into database {db_name}")
-
-        except Exception as e:
-            logger.error(f"Failed to load datasets into tables: {e}")
-            logger.error(traceback.format_exc())
-            # Cleanup database
-            try:
-                with ac_engine.connect() as conn:
-                    conn.execute(text(f'DROP DATABASE "{db_name}"'))
-            except Exception:
-                pass
-            # Cleanup temp files
-            import shutil
-            try:
-                if os.path.exists(storage_dir):
-                    shutil.rmtree(storage_dir)
-            except Exception:
-                pass
-            return jsonify({"success": False, "error": f"Failed to load datasets into database tables: {e}"}), 500
-
-        # Step 6: Delete temporary files and directories
-        import shutil
-        try:
-            if os.path.exists(storage_dir):
-                shutil.rmtree(storage_dir)
-            # Remove parent user/org directories if they are empty
-            user_dir = os.path.dirname(storage_dir)
-            if os.path.exists(user_dir) and not os.listdir(user_dir):
-                os.rmdir(user_dir)
-            org_dir = os.path.dirname(user_dir)
-            if os.path.exists(org_dir) and not os.listdir(org_dir):
-                os.rmdir(org_dir)
-            logger.info(f"Successfully cleaned up temporary folders for user={user_id}")
-        except Exception as cle:
-            logger.warning(f"Failed to clean up temporary folders: {cle}")
-
-        # Step 7: Register database in standard config registry and connection pool
-        db_config = {
-            "org_id": org_id,
-            "display_name": display_name,
-            "db_type": "postgresql",
-            "host": ds_host,
-            "port": int(ds_port),
-            "database_name": db_name,
-            "username": ds_user,
-            "password": ds_pass,
-            "ssl_mode": False,
-            "schema_name": "public",
-            "provider": "local_upload",
-        }
-        db_id = db_registry.register_db(db_config)
-
-        cm_register_db(
-            db_id=db_id,
-            db_type="postgresql",
-            host=ds_host,
-            port=int(ds_port),
-            database=db_name,
-            schema_name="public",
-            username=ds_user,
-            password=ds_pass,
-            ssl_mode=False,
-            org_id=org_id,
-        )
-
-        # Step 8: Trigger standard metadata sync pipeline in background
-        from flask import current_app
-        if not current_app.config.get("TESTING"):
-            pipeline = MetadataPipeline()
-            t = threading.Thread(
-                target=pipeline.run,
-                kwargs=dict(
-                    db_id=db_id,
-                    org_id=org_id,
-                    db_type="postgresql",
-                    schema_name="public"
-                ),
-                daemon=True,
-            )
-            t.start()
-            logger.info(f"Auto-triggered metadata sync for new postgres dataset db_id='{db_id}'")
-
-        return jsonify({
-            "success": True,
-            "db_id": db_id,
-            "message": f"Successfully loaded {len(saved_files)} file(s) into database {db_name} and registered it.",
-            "files": saved_files
-        }), 200
-
-    except Exception as e:
-        logger.error(f"upload_datasets error: {e}")
-        logger.error(traceback.format_exc())
-        return jsonify({"success": False, "error": str(e)}), 500
-
-@db_blueprint.route("/list-datasets", methods=["GET"])
-@require_auth
-def list_datasets():
-    """
-    List all uploaded dataset folder names (which represent display_name)
-    for this org_id and user_id.
-    """
-    try:
-        org_id = getattr(g, "org_id", None) or request.args.get("org_id")
-        user_id = getattr(g, "user_id", None)
-
-        if not org_id or not user_id:
-            return jsonify({"success": False, "error": "Unauthorized session."}), 401
-
-        return jsonify({"success": True, "datasets": []}), 200
-
-    except Exception as e:
-        logger.error(f"list_datasets error: {e}")
-        logger.error(traceback.format_exc())
-        return jsonify({"success": False, "error": str(e)}), 500

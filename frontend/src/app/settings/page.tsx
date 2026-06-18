@@ -17,7 +17,7 @@ const FORMAT_OPTIONS = [
   { value: "table",     label: "Table",           desc: "Structured data will be shown in a markdown table." },
 ];
 
-export default function SettingsPage() {
+export function SettingsPageContent() {
   const [loading,   setLoading]   = useState(true);
   const [saving,    setSaving]    = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -211,3 +211,6 @@ export default function SettingsPage() {
     </AuthGuard>
   );
 }
+
+export default SettingsPageContent;
+

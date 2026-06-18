@@ -14,6 +14,24 @@ from typing import Dict, List
 
 from utils.logger import logger
 
+# Matches any leading/trailing markdown code-fence (```sql, ```python, ```, etc.)
+_FENCE_RE = re.compile(r'^\s*```[a-z]*\s*|\s*```\s*$', re.IGNORECASE | re.MULTILINE)
+
+
+def _strip_llm_fences(text: str) -> str:
+    """
+    Remove markdown code fences that LLMs sometimes wrap SQL in.
+
+    Handles:
+      ```sql\\nSELECT ...\\n```
+      ```\\nSELECT ...\\n```
+      ```SQL\\nSELECT ...
+    Uses a regex split rather than str.strip(chars) — the latter strips
+    individual characters from a set, not a substring, so it cannot reliably
+    remove a multi-character fence prefix.
+    """
+    return _FENCE_RE.sub("", text).strip()
+
 
 # ---------------------------------------------------------------------------
 # PostgreSQL ROUND() cast
@@ -60,6 +78,30 @@ def _strip_limits(sql: str, comp_id: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# NULLIF missing-arg static fixer
+# ---------------------------------------------------------------------------
+
+def _fix_nullif(sql: str) -> str:
+    """
+    Fix NULLIF(expr) with a missing second argument → NULLIF(expr, 0).
+    PostgreSQL requires exactly 2 args; LLMs occasionally omit the second.
+    """
+    def _replace(m: re.Match) -> str:
+        inner = m.group(1).strip()
+        depth = 0
+        for ch in inner:
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+            elif ch == "," and depth == 0:
+                return m.group(0)  # already has second arg
+        return f"NULLIF({inner}, 0)"
+
+    return re.sub(r"\bNULLIF\s*\(([^)]+)\)", _replace, sql, flags=re.IGNORECASE)
+
+
+# ---------------------------------------------------------------------------
 # Key alias checker
 # ---------------------------------------------------------------------------
 
@@ -89,6 +131,34 @@ def _check_key_aliases(sql: str, comp: dict) -> List[str]:
 
 
 # ---------------------------------------------------------------------------
+# Schema fetcher for second-attempt repairs
+# ---------------------------------------------------------------------------
+
+def _fetch_schema_text_for_repair(org_id: str, db_id: str) -> str:
+    """
+    Build a minimal schema block (table + column names + types) for use when a
+    second repair attempt needs the real schema to resolve hallucinated names.
+    """
+    try:
+        from .schema_helpers import _get_schema_tables
+        tables = _get_schema_tables(org_id, db_id)
+        if not tables:
+            return ""
+        lines = []
+        for t in tables:
+            name = t.get("table_name", "?")
+            cols = [
+                f"{c.get('name', '?')} ({c.get('type', '?')})"
+                for c in t.get("columns", [])
+            ]
+            lines.append(f"Table: {name}\n  Columns: {', '.join(cols)}")
+        return "\n".join(lines)
+    except Exception as e:
+        logger.warning(f"[repair] could not fetch schema for second repair: {e}")
+        return ""
+
+
+# ---------------------------------------------------------------------------
 # LLM SQL repair
 # ---------------------------------------------------------------------------
 
@@ -98,11 +168,27 @@ def _repair_sql(
     comp: dict,
     db_type: str,
     schema_name: str,
+    org_id: str = "",
+    db_id: str = "",
 ) -> str:
     """
-    Single-shot LLM repair for a failed SQL query.
+    LLM repair for a failed SQL query.
+
+    Tries static fixers first (zero LLM cost). Falls back to LLM repair only
+    when static fixes don't change the SQL.
+    When org_id + db_id are supplied (second-attempt call), the real schema is
+    fetched and included so the LLM can resolve hallucinated column/table names.
     Returns corrected SQL or "" if repair fails.
     """
+    # Static fix pass — handle known LLM error patterns without an LLM call
+    static_fixed = failed_sql
+    if db_type == "postgresql":
+        static_fixed = _sanitize_pg_round(static_fixed)
+    static_fixed = _fix_nullif(static_fixed)
+    if static_fixed != failed_sql:
+        logger.info(f"[sql-repair] id={comp.get('id')} static fix applied (no LLM needed)")
+        return static_fixed
+
     from agents.llm_calls.global_llm_call import call_global_llm
     from agents.llm_calls.llm_config import DASHBOARD_MODEL
 
@@ -115,11 +201,15 @@ def _repair_sql(
     )
     intent = comp.get("intent", "")
 
-    system_prompt = (
-        "You are a SQL repair expert. Fix the broken SQL so it runs without errors "
-        "and returns columns matching the declared keys. "
-        "Output ONLY the corrected SQL — no explanation, no fences, no LIMIT."
-    )
+    schema_block = ""
+    if org_id and db_id:
+        schema_text = _fetch_schema_text_for_repair(org_id, db_id)
+        if schema_text:
+            schema_block = f"\nDATABASE SCHEMA:\n{schema_text}\n"
+            logger.info(f"[sql-repair] id={comp.get('id')} including schema in second repair attempt")
+
+    from prompts.loader import load
+    system_prompt = load("dashboard_prompts/sql_repair.txt")
     human_prompt = (
         f"Component type : {comp_type}\n"
         f"Component title: {comp_title}\n"
@@ -127,8 +217,9 @@ def _repair_sql(
         f"Intent         : {intent}\n"
         f"DB type        : {db_type}   Schema: {schema_name}\n\n"
         f"BROKEN SQL:\n{failed_sql}\n\n"
-        f"ERROR MESSAGE:\n{error_msg}\n\n"
-        "Return only the fixed SQL."
+        f"ERROR MESSAGE:\n{error_msg}\n"
+        + schema_block
+        + "\nReturn only the fixed SQL."
     )
 
     try:
@@ -140,7 +231,7 @@ def _repair_sql(
             max_tokens=512,
             temperature=0.0,
         )
-        repaired = repaired.strip().strip("```sql").strip("```").strip()
+        repaired = _strip_llm_fences(repaired)
         repaired = _LIMIT_RE.sub("", repaired).strip()
         logger.info(f"[sql-repair] id={comp.get('id')} repaired SQL: {repaired[:200]}")
         return repaired
@@ -160,14 +251,15 @@ def _repair_chart(
     comp: dict,
     db_type: str,
     schema_name: str,
+    org_id: str = "",
+    db_id: str = "",
 ) -> str:
     """
-    Single-shot LLM repair for chart generation failures.
+    LLM repair for chart generation failures (alias mismatch between SQL
+    output columns and the component's declared x_key / y_key / label_key).
 
-    Most common cause: SQL returns 'total_rev' but the component declared
-    y_key='total_revenue'. Layer 1 normalisation handles whitespace/underscore
-    drift; this handles everything else by asking the LLM to rename aliases.
-
+    When org_id + db_id are supplied (second-attempt call), the real schema is
+    fetched and appended so the LLM can resolve any hallucinated column names.
     Returns corrected SQL, or "" if repair fails.
     """
     from agents.llm_calls.global_llm_call import call_global_llm
@@ -189,18 +281,15 @@ def _repair_chart(
         if v
     )
 
-    system_prompt = (
-        "You are a SQL repair expert. A dashboard chart failed to render because "
-        "the SQL column aliases do not match the chart's declared keys.\n\n"
-        "Your task: rewrite the SQL so every alias in the SELECT clause exactly "
-        "matches the corresponding declared key (x_key, y_key, label_key, value_key).\n\n"
-        "Rules:\n"
-        "1. Output ONLY the corrected SQL — no explanation, no markdown fences.\n"
-        "2. Do NOT add LIMIT, FETCH FIRST, OFFSET, or TOP.\n"
-        "3. Keep all logic (WHERE, GROUP BY, ORDER BY, CTEs) identical — only rename aliases.\n"
-        "4. If the chart error mentions a missing column, rename the closest matching "
-        "   alias to the expected key name."
-    )
+    schema_block = ""
+    if org_id and db_id:
+        schema_text = _fetch_schema_text_for_repair(org_id, db_id)
+        if schema_text:
+            schema_block = f"\nDATABASE SCHEMA:\n{schema_text}\n"
+            logger.info(f"[chart-repair] id={comp_id} including schema in second repair attempt")
+
+    from prompts.loader import load
+    system_prompt = load("dashboard_prompts/chart_repair.txt")
     human_prompt = (
         f"Component type : {comp_type}\n"
         f"Component title: {comp_title}\n"
@@ -208,8 +297,9 @@ def _repair_chart(
         f"DB type        : {db_type}   Schema: {schema_name}\n\n"
         f"DataFrame columns actually returned by SQL:\n  {df_columns}\n\n"
         f"Chart error:\n  {chart_error}\n\n"
-        f"SQL that ran:\n{failed_sql}\n\n"
-        "Rewrite the SQL so aliases match the declared keys exactly."
+        f"SQL that ran:\n{failed_sql}\n"
+        + schema_block
+        + "\nRewrite the SQL so aliases match the declared keys exactly."
     )
 
     try:
@@ -221,7 +311,7 @@ def _repair_chart(
             max_tokens=600,
             temperature=0.0,
         )
-        repaired = repaired.strip().strip("```sql").strip("```").strip()
+        repaired = _strip_llm_fences(repaired)
         repaired = _LIMIT_RE.sub("", repaired).strip()
         logger.info(f"[chart-repair] id={comp_id} repaired SQL: {repaired[:200]}")
         return repaired
@@ -377,9 +467,11 @@ def _rebucket_sql(sql: str, time_col: str, granularity: str, db_type: str) -> st
             rf'strftime\s*\(\s*\'[^\']+\'\s*,\s*{col_pat}\s*\)',
             new_expr, sql, flags=re.IGNORECASE,
         )
+        # Quarter pattern: strftime('%Y', col) || '-Q' || ((CAST(strftime('%m', col) AS INTEGER) - 1) / 3 + 1)
+        # Use [\s\S] instead of [^)]+ so nested parens inside strftime('%m', col) don't break the match.
         sql = re.sub(
             rf'\(\s*strftime\s*\(\s*\'%Y\'\s*,\s*{col_pat}\s*\)\s*\|\|\s*\'-Q\'\s*\|\|'
-            rf'\s*\(\s*\(CAST\s*\(\s*strftime\s*\([^)]+\)\s*AS\s+INTEGER\s*\)\s*-\s*1\s*\)\s*/\s*3\s*\+\s*1\s*\)\s*\)',
+            rf'\s*\([\s\S]*?\)\s*\)',
             new_expr, sql, flags=re.IGNORECASE | re.DOTALL,
         )
         return sql

@@ -170,6 +170,25 @@ def handle_chat_query():
             except Exception as e:
                 logger.warning(f"chat_store.add_message (assistant) failed: {e}")
 
+        # Notify user that a meaningful query completed
+        if (
+            conversation_id
+            and not result.get("is_error")
+            and result.get("query_type") not in ("ERROR", "GREET", "NO_SCHEMA")
+        ):
+            try:
+                from api.routes.notifications.store import create_notification
+                conv_title = conv["title"] if conv else (query[:60] + "…" if len(query) > 60 else query)
+                create_notification(
+                    org_id=org_id,
+                    user_id=user_id,
+                    type="chat_completed",
+                    message=f'Query completed: "{conv_title}"',
+                    metadata={"conversation_id": conversation_id, "db_id": db_id},
+                )
+            except Exception as _ne:
+                logger.warning(f"chat notification (blocking) failed (non-fatal): {_ne}")
+
         logger.info(
             f"Query complete | session={session_id} | conv={conversation_id} | "
             f"type={result.get('query_type')}"
@@ -324,6 +343,25 @@ def handle_chat_query_stream():
                 except Exception as e:
                     logger.warning(f"chat_store.add_message (assistant) failed: {e}")
 
+            # Notify user that a meaningful query completed
+            if (
+                conversation_id
+                and not result.get("is_error")
+                and result.get("query_type") not in ("ERROR", "GREET", "NO_SCHEMA")
+            ):
+                try:
+                    from api.routes.notifications.store import create_notification
+                    conv_title = conv["title"] if conv else (query[:60] + "…" if len(query) > 60 else query)
+                    create_notification(
+                        org_id=org_id,
+                        user_id=user_id,
+                        type="chat_completed",
+                        message=f'Query completed: "{conv_title}"',
+                        metadata={"conversation_id": conversation_id, "db_id": db_id},
+                    )
+                except Exception as _ne:
+                    logger.warning(f"chat notification (stream) failed (non-fatal): {_ne}")
+
             event_q.put({
                 "type": "final",
                 "result": {
@@ -416,30 +454,43 @@ def inspect_schema():
     try:
         org_id = request.args.get("org_id") or "default"
         db_id  = request.args.get("db_id") or "default"
+        limit  = int(request.args.get("limit", 100))  # Default: first 100 tables
+        offset = int(request.args.get("offset", 0))
+        include_details = request.args.get("include_details", "false").lower() == "true"
 
-        logger.info(f"inspect-schema: org_id={org_id}, db_id={db_id}")
+        logger.info(f"inspect-schema: org_id={org_id}, db_id={db_id}, limit={limit}, offset={offset}")
 
-        data = _vector_store.get_all_indexed_tables(org_id=org_id, db_id=db_id)
+        data = _vector_store.get_all_indexed_tables(
+            org_id=org_id, db_id=db_id,
+            limit=limit, offset=offset
+        )
         metadatas = data.get("metadatas", [])
 
         refined_tables = []
         for meta in metadatas:
-            try:
-                table_details = json.loads(meta.get("json_data", "{}"))
-            except Exception:
-                table_details = {}
-            refined_tables.append({
+            table_entry = {
                 "table_name": meta.get("table_name"),
                 "org_id": meta.get("org_id"),
                 "db_id": meta.get("db_id"),
-                "table_details": table_details
-            })
+            }
+
+            # Only parse JSON if explicitly requested (slower path)
+            if include_details:
+                try:
+                    table_entry["table_details"] = json.loads(meta.get("json_data", "{}"))
+                except Exception:
+                    table_entry["table_details"] = {}
+
+            refined_tables.append(table_entry)
 
         return jsonify({
             "success": True,
             "org_id": org_id,
             "db_id": db_id,
             "count": len(refined_tables),
+            "total_available": len(metadatas),  # May exceed limit if more tables exist
+            "limit": limit,
+            "offset": offset,
             "tables": refined_tables
         }), 200
 

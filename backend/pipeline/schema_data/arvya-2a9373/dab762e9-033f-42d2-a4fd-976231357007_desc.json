@@ -5,7 +5,7 @@
     "db_id": "dab762e9-033f-42d2-a4fd-976231357007",
     "db_type": "postgresql",
     "schema_name": "public",
-    "description": "Stores calendar reference data that maps each date to its year, quarter, month, week and day components for reporting and time\u2011based analysis.",
+    "description": "The calendar_table stores a lookup of each calendar day along with its year, quarter, month, week, and weekday components for use in reporting and scheduling.",
     "sample_rows": [],
     "columns": [
       {
@@ -15,7 +15,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The calendar date as a timestamp set at midnight with no time zone information.",
+        "description": "The full timestamp representing the specific date in the calendar.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -35,7 +35,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The four\u2011digit Gregorian year corresponding to the date.",
+        "description": "The numeric year component of the date.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -75,7 +75,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A textual representation of the quarter in the format \"Q1\" to \"Q4\".",
+        "description": "The textual quarter label, e.g., 'Q1', 'Q2', 'Q3', or 'Q4'.",
         "is_categorical": true,
         "unique_values": [
           "Q3",
@@ -99,7 +99,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A combined text of year and quarter, such as \"2016 - Q3\", used for period grouping.",
+        "description": "A combined string of the year and quarter label, such as '2016 - Q3', representing the quarter to which the date belongs.",
         "is_categorical": true,
         "unique_values": [
           "2017 - Q4",
@@ -139,7 +139,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The numeric month of the year (1\u201112).",
+        "description": "The numeric month (1\u201112) of the date.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -159,7 +159,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The abbreviated English name of the month, e.g., \"Jul\".",
+        "description": "The three\u2011letter abbreviation of the month name, e.g., 'Jan', 'Feb', 'Mar'.",
         "is_categorical": true,
         "unique_values": [
           "Apr",
@@ -191,7 +191,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A text combining month name and year, such as \"Jul 2016\", for monthly labeling.",
+        "description": "A combined string of the month abbreviation and year, like 'Jul 2016', indicating the month and year.",
         "is_categorical": true,
         "unique_values": [
           "Aug 2017",
@@ -261,7 +261,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The ISO week number (1\u201153) the date belongs to.",
+        "description": "The week number within the year (ISO week) for the date.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -281,7 +281,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The week labeled as a human\u2011readable string, e.g., \"Week 27\".",
+        "description": "A textual representation of the week number prefixed with 'Week', e.g., 'Week 27'.",
         "is_categorical": true,
         "unique_values": [
           "Week 4",
@@ -351,7 +351,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The numeric day of the week (1\u20117) where 1 represents Monday and 7 represents Sunday.",
+        "description": "The numeric day of the week where Monday is 1 and Sunday is 7.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -371,7 +371,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The full English name of the weekday, e.g., \"Friday\".",
+        "description": "The full name of the weekday, such as 'Monday', 'Tuesday', etc.",
         "is_categorical": true,
         "unique_values": [
           "Tuesday",
@@ -605,7 +605,7 @@
     "db_id": "dab762e9-033f-42d2-a4fd-976231357007",
     "db_type": "postgresql",
     "schema_name": "public",
-    "description": "Stores detailed retail order information for analysis of sales performance, shipping, and customer attributes across regions.",
+    "description": "Stores detailed retail order records, capturing customer, product, shipping, and financial information for each transaction.",
     "sample_rows": [],
     "columns": [
       {
@@ -615,7 +615,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A unique identifier for each record in the table.",
+        "description": "A unique sequential identifier for each record in the table.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -635,7 +635,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The identifier for a specific customer order, which can appear multiple times for line items within the same order.",
+        "description": "A text value that uniquely identifies a customer order within the dataset.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -654,7 +654,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The date and time the order was placed.",
+        "description": "The timestamp at which the order was placed by the customer.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -674,7 +674,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The date and time the order was shipped to the customer.",
+        "description": "The timestamp when the order was shipped to the customer.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -718,7 +718,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A unique code assigned to each customer.",
+        "description": "A unique identifier assigned to each customer who placed an order.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -737,7 +737,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The full name of the customer associated with the order.",
+        "description": "The full name of the customer who placed the order.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -756,7 +756,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The market segment of the customer, for example Consumer, Corporate, or Home Office.",
+        "description": "Indicates the customer segment, including Consumer, Corporate, or Home Office.",
         "is_categorical": true,
         "unique_values": [
           "Consumer",
@@ -779,7 +779,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The country to which the order was shipped, always United States in this dataset.",
+        "description": "The country where the order was shipped; all records are from the United States.",
         "is_categorical": true,
         "unique_values": [
           "United States"
@@ -800,7 +800,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The city of the shipping address for the order.",
+        "description": "The city component of the shipping address for the order.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -819,7 +819,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The state abbreviation of the shipping address, such as Kentucky, California, or Florida.",
+        "description": "The US state where the order was shipped, e.g., Kentucky, California, or Florida.",
         "is_categorical": true,
         "unique_values": [
           "Oklahoma",
@@ -888,7 +888,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The ZIP code of the shipping address.",
+        "description": "The ZIP code of the shipping address for the order.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -908,7 +908,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The sales region group where the order was shipped, such as South or West.",
+        "description": "The sales region for the order, such as South, West, East, or Central.",
         "is_categorical": true,
         "unique_values": [
           "South",
@@ -932,7 +932,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The name of the salesperson who handled the order.",
+        "description": "The name of the retail salesperson who handled the transaction.",
         "is_categorical": true,
         "unique_values": [
           "Anna Andreadi",
@@ -956,7 +956,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A unique identifier for the product sold.",
+        "description": "The SKU or product identifier associated with the sold item.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -975,7 +975,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The high-level category of the product, e.g., Furniture, Office Supplies, Technology.",
+        "description": "The primary product category, including Furniture, Office Supplies, or Technology.",
         "is_categorical": true,
         "unique_values": [
           "Furniture",
@@ -998,7 +998,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The more detailed subcategory of the product, such as Tables, Storage, or Bookcases.",
+        "description": "The product subcategory, such as Bookcases, Chairs, Labels, Tables, or Storage.",
         "is_categorical": true,
         "unique_values": [
           "Tables",
@@ -1035,7 +1035,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The full descriptive name of the product sold.",
+        "description": "A descriptive name of the product sold in the order.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -1054,7 +1054,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Indicates whether the order was returned (Yes) or not (Not).",
+        "description": "Indicates whether the order was returned; values are Yes or Not.",
         "is_categorical": true,
         "unique_values": [
           "Yes",
@@ -1076,7 +1076,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The total sales amount in currency for the line item.",
+        "description": "The dollar amount of sales generated by the order.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -1096,7 +1096,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The number of units purchased in the line item.",
+        "description": "The number of units sold in the order.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -1116,7 +1116,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The discount rate applied to the line item, expressed as a decimal fraction.",
+        "description": "The discount rate applied to the order, expressed as a decimal fraction.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -1136,7 +1136,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The monetary profit earned from the line item.",
+        "description": "The dollar profit earned from the order, which can be negative.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [

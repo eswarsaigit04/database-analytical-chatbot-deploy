@@ -1,0 +1,953 @@
+[
+  {
+    "table_name": "wa_fn_usec_hr_employee_attrition",
+    "org_id": "arvya-e0c771",
+    "db_id": "8e182603-6ce6-4911-a63f-20f623732aa6",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores employees\u2019 demographic, compensation, work behavior, and attrition status for human\u2011resources analytics.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Age",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "the employee's age in years.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "41",
+          "49",
+          "37",
+          "33",
+          "27"
+        ],
+        "min_value": "18",
+        "max_value": "60"
+      },
+      {
+        "name": "Attrition",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "indicator of whether the employee has left the company, either Yes or No.",
+        "is_categorical": true,
+        "unique_values": [
+          "No",
+          "Yes"
+        ],
+        "sample_values": [
+          "Yes",
+          "No",
+          "Yes",
+          "No",
+          "No"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "BusinessTravel",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "frequency category of the employee's business travel: Travel_Frequently, Travel_Rarely, or Non-Travel.",
+        "is_categorical": true,
+        "unique_values": [
+          "Travel_Frequently",
+          "Non-Travel",
+          "Travel_Rarely"
+        ],
+        "sample_values": [
+          "Travel_Rarely",
+          "Travel_Frequently",
+          "Travel_Rarely",
+          "Travel_Frequently",
+          "Travel_Rarely"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "DailyRate",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "employee's daily earnings in company currency units.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1102",
+          "279",
+          "1373",
+          "1392",
+          "591"
+        ],
+        "min_value": "102",
+        "max_value": "1499"
+      },
+      {
+        "name": "Department",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "business unit the employee belongs to, such as Human Resources, Research & Development, or Sales.",
+        "is_categorical": true,
+        "unique_values": [
+          "Human Resources",
+          "Research & Development",
+          "Sales"
+        ],
+        "sample_values": [
+          "Sales",
+          "Research & Development",
+          "Research & Development",
+          "Research & Development",
+          "Research & Development"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "DistanceFromHome",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "number of miles or equivalent distance the employee travels from home to work.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "8",
+          "2",
+          "3",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "29"
+      },
+      {
+        "name": "Education",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "numeric level of formal education attained, typically ranging from 1 to 4.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "1",
+          "2",
+          "4",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "EducationField",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "field of study or industry category of the employee's education.",
+        "is_categorical": true,
+        "unique_values": [
+          "Marketing",
+          "Human Resources",
+          "Other",
+          "Life Sciences",
+          "Technical Degree",
+          "Medical"
+        ],
+        "sample_values": [
+          "Life Sciences",
+          "Life Sciences",
+          "Other",
+          "Life Sciences",
+          "Medical"
+        ],
+        "distinct_count": 6
+      },
+      {
+        "name": "EmployeeCount",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "constant value 1, representing one record per employee.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "1"
+      },
+      {
+        "name": "EmployeeNumber",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "unique identifier assigned to each employee.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "4",
+          "5",
+          "7"
+        ],
+        "min_value": "1",
+        "max_value": "2068"
+      },
+      {
+        "name": "EnvironmentSatisfaction",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "employee's self-reported satisfaction with the work environment, scored 1-4.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "3",
+          "4",
+          "4",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "Gender",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "employee's gender, Male or Female.",
+        "is_categorical": true,
+        "unique_values": [
+          "Female",
+          "Male"
+        ],
+        "sample_values": [
+          "Female",
+          "Male",
+          "Male",
+          "Female",
+          "Male"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "HourlyRate",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "employee's hourly earnings in company currency units.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "94",
+          "61",
+          "92",
+          "56",
+          "40"
+        ],
+        "min_value": "30",
+        "max_value": "100"
+      },
+      {
+        "name": "JobInvolvement",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "employee's level of involvement in their job, scored 1-4.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3",
+          "2",
+          "2",
+          "3",
+          "3"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "JobLevel",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "seniority level of the employee within the organization.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "2",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "JobRole",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "specific role or title held by the employee.",
+        "is_categorical": true,
+        "unique_values": [
+          "Manager",
+          "Research Scientist",
+          "Healthcare Representative",
+          "Human Resources",
+          "Laboratory Technician",
+          "Manufacturing Director",
+          "Sales Representative",
+          "Sales Executive",
+          "Research Director"
+        ],
+        "sample_values": [
+          "Sales Executive",
+          "Research Scientist",
+          "Laboratory Technician",
+          "Research Scientist",
+          "Laboratory Technician"
+        ],
+        "distinct_count": 9
+      },
+      {
+        "name": "JobSatisfaction",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "employee's self-reported job satisfaction score, 1-4.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "4",
+          "2",
+          "3",
+          "3",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "MaritalStatus",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "marital status of the employee: Married, Single, or Divorced.",
+        "is_categorical": true,
+        "unique_values": [
+          "Married",
+          "Divorced",
+          "Single"
+        ],
+        "sample_values": [
+          "Single",
+          "Married",
+          "Single",
+          "Married",
+          "Married"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "MonthlyIncome",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "employee's pay per month in company currency units.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5993",
+          "5130",
+          "2090",
+          "2909",
+          "3468"
+        ],
+        "min_value": "1009",
+        "max_value": "19999"
+      },
+      {
+        "name": "MonthlyRate",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "monthly total compensation in company currency units.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "19479",
+          "24907",
+          "2396",
+          "23159",
+          "16632"
+        ],
+        "min_value": "2094",
+        "max_value": "26999"
+      },
+      {
+        "name": "NumCompaniesWorked",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "total number of companies the employee has worked for in their career.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "8",
+          "1",
+          "6",
+          "1",
+          "9"
+        ],
+        "min_value": "0",
+        "max_value": "9"
+      },
+      {
+        "name": "Over18",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "flag indicating the employee is over 18 years old; always Y in this sample.",
+        "is_categorical": true,
+        "unique_values": [
+          "Y"
+        ],
+        "sample_values": [
+          "Y",
+          "Y",
+          "Y",
+          "Y",
+          "Y"
+        ],
+        "distinct_count": 1
+      },
+      {
+        "name": "OverTime",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "whether the employee works overtime shift, Yes or No.",
+        "is_categorical": true,
+        "unique_values": [
+          "No",
+          "Yes"
+        ],
+        "sample_values": [
+          "Yes",
+          "No",
+          "Yes",
+          "Yes",
+          "No"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "PercentSalaryHike",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "percentage increase in salary during the last pay raise.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "11",
+          "23",
+          "15",
+          "11",
+          "12"
+        ],
+        "min_value": "11",
+        "max_value": "25"
+      },
+      {
+        "name": "PerformanceRating",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "internal performance rating assigned to the employee, typically on a scale 1-4.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3",
+          "4",
+          "3",
+          "3",
+          "3"
+        ],
+        "min_value": "3",
+        "max_value": "4"
+      },
+      {
+        "name": "RelationshipSatisfaction",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "employee's satisfaction with relationships at work, scored 1-4.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "4",
+          "2",
+          "3",
+          "4"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "StandardHours",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "standard number of working hours per week; set to 80 in sample.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "80",
+          "80",
+          "80",
+          "80",
+          "80"
+        ],
+        "min_value": "80",
+        "max_value": "80"
+      },
+      {
+        "name": "StockOptionLevel",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "employee's stock option package level, numeric 0-3.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1",
+          "0",
+          "0",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "3"
+      },
+      {
+        "name": "TotalWorkingYears",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "total years of professional working experience.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "8",
+          "10",
+          "7",
+          "8",
+          "6"
+        ],
+        "min_value": "0",
+        "max_value": "40"
+      },
+      {
+        "name": "TrainingTimesLastYear",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "number of training programs attended in the last year.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "3",
+          "3",
+          "3",
+          "3"
+        ],
+        "min_value": "0",
+        "max_value": "6"
+      },
+      {
+        "name": "WorkLifeBalance",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "employee's satisfaction with work-life balance, scored 1-4.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "3",
+          "3",
+          "3",
+          "3"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "YearsAtCompany",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "years the employee has worked for the current company.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "6",
+          "10",
+          "0",
+          "8",
+          "2"
+        ],
+        "min_value": "0",
+        "max_value": "40"
+      },
+      {
+        "name": "YearsInCurrentRole",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "years the employee has spent in the current position.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "4",
+          "7",
+          "0",
+          "7",
+          "2"
+        ],
+        "min_value": "0",
+        "max_value": "18"
+      },
+      {
+        "name": "YearsSinceLastPromotion",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "years since the employee's last promotion.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1",
+          "0",
+          "3",
+          "2"
+        ],
+        "min_value": "0",
+        "max_value": "15"
+      },
+      {
+        "name": "YearsWithCurrManager",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "years the employee has worked under the current manager.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5",
+          "7",
+          "0",
+          "0",
+          "2"
+        ],
+        "min_value": "0",
+        "max_value": "17"
+      }
+    ],
+    "column_stats": {
+      "Age": {
+        "min_val": "18",
+        "max_val": "60",
+        "cardinality": null
+      },
+      "Attrition": {
+        "cardinality": 2,
+        "distinct_values": [
+          "No",
+          "Yes"
+        ]
+      },
+      "BusinessTravel": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Travel_Frequently",
+          "Non-Travel",
+          "Travel_Rarely"
+        ]
+      },
+      "DailyRate": {
+        "min_val": "102",
+        "max_val": "1499",
+        "cardinality": null
+      },
+      "Department": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Human Resources",
+          "Research & Development",
+          "Sales"
+        ]
+      },
+      "DistanceFromHome": {
+        "min_val": "1",
+        "max_val": "29",
+        "cardinality": null
+      },
+      "Education": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "EducationField": {
+        "cardinality": 6,
+        "distinct_values": [
+          "Marketing",
+          "Human Resources",
+          "Other",
+          "Life Sciences",
+          "Technical Degree",
+          "Medical"
+        ]
+      },
+      "EmployeeCount": {
+        "min_val": "1",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "EmployeeNumber": {
+        "min_val": "1",
+        "max_val": "2068",
+        "cardinality": null
+      },
+      "EnvironmentSatisfaction": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "Gender": {
+        "cardinality": 2,
+        "distinct_values": [
+          "Female",
+          "Male"
+        ]
+      },
+      "HourlyRate": {
+        "min_val": "30",
+        "max_val": "100",
+        "cardinality": null
+      },
+      "JobInvolvement": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "JobLevel": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "JobRole": {
+        "cardinality": 9,
+        "distinct_values": [
+          "Manager",
+          "Research Scientist",
+          "Healthcare Representative",
+          "Human Resources",
+          "Laboratory Technician",
+          "Manufacturing Director",
+          "Sales Representative",
+          "Sales Executive",
+          "Research Director"
+        ]
+      },
+      "JobSatisfaction": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "MaritalStatus": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Married",
+          "Divorced",
+          "Single"
+        ]
+      },
+      "MonthlyIncome": {
+        "min_val": "1009",
+        "max_val": "19999",
+        "cardinality": null
+      },
+      "MonthlyRate": {
+        "min_val": "2094",
+        "max_val": "26999",
+        "cardinality": null
+      },
+      "NumCompaniesWorked": {
+        "min_val": "0",
+        "max_val": "9",
+        "cardinality": null
+      },
+      "Over18": {
+        "cardinality": 1,
+        "distinct_values": [
+          "Y"
+        ]
+      },
+      "OverTime": {
+        "cardinality": 2,
+        "distinct_values": [
+          "No",
+          "Yes"
+        ]
+      },
+      "PercentSalaryHike": {
+        "min_val": "11",
+        "max_val": "25",
+        "cardinality": null
+      },
+      "PerformanceRating": {
+        "min_val": "3",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "RelationshipSatisfaction": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "StandardHours": {
+        "min_val": "80",
+        "max_val": "80",
+        "cardinality": null
+      },
+      "StockOptionLevel": {
+        "min_val": "0",
+        "max_val": "3",
+        "cardinality": null
+      },
+      "TotalWorkingYears": {
+        "min_val": "0",
+        "max_val": "40",
+        "cardinality": null
+      },
+      "TrainingTimesLastYear": {
+        "min_val": "0",
+        "max_val": "6",
+        "cardinality": null
+      },
+      "WorkLifeBalance": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "YearsAtCompany": {
+        "min_val": "0",
+        "max_val": "40",
+        "cardinality": null
+      },
+      "YearsInCurrentRole": {
+        "min_val": "0",
+        "max_val": "18",
+        "cardinality": null
+      },
+      "YearsSinceLastPromotion": {
+        "min_val": "0",
+        "max_val": "15",
+        "cardinality": null
+      },
+      "YearsWithCurrManager": {
+        "min_val": "0",
+        "max_val": "17",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

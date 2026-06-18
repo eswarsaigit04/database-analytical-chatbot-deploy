@@ -3,38 +3,10 @@ import os
 from agents.llm_calls.llm_config import QUERY_REFORMULATOR_AGENT_MODEL
 from agents.llm_calls.global_llm_call import call_global_llm
 from utils.logger import logger
+from prompts.loader import load
 import traceback
 
-SYSTEM_PROMPT = """
-You are an expert Query Reformulator for a data assistant.
-
-Given the conversation history and a new user query, your job is to rewrite the new query so that it is a COMPLETE, STANDALONE question that can be understood without the conversation history.
-
-Rules:
-1. If the new query is already standalone and does not refer to past context (e.g., pronouns like "it", "those", or phrases like "what about", "for just last month"), return it exactly as is.
-2. If the new query is a follow-up, combine the context from the history with the new query to make a standalone query.
-3. NEVER answer the question. ONLY output the rewritten query.
-4. Do not include quotes, markdown formatting, or conversational filler like "Here is the query:". Just the raw text.
-
-Examples:
-History:
-User: How many invoices do we have?
-Assistant: You have 150 invoices.
-New Query: What about just for Acme Corp?
-Rewritten Query: How many invoices do we have for Acme Corp?
-
-History:
-User: Show sales in California
-Assistant: Here are the sales in California.
-New Query: Break it down by city
-Rewritten Query: Show sales in California broken down by city
-
-History:
-User: What is the highest paying client?
-Assistant: The highest paying client is Globex.
-New Query: Show me their contact email
-Rewritten Query: Show me the contact email for the highest paying client, Globex
-"""
+SYSTEM_PROMPT = load("agent_prompts/query/reformulate.txt")
 
 class QueryReformulationAgent:
     """

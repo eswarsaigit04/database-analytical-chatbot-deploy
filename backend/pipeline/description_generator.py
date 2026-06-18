@@ -19,32 +19,10 @@ from typing import List, Dict
 
 from agents.llm_calls.global_llm_call import call_llm
 from utils.logger import logger
+from prompts.loader import load
 
 
-# ---------------------------------------------------------------------------
-# System prompt
-# ---------------------------------------------------------------------------
-
-_TABLE_DESCRIPTION_SYSTEM = """
-You are a senior database documentation expert.
-Given raw metadata for a single database table, write clear, concise descriptions
-for the table itself and for every column listed.
-
-Return ONLY a valid JSON object — no markdown, no extra text — in exactly this shape:
-{
-  "table_name": "<exact table name>",
-  "description": "One sentence describing what this table stores and its business purpose.",
-  "columns": {
-    "<column_name>": "One sentence describing what this column represents.",
-    "<column_name>": "..."
-  }
-}
-
-Rules:
-- Every column provided in the input MUST appear as a key in "columns".
-- Keep descriptions factual and grounded in the sample data and unique values shown.
-- Do not invent fields or add any keys beyond the schema above.
-"""
+_TABLE_DESCRIPTION_SYSTEM = load("pipeline/describe_table.txt")
 
 
 # ---------------------------------------------------------------------------
@@ -143,13 +121,6 @@ def generate_descriptions(
 
         try:
             human_prompt = _build_human_prompt(raw_table)
-            sys_chars    = len(_TABLE_DESCRIPTION_SYSTEM)
-            hum_chars    = len(human_prompt)
-            logger.info(
-                f"[SchemaDescription] table='{table_name}' | "
-                f"system={sys_chars} chars | schema_prompt={hum_chars} chars | "
-                f"estimated_input≈{(sys_chars + hum_chars) // 4} tokens"
-            )
             raw_response  = call_llm(
                 _TABLE_DESCRIPTION_SYSTEM,
                 human_prompt,

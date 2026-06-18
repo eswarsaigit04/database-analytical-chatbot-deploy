@@ -1,6 +1,5 @@
 import sys
 import os
-import time
 import traceback
 from typing import Tuple
 from dotenv import load_dotenv
@@ -52,15 +51,6 @@ def call_global_llm(
     last_error = None
     for current_model in models:
         try:
-            logger.info(f"---LLM for step--->>> {step_name} <<< (model: {current_model})")
-
-            sys_chars = len(system_prompt)
-            hum_chars = len(human_prompt)
-            logger.info(
-                f"[llm-send] step={step_name} model={current_model} | "
-                f"system_prompt={sys_chars} chars | user_prompt={hum_chars} chars | "
-                f"estimated_input≈{(sys_chars + hum_chars) // 4} tokens"
-            )
 
             body = {
                 "model": current_model,
@@ -77,9 +67,7 @@ def call_global_llm(
 
             body.update(temp_kwargs)
 
-            llm_start_time = time.perf_counter()
             data = client.inference.create_chat_completion(body=body)
-            llm_elapsed = time.perf_counter() - llm_start_time
             output = data.get("choices", [{}])[0].get("message", {}).get("content") or ""
 
             # Check if empty, fallback to reasoning
@@ -91,8 +79,6 @@ def call_global_llm(
             output = output.strip()
             if not output:
                 raise Exception("Empty response or reasoning received from model")
-
-            logger.debug(f"---Raw Response---\n{output}")
 
             raw_usage        = data.get("usage", {}) or {}
             prompt_tokens    = int(raw_usage.get("prompt_tokens",    0) or 0)
@@ -114,14 +100,6 @@ def call_global_llm(
                 "total_tokens":  total_tokens,
                 "model":         current_model,
             }
-
-            # --- Always log token counts and elapsed time (unconditional) ---
-            logger.info(
-                f"[TOKEN_COUNT] step={step_name!r} | model={current_model} | "
-                f"system={system_tokens} | user={user_tokens} | "
-                f"input={prompt_tokens} | output={completion_tokens} | total={total_tokens} | "
-                f"elapsed={llm_elapsed:.2f}s"
-            )
 
             # --- Always write to persistent CSV + summary ---
             log_tokens(
@@ -158,7 +136,6 @@ def call_global_llm(
                     )
             except Exception as te:
                 logger.warning(f"TokenTracker update failed: {te}")
-
             return output, usage
 
         except Exception as e:

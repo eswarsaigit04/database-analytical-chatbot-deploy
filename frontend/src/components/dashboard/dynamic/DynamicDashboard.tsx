@@ -5,7 +5,6 @@ import type { DatabaseRecord } from "@/lib/api";
 
 import type {
   DashboardComponentResult,
-  DashboardComponentType,
   DashboardStreamEvent,
   DashboardTokenUsage,
   DashboardReviewState,
@@ -29,17 +28,19 @@ import { ToastContainer, useToast } from "@/components/ui";
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 interface DynamicDashboardProps {
-  orgId:           string;
-  dbId:            string;
-  dbType:          string;
-  schemaName:      string;
-  dbName:          string;
-  userId?:         string;
-  reviewMode?:     boolean;
-  dashboardMode?:  "static" | "realtime";
-  allDatabases?:   DatabaseRecord[];
-  selectedDb?:     DatabaseRecord | null;
-  onDbChange?:     (db: DatabaseRecord) => void;
+  orgId:                string;
+  dbId:                 string;
+  dbType:               string;
+  schemaName:           string;
+  dbName:               string;
+  userId?:              string;
+  reviewMode?:          boolean;
+  dashboardMode?:       "static" | "realtime";
+  allDatabases?:        DatabaseRecord[];
+  selectedDb?:          DatabaseRecord | null;
+  onDbChange?:          (db: DatabaseRecord) => void;
+  onReviewConfirmed?:   () => void;
+  onToggleReviewMode?:  () => void;
 }
 
 // ─── DbSwitcher ───────────────────────────────────────────────────────────────
@@ -250,6 +251,17 @@ interface CompFilterState {
 const SPAN: Record<string, number> = { small: 1, medium: 2, large: 4 };
 
 const FILTERABLE_TYPES = new Set(["bar_chart", "line_chart", "pie_chart", "donut_chart", "histogram", "scatter_chart"]);
+
+function componentHasData(comp: DashboardComponentResult): boolean {
+  if (comp.error) return false;
+  if (comp.type === "kpi_card")   return comp.kpi_value !== null && comp.kpi_value !== undefined && comp.kpi_value !== "";
+  if (comp.type === "data_table") return Array.isArray(comp.table_data) && comp.table_data.length > 0;
+  // charts: ok if plotly html present and valid, or table_data fallback exists
+  if (comp.plotly_html) {
+    return !hasInvalidChartData(comp.plotly_html, comp.type);
+  }
+  return Array.isArray(comp.table_data) && comp.table_data.length > 0;
+}
 const EMPTY_FILTER: ChartFilter = {
   yMin: "", yMax: "", selectedCategories: [],
   xMode: "intervals", selectedIntervals: [], xMin: "", xMax: "", categoryColors: {},
@@ -345,6 +357,56 @@ function buildFilteredHtml(
   return html || originalHtml;
 }
 
+// Frontend safety-net: detects visually broken charts from Plotly HTML alone.
+// The backend's _validate_chart_data catches these at generation time, but
+// cached or live-refreshed components may have been generated before that fix.
+//
+// Checks (all generic, not specific to any domain):
+//   1. Empty trace array — "x":[] or "y":[]
+//   2. Single data point on a line chart — can't draw a line
+//   3. X-axis timestamps collapsed to < 1 day — raw datetime column, not bucketed
+//   4. Y-axis values are all ISO datetimes — SQL returned interval/timedelta type
+function hasInvalidChartData(html: string, chartType: string): boolean {
+  try {
+    // Match "x": or "y": followed by a FLAT array (no nested brackets).
+    // This skips layout colorscale/colorway arrays which ARE nested.
+    function extractAxis(key: "x" | "y"): unknown[] | null {
+      const re = new RegExp(`"${key}":\\s*(\\[[^\\[\\]]*\\])`);
+      const m = html.match(re);
+      if (!m) return null;
+      try { return JSON.parse(m[1]); } catch { return null; }
+    }
+
+    function allAreTimestamps(arr: unknown[]): boolean {
+      if (arr.length < 2) return false;
+      return arr.every(v => v !== null && !isNaN(Date.parse(String(v))));
+    }
+
+    const xs = extractAxis("x");
+    const ys = extractAxis("y");
+
+    // 1. Empty arrays — chart has no data to render
+    if (xs && xs.length === 0) return true;
+    if (ys && ys.length === 0) return true;
+
+    // 2. Single point on a line chart — cannot draw a line
+    if (chartType === "line_chart" && xs && xs.length === 1) return true;
+
+    // 3. X-axis: all timestamps within one day (non-bucketed datetime column)
+    if (xs && allAreTimestamps(xs)) {
+      const ts = xs.map(v => Date.parse(String(v)));
+      if (Math.max(...ts) - Math.min(...ts) < 86_400_000) return true;
+    }
+
+    // 4. Y-axis: all values are ISO datetimes (interval serialised as datetime)
+    if (ys && allAreTimestamps(ys)) return true;
+
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 function injectTheme(html: string): string {
   const style = `<style>html,body{margin:0;padding:0;background:transparent !important;overflow:hidden;width:100%;height:100%}.plotly-graph-div{width:100% !important;height:100vh !important}</style>`;
   if (html.includes("</head>")) return html.replace("</head>", `${style}</head>`);
@@ -357,7 +419,8 @@ function getRawRows(
   yKey: string,
 ): Record<string, unknown>[] {
   if ((comp as any).raw_data?.length) return (comp as any).raw_data;
-  if (!comp.plotly_html || !xKey || !yKey) return [];
+  if (!comp.plotly_html) return [];
+  if (comp.type !== "histogram" && (!xKey || !yKey)) return [];
   return extractPlotlyRows(comp.plotly_html, xKey, yKey);
 }
 
@@ -385,7 +448,7 @@ function ExpandedChartModal({
 
   // X categories from raw data
   const xCategories: string[] = (() => {
-    if (!xKey) return [];
+    if (!xKey && comp.type !== "histogram") return [];
     const seen = new Set<string>();
     rawRows.forEach(r => {
       const v = r[xKey];
@@ -564,22 +627,27 @@ function ChartWrapper({
   index,
   filterState,
   onEdit,
-  onFilteredDataChange,
 }: {
   comp: DashboardComponentResult;
   index: number;
   filterState: CompFilterState;
   onEdit?: (comp: DashboardComponentResult) => void;
-  onFilteredDataChange?: (compId: string, rows: Record<string, unknown>[]) => void;
 }) {
-  const span = SPAN[comp.size] ?? 2;
-  const xKey = comp._x_key ?? comp._label_key ?? (comp as any).x_key ?? (comp as any).label_key ?? "";
-  const yKey = comp._y_key ?? comp._value_key ?? (comp as any).y_key ?? (comp as any).value_key ?? "";
-  const rawRows = getRawRows(comp, xKey, yKey);
+  // data_table always spans the full grid width so columns have room to display.
+  // Column count can vary, but even narrow tables look better at full width.
+  const span        = comp.type === "data_table" ? 4 : (SPAN[comp.size] ?? 2);
   const displayHtml = filterState.filteredHtml ?? comp.plotly_html;
 
   // Fallback: if chart has no rendered HTML but has raw table_data, show as table
   const useTableFallback = comp.type !== "data_table" && !displayHtml && !!comp.table_data?.length;
+
+  // Detect timestamp-clustering before rendering so we show an error instead of
+  // a blank chart. Only run on the original HTML (not filtered), since filtering
+  // already normalises the x-axis.
+  const detectedError =
+    !comp.error && !useTableFallback && comp.type !== "data_table" && comp.plotly_html
+      ? (hasInvalidChartData(comp.plotly_html, comp.type) ? "Chart data could not be rendered correctly. Try refreshing to regenerate." : null)
+      : null;
 
   const inner = comp.type === "data_table" || useTableFallback
     ? (
@@ -592,9 +660,9 @@ function ChartWrapper({
     ) : (
       <DynamicChart
         title={comp.title}
-        plotly_html={displayHtml}
+        plotly_html={detectedError ? undefined : displayHtml}
         size={comp.size}
-        error={comp.error}
+        error={detectedError ?? comp.error}
         onEdit={onEdit ? () => onEdit(comp) : undefined}
       />
     );
@@ -616,6 +684,7 @@ export default function DynamicDashboard({
   orgId, dbId, dbType, schemaName, dbName, userId,
   reviewMode = false, dashboardMode = "static",
   allDatabases = [], selectedDb = null, onDbChange,
+  onReviewConfirmed, onToggleReviewMode,
 }: DynamicDashboardProps) {
   const { getSnapshot, saveSnapshot, clearSnapshot } = useDashboardState();
   const { toasts, showToast, dismiss } = useToast();
@@ -659,23 +728,6 @@ export default function DynamicDashboard({
   const liveAbortRef      = useRef<AbortController | null>(null);
   const startStreamRef    = useRef<((forceRefresh?: boolean) => void) | null>(null);
   const userCustomizedRef = useRef(false); // true once user manually changes selection
-
-  // ── Filter callback (from inline card filter) ────────────────────────────
-  const handleFilteredDataChange = useCallback((
-    compId: string,
-    rows: Record<string, unknown>[],
-  ) => {
-    const comp = components.find(c => c.id === compId);
-    if (!comp || !comp.plotly_html) return;
-    const xKey = comp._x_key ?? comp._label_key ?? (comp as any).x_key ?? (comp as any).label_key ?? "";
-    const yKey = comp._y_key ?? comp._value_key ?? (comp as any).y_key ?? (comp as any).value_key ?? "";
-    if (!xKey || !yKey) return;
-    const filteredHtml = buildFilteredHtml(comp.plotly_html, rows, xKey, yKey, comp.type);
-    setCompFilters(prev => ({
-      ...prev,
-      [compId]: { filteredHtml, filteredRows: rows, activeFilter: prev[compId]?.activeFilter ?? EMPTY_FILTER },
-    }));
-  }, [components]);
 
   // ── Filter callback from the expanded modal ──────────────────────────────
   const handleModalFilterApplied = useCallback((
@@ -754,7 +806,7 @@ export default function DynamicDashboard({
 
     const fn = forceRefresh ? refreshDashboard : streamDashboard;
     abortRef.current = fn({ org_id: orgId, db_id: dbId, db_type: dbType, schema_name: schemaName }, onEvent);
-  }, [orgId, dbId, dbType, schemaName, saveSnapshot, clearSnapshot]); // eslint-disable-line
+  }, [orgId, dbId, dbType, schemaName, saveSnapshot, clearSnapshot, showToast]); // eslint-disable-line
 
   useEffect(() => { startStreamRef.current = startStream; }, [startStream]);
 
@@ -805,9 +857,11 @@ export default function DynamicDashboard({
       setSelectedIds(prev => new Set([...prev, componentId]));
     }
 
-    // Persist to backend (fire and forget — UI already updated)
-    submitKpiReview({ db_id: dbId, component_id: componentId, component_title: title, status, comment })
-      .catch(() => showToast("error", "Failed to save review — changes may not persist"));
+    // Only persist statuses the backend accepts — "unreviewed" is UI-only
+    if (status !== "unreviewed") {
+      submitKpiReview({ db_id: dbId, component_id: componentId, component_title: title, status, comment })
+        .catch(() => showToast("error", "Failed to save review — changes may not persist"));
+    }
   };
 
   const handleConfirmReview = () => {
@@ -816,6 +870,7 @@ export default function DynamicDashboard({
     // Update UI immediately
     setReviewState(prev => ({ ...prev, dashboard_status: "confirmed", confirmed_at: new Date().toISOString() }));
     showToast("success", "Dashboard confirmed");
+    onReviewConfirmed?.();
 
     // Persist in background
     confirmDashboard({ db_id: dbId })
@@ -873,6 +928,17 @@ export default function DynamicDashboard({
       const onEvent = (evt: DashboardStreamEvent) => {
         if (evt.type === "component") {
           setComponents(prev => prev.map(c => c.id === evt.component.id ? evt.component : c));
+          // Evict from selectedIds if the refreshed component no longer has usable data.
+          // Without this, a KPI that gained an error stays "selected" but renders nothing,
+          // leaving a phantom slot in the grid count.
+          if (!componentHasData(evt.component)) {
+            setSelectedIds(prev => {
+              if (!prev.has(evt.component.id)) return prev;
+              const next = new Set(prev);
+              next.delete(evt.component.id);
+              return next;
+            });
+          }
         } else if (evt.type === "done") {
           setLiveRefreshing(false);
         } else if (evt.type === "error") {
@@ -913,16 +979,21 @@ export default function DynamicDashboard({
     !c.error &&
     c.kpi_value !== null &&
     c.kpi_value !== undefined &&
-    c.kpi_value !== ""
+    c.kpi_value !== "" &&
+    reviewState.kpi_reviews[c.id]?.status !== "rejected"
   );
 
   const visibleCharts = (selectedIds.size > 0
     ? chartComps.filter(c => selectedIds.has(c.id))
     : chartComps
   ).filter(c => {
+    if (reviewState.kpi_reviews[c.id]?.status === "rejected") return false;
+    if (c.error) return false;
     if (c.type === "data_table") return !!c.table_data && c.table_data.length > 0;
-    // chart: show if it has plotly_html, OR can fall back to table_data
-    if (c.plotly_html) return true;
+    if (c.plotly_html) {
+      if (hasInvalidChartData(c.plotly_html, c.type)) return false;
+      return true;
+    }
     return !!c.table_data && c.table_data.length > 0;
   });
 
@@ -939,7 +1010,7 @@ export default function DynamicDashboard({
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <Sparkles size={15} color="var(--primary)" />
           <DbSwitcher
-            title={title || `AI Insights · ${dbName}`}
+            title={dbName}
             databases={allDatabases}
             selected={selectedDb}
             onChange={onDbChange ?? (() => {})}
@@ -968,7 +1039,16 @@ export default function DynamicDashboard({
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {!showSkeleton && components.length > 0 && (
             <KpiSelector
-              kpis={components.map(c => ({ id: c.id, title: c.title, type: c.type }))}
+              kpis={components
+                .filter(c => {
+                  if (reviewState.kpi_reviews[c.id]?.status === "rejected") return false;
+                  if (c.error) return false;
+                  if (c.type === "kpi_card") return c.kpi_value !== null && c.kpi_value !== undefined && c.kpi_value !== "";
+                  if (c.type === "data_table") return Array.isArray(c.table_data) && c.table_data.length > 0;
+                  if (c.plotly_html && hasInvalidChartData(c.plotly_html, c.type)) return false;
+                  return !!(c.plotly_html || (Array.isArray(c.table_data) && c.table_data.length > 0));
+                })
+                .map(c => ({ id: c.id, title: c.title, type: c.type }))}
               selectedIds={selectedIds}
               onChange={handleSelectionChange}
               disabled={busy}
@@ -1026,7 +1106,7 @@ export default function DynamicDashboard({
             {isLoading ? "Generating…" : "Refresh"}
           </button>
 
-          {reviewMode && !busy && components.length > 0 && reviewState.dashboard_status !== "confirmed" && (
+          {reviewMode && !busy && components.length > 0 && (
             <button
               onClick={handleConfirmReview}
               style={{
@@ -1074,7 +1154,6 @@ export default function DynamicDashboard({
                   index={i}
                   filterState={compFilters[comp.id] ?? { filteredHtml: null, filteredRows: null, activeFilter: EMPTY_FILTER }}
                   onEdit={setExpandedComp}
-                  onFilteredDataChange={handleFilteredDataChange}
                 />
               ))}
             </div>
@@ -1105,6 +1184,7 @@ export default function DynamicDashboard({
           reviewMode={reviewMode}
           kpiReviews={reviewState.kpi_reviews}
           onRestoreKpi={handleRestoreKpi}
+          onToggleReviewMode={onToggleReviewMode}
         />
       )}
 

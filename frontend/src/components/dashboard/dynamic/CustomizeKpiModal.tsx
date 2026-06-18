@@ -3,7 +3,9 @@ import React, { useState, useEffect } from "react";
 import { X, Settings, Plus, Play, Trash2, Sparkles, Database, Wand2, Loader2, XCircle } from "lucide-react";
 import type { DashboardComponentResult, DashboardComponentType, DashboardComponentSize, KpiReview } from "@/lib/types";
 import { RejectedKpiTab } from "./RejectedKpiTab";
-import { previewChart, buildWidget } from "@/lib/api/dashboard";
+import iconMap from "@/lib/iconMap.json";
+import { previewChart, buildWidget, buildCustomTable } from "@/lib/api/dashboard";
+import type { TableCondition } from "@/lib/api/dashboard";
 import { KpiCard } from "./KpiCard";
 import { DynamicChart } from "./DynamicChart";
 import { DynamicDataTable } from "./DynamicDataTable";
@@ -15,6 +17,12 @@ interface ColMeta {
   type?: string;
   description?: string;
   is_pk?: boolean;
+  is_categorical?: boolean;
+  unique_values?: string[];
+  min_value?: string | number;
+  max_value?: string | number;
+  first_date?: string;
+  last_date?: string;
 }
 
 interface SchemaTable {
@@ -35,6 +43,12 @@ function normaliseColumns(raw: unknown): ColMeta[] {
         type: typeof c?.type === "string" ? c.type : undefined,
         description: typeof c?.description === "string" ? c.description : undefined,
         is_pk: typeof c?.is_pk === "boolean" ? c.is_pk : undefined,
+        is_categorical: typeof c?.is_categorical === "boolean" ? c.is_categorical : undefined,
+        unique_values: Array.isArray(c?.unique_values) ? c.unique_values.map(String) : undefined,
+        min_value: (typeof c?.min_value === "string" || typeof c?.min_value === "number") ? c.min_value : undefined,
+        max_value: (typeof c?.max_value === "string" || typeof c?.max_value === "number") ? c.max_value : undefined,
+        first_date: typeof c?.first_date === "string" ? c.first_date : undefined,
+        last_date: typeof c?.last_date === "string" ? c.last_date : undefined,
       };
     });
   }
@@ -45,10 +59,24 @@ function normaliseColumns(raw: unknown): ColMeta[] {
         type: typeof meta?.type === "string" ? meta.type : undefined,
         description: typeof meta?.description === "string" ? meta.description : undefined,
         is_pk: typeof meta?.is_pk === "boolean" ? meta.is_pk : undefined,
+        is_categorical: typeof meta?.is_categorical === "boolean" ? meta.is_categorical : undefined,
+        unique_values: Array.isArray(meta?.unique_values) ? (meta.unique_values as unknown[]).map(String) : undefined,
+        min_value: (typeof meta?.min_value === "string" || typeof meta?.min_value === "number") ? meta.min_value : undefined,
+        max_value: (typeof meta?.max_value === "string" || typeof meta?.max_value === "number") ? meta.max_value : undefined,
+        first_date: typeof meta?.first_date === "string" ? meta.first_date : undefined,
+        last_date: typeof meta?.last_date === "string" ? meta.last_date : undefined,
       };
     });
   }
   return [];
+}
+
+// Guard: skip columns whose name is empty, purely numeric (index fallback), or "*"
+function isValidColumnName(name: string): boolean {
+  if (!name || name.trim() === "" || name === "*") return false;
+  // Reject purely-numeric names that arise from array-index fallbacks
+  if (/^\d+$/.test(name.trim())) return false;
+  return true;
 }
 
 interface CustomizeKpiModalProps {
@@ -60,9 +88,10 @@ interface CustomizeKpiModalProps {
   onClose:      () => void;
   onSave:       (selectedIds: Set<string>, updatedComponents: DashboardComponentResult[]) => void;
   // review mode
-  reviewMode?:  boolean;
-  kpiReviews?:  Record<string, KpiReview>;
-  onRestoreKpi?: (componentId: string) => void;
+  reviewMode?:         boolean;
+  kpiReviews?:         Record<string, KpiReview>;
+  onRestoreKpi?:       (componentId: string) => void;
+  onToggleReviewMode?: () => void;
 }
 
 export function CustomizeKpiModal({
@@ -76,6 +105,7 @@ export function CustomizeKpiModal({
   reviewMode  = false,
   kpiReviews  = {},
   onRestoreKpi,
+  onToggleReviewMode,
 }: CustomizeKpiModalProps) {
   const [activeTab, setActiveTab] = useState<"customize" | "rejected">("customize");
   const [localComponents, setLocalComponents] = useState<DashboardComponentResult[]>(() =>
@@ -103,6 +133,37 @@ export function CustomizeKpiModal({
   const [selectedYCol, setSelectedYCol] = useState("");
   const [selectedCols, setSelectedCols] = useState<string[]>([]);
   const [manualGenerating, setManualGenerating] = useState(false);
+  const [selectedIcon, setSelectedIcon] = useState("activity");
+  const [showIconPicker, setShowIconPicker] = useState(false);
+
+  const groupedIcons = React.useMemo(() => {
+    const groups: Record<string, string[]> = {};
+    Object.entries(iconMap).forEach(([name, path]) => {
+      const category = path.split("/")[0] || "generic";
+      if (!groups[category]) {
+        groups[category] = [];
+      }
+      groups[category].push(name);
+    });
+    return groups;
+  }, []);
+
+  // Custom Table Condition states
+  const [condCol, setCondCol] = useState("");
+  const [condOp, setCondOp] = useState("=");
+  const [condVal, setCondVal] = useState("");
+  const [condValMin, setCondValMin] = useState("");
+  const [condValMax, setCondValMax] = useState("");
+  const [isRange, setIsRange] = useState(false);
+  const [appliedConditions, setAppliedConditions] = useState<TableCondition[]>([]);
+
+  // Data Table — Aggregation mode states
+  const [tableAggMode, setTableAggMode] = useState(false);
+  const [tableAggCol, setTableAggCol] = useState("");
+  const [tableAggFunc, setTableAggFunc] = useState("COUNT");
+
+  // Histogram state
+  const [histogramInterval, setHistogramInterval] = useState("");
 
   useEffect(() => {
     const fetchSchema = async () => {
@@ -140,6 +201,8 @@ export function CustomizeKpiModal({
     bar_x_eligible?: string[];
     bar_y_eligible?: string[];
     donut_value_eligible?: string[];
+    table_agg_categorical_eligible?: string[];
+    table_agg_numeric_eligible?: string[];
   } | null>(null);
 
   useEffect(() => {
@@ -156,6 +219,7 @@ export function CustomizeKpiModal({
           schema_name: schemaName,
           table_name: selectedTable,
           org_id: orgId || "default",
+          widget_type: widgetType,
         });
         console.log("Eligible columns response:", res);
         if (res.success) {
@@ -170,7 +234,7 @@ export function CustomizeKpiModal({
       }
     };
     fetchEligibility();
-  }, [dbId, selectedTable, dbType, schemaName, orgId]);
+  }, [dbId, selectedTable, dbType, schemaName, orgId, widgetType]);
 
   const getKpiValCols = () => {
     const all = getColumnsForTable(selectedTable);
@@ -217,7 +281,7 @@ export function CustomizeKpiModal({
   };
 
   const getTableCols = () => {
-    const all = getColumnsForTable(selectedTable);
+    const all = getColumnsForTable(selectedTable).filter(c => isValidColumnName(c.name));
     if (!eligibleColumns || !eligibleColumns.table_eligible) return all;
     return all.filter(c => eligibleColumns.table_eligible!.includes(c.name));
   };
@@ -251,11 +315,71 @@ export function CustomizeKpiModal({
       return `SELECT ${cols} FROM ${tableRef} LIMIT 100`;
     }
 
-    // Charts (line, bar, donut) — aliases must stay "label" / "value" to match axis keys
+    // Charts (line, bar, donut) — use column-name-based aliases so they match build_from_selections() axis keys
     const x = params.xCol || "id";
     const y = params.yCol || "*";
-    const yAggStr = y === "*" ? "COUNT(*)" : `${agg}(${q(y)})`;
-    return `SELECT ${q(x)} AS label, ${yAggStr} AS value FROM ${tableRef} GROUP BY ${q(x)} ORDER BY ${q(x)} ASC LIMIT 200`;
+    const xAlias = x.toLowerCase().replace(/ /g, "_").replace(/\//g, "_").replace(/-/g, "_");
+    const yColClean = (y && y !== "*") ? y.toLowerCase().replace(/ /g, "_").replace(/\//g, "_").replace(/-/g, "_") : "";
+    if (agg.toUpperCase() === "NONE") {
+      const yAlias = yColClean || "value";
+      return `SELECT ${q(x)} AS ${q(xAlias)}, ${q(y)} AS ${q(yAlias)} FROM ${tableRef} ORDER BY ${q(x)} ASC LIMIT 200`;
+    }
+    const useDistinct = (params.type === "line_chart" || params.type === "bar_chart" || params.type === "donut_chart") && agg.toUpperCase() === "COUNT";
+    const yAlias = yColClean
+      ? (useDistinct ? `${yColClean}_distinct_count` : `${yColClean}_${agg.toLowerCase()}`)
+      : (useDistinct ? "distinct_count" : agg.toLowerCase());
+    const yAggStr = y === "*"
+      ? "COUNT(*)"
+      : (useDistinct ? `COUNT(DISTINCT ${q(y)})` : `${agg}(${q(y)})`);
+    return `SELECT ${q(x)} AS ${q(xAlias)}, ${yAggStr} AS ${q(yAlias)} FROM ${tableRef} GROUP BY ${q(x)} ORDER BY ${q(x)} ASC LIMIT 200`;
+  };
+
+  const handleApplyCondition = () => {
+    if (!condCol) return;
+    
+    const colMeta = getColumnsForTable(selectedTable).find(c => c.name === condCol);
+    if (!colMeta) return;
+
+    let type = "text";
+    if (colMeta.is_categorical) {
+      type = "categorical";
+    } else if (colMeta.type && ["int", "float", "decimal", "numeric", "double", "real", "money", "number", "bigint", "smallint", "tinyint"].some(t => colMeta.type!.toLowerCase().includes(t))) {
+      type = "numeric";
+    } else if (colMeta.type && ["date", "time", "stamp"].some(t => colMeta.type!.toLowerCase().includes(t))) {
+      type = "date";
+    }
+
+    if (isRange) {
+      if (!condValMin.trim() || !condValMax.trim()) {
+        alert("Please enter both Min and Max values.");
+        return;
+      }
+    } else {
+      if (!condVal.trim()) {
+        alert("Please enter a value for the condition.");
+        return;
+      }
+    }
+
+    const newCondition: TableCondition = {
+      columnName: condCol,
+      operator: isRange ? "BETWEEN" : condOp,
+      value: isRange ? "" : condVal,
+      valueMin: isRange ? condValMin : undefined,
+      valueMax: isRange ? condValMax : undefined,
+      type,
+      isRange,
+    };
+
+    setAppliedConditions(prev => [...prev, newCondition]);
+    
+    // Reset condition inputs for next add
+    setCondCol("");
+    setCondVal("");
+    setCondValMin("");
+    setCondValMax("");
+    setIsRange(false);
+    setCondOp("=");
   };
 
   const handleCreateManualWidget = async () => {
@@ -263,20 +387,93 @@ export function CustomizeKpiModal({
     setManualGenerating(true);
 
     try {
-      // Send selections to backend: LLM writes SQL → _execute_component renders it
-      const res = await buildWidget({
-        db_id:       dbId,
-        db_type:     dbType,
-        schema_name: schemaName,
-        widget_type: widgetType,
-        table_name:  selectedTable,
-        x_col:       selectedXCol,
-        y_col:       selectedYCol || selectedValCol,
-        agg:         selectedAgg,
-      });
+      let res;
+      if (widgetType === "data_table") {
+        let finalConditions = [...appliedConditions];
+        if (condCol) {
+          const colMeta = getColumnsForTable(selectedTable).find(c => c.name === condCol);
+          if (colMeta) {
+            let type = "text";
+            if (colMeta.is_categorical) {
+              type = "categorical";
+            } else if (colMeta.type && ["int", "float", "decimal", "numeric", "double", "real", "money", "number", "bigint", "smallint", "tinyint"].some(t => colMeta.type!.toLowerCase().includes(t))) {
+              type = "numeric";
+            } else if (colMeta.type && ["date", "time", "stamp"].some(t => colMeta.type!.toLowerCase().includes(t))) {
+              type = "date";
+            }
+
+            let isValid = false;
+            if (isRange) {
+              if (condValMin.trim() && condValMax.trim()) {
+                isValid = true;
+              }
+            } else {
+              if (condVal.trim()) {
+                isValid = true;
+              }
+            }
+
+            const isAlreadyApplied = appliedConditions.some(c => 
+              c.columnName === condCol && 
+              c.operator === (isRange ? "BETWEEN" : condOp) && 
+              (isRange ? (c.valueMin === condValMin && c.valueMax === condValMax) : c.value === condVal)
+            );
+
+            if (isValid && !isAlreadyApplied) {
+              finalConditions.push({
+                columnName: condCol,
+                operator: isRange ? "BETWEEN" : condOp,
+                value: isRange ? "" : condVal,
+                valueMin: isRange ? condValMin : undefined,
+                valueMax: isRange ? condValMax : undefined,
+                type,
+                isRange,
+              });
+            }
+          }
+        }
+
+        res = await buildCustomTable(
+          tableAggMode
+            ? {
+                db_id: dbId,
+                db_type: dbType,
+                schema_name: schemaName,
+                table_name: selectedTable,
+                columns: [],
+                conditions: [],
+                agg_mode: true,
+                agg_col: tableAggCol,
+                agg_func: tableAggFunc,
+                agg_col_is_categorical: tableAggCol ? (eligibleColumns?.table_agg_categorical_eligible?.includes(tableAggCol) && !eligibleColumns?.table_agg_numeric_eligible?.includes(tableAggCol)) : false,
+              }
+            : {
+                db_id: dbId,
+                db_type: dbType,
+                schema_name: schemaName,
+                table_name: selectedTable,
+                columns: selectedCols.length > 0 ? selectedCols : ["*"],
+                conditions: finalConditions,
+              }
+        );
+      } else {
+        // Send selections to backend: LLM writes SQL → _execute_component renders it
+        res = await buildWidget({
+          db_id:       dbId,
+          db_type:     dbType,
+          schema_name: schemaName,
+          widget_type: widgetType,
+          table_name:  selectedTable,
+          x_col:       selectedXCol,
+          y_col:       selectedYCol || selectedValCol,
+          agg:         selectedAgg,
+          icon:        widgetType === "kpi_card" ? selectedIcon : undefined,
+          interval:    widgetType === "histogram" ? histogramInterval : undefined,
+        });
+      }
 
       if (!res.success || !res.component) {
-        console.error("[buildWidget] failed:", res.message);
+        console.error("[buildWidget/buildCustomTable] failed:", res.message);
         setManualGenerating(false);
         return;
       }
@@ -287,7 +484,7 @@ export function CustomizeKpiModal({
         ...res.component,
         id: newId,
         // Ensure the icon field is present for kpi_card widgets
-        icon: res.component.icon ?? (widgetType === "kpi_card" ? "activity" : undefined),
+        icon: res.component.icon ?? (widgetType === "kpi_card" ? selectedIcon : undefined),
       };
 
       setLocalComponents(prev => [...prev, newWidget]);
@@ -296,6 +493,14 @@ export function CustomizeKpiModal({
         next.add(newId);
         return next;
       });
+
+      // Reset conditions after creation
+      setAppliedConditions([]);
+      setCondCol("");
+      setCondVal("");
+      setCondValMin("");
+      setCondValMax("");
+      setIsRange(false);
     } catch (err) {
       console.error("[buildWidget] exception:", err);
     } finally {
@@ -551,7 +756,13 @@ export function CustomizeKpiModal({
             {/* Tabs */}
             <div style={{ display: "flex", gap: 0 }}>
               {(["customize", "rejected"] as const).map(tab => {
-                const rejectedCount = Object.values(kpiReviews).filter(r => r.status === "rejected").length;
+                // Count only rejections whose component still exists in the current dashboard.
+                // kpiReviews can contain stale entries from a previous generation, so a raw
+                // Object.values().filter() count diverges from the list which cross-references
+                // against components[].
+                const rejectedCount = localComponents.filter(
+                  c => kpiReviews[c.id]?.status === "rejected"
+                ).length;
                 const isActive = activeTab === tab;
                 return (
                   <button
@@ -590,24 +801,57 @@ export function CustomizeKpiModal({
               })}
             </div>
           </div>
-          <button
-            onClick={onClose}
-            style={{
-              background: "rgba(0,0,0,0.05)", border: "none", borderRadius: "50%",
-              width: 28, height: 28, cursor: "pointer", marginBottom: 8,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              color: "var(--muted)", transition: "background 0.15s",
-            }}
-          >
-            <X size={14} />
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+            {onToggleReviewMode && (
+              <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                <span style={{
+                  fontSize: "0.72rem", fontWeight: 600,
+                  color: reviewMode ? "#d97706" : "var(--muted)",
+                  transition: "color 0.15s",
+                }}>
+                  Review Mode
+                </span>
+                {/* Toggle switch */}
+                <div
+                  onClick={onToggleReviewMode}
+                  title={reviewMode ? "Turn off review mode" : "Turn on review mode"}
+                  style={{
+                    width: 34, height: 18, borderRadius: 99, cursor: "pointer",
+                    background: reviewMode ? "#f59e0b" : "rgba(0,0,0,0.15)",
+                    position: "relative", flexShrink: 0,
+                    transition: "background 0.2s",
+                  }}
+                >
+                  <span style={{
+                    position: "absolute",
+                    top: 2, left: reviewMode ? 18 : 2,
+                    width: 14, height: 14, borderRadius: "50%",
+                    background: "#fff",
+                    boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
+                    transition: "left 0.2s",
+                  }} />
+                </div>
+              </div>
+            )}
+            <button
+              onClick={onClose}
+              style={{
+                background: "rgba(0,0,0,0.05)", border: "none", borderRadius: "50%",
+                width: 28, height: 28, cursor: "pointer",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                color: "var(--muted)", transition: "background 0.15s",
+              }}
+            >
+              <X size={14} />
+            </button>
+          </div>
         </div>
 
         {/* Rejected tab body */}
         {activeTab === "rejected" && (
           <div style={{ flex: 1, display: "flex", overflow: "hidden", minHeight: 0 }}>
             <RejectedKpiTab
-              components={components}
+              components={localComponents}
               kpiReviews={kpiReviews}
               onRestore={onRestoreKpi ?? (() => {})}
             />
@@ -752,6 +996,15 @@ export function CustomizeKpiModal({
                     setSelectedXCol("");
                     setSelectedYCol("");
                     setSelectedCols([]);
+                    setCondCol("");
+                    setCondVal("");
+                    setCondValMin("");
+                    setCondValMax("");
+                    setAppliedConditions([]);
+                    setIsRange(false);
+                    setTableAggMode(false);
+                    setTableAggCol("");
+                    setTableAggFunc("COUNT");
                   }}
                   style={{
                     width: "100%",
@@ -770,6 +1023,7 @@ export function CustomizeKpiModal({
                   <option value="bar_chart">Bar Chart</option>
                   <option value="donut_chart">Donut/Pie Chart</option>
                   <option value="data_table">Data Table</option>
+                  <option value="histogram">Histogram</option>
                 </select>
               </div>
 
@@ -789,6 +1043,15 @@ export function CustomizeKpiModal({
                       setSelectedXCol("");
                       setSelectedYCol("");
                       setSelectedCols([]);
+                      setCondCol("");
+                      setCondVal("");
+                      setCondValMin("");
+                      setCondValMax("");
+                      setAppliedConditions([]);
+                      setIsRange(false);
+                      setTableAggMode(false);
+                      setTableAggCol("");
+                      setTableAggFunc("COUNT");
                     }}
                     style={{
                       width: "100%",
@@ -844,13 +1107,116 @@ export function CustomizeKpiModal({
                           ))}
                         </select>
                       </div>
+
+                      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                        <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>Select Icon</label>
+                        <div style={{ position: "relative" }}>
+                          <button
+                            type="button"
+                            onClick={() => setShowIconPicker(!showIconPicker)}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 8,
+                              width: "100%",
+                              padding: "6px 8px",
+                              borderRadius: 6,
+                              border: "1px solid #cbd5e1",
+                              background: "#fff",
+                              fontSize: "0.72rem",
+                              cursor: "pointer",
+                              textAlign: "left",
+                              justifyContent: "space-between",
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <span style={{
+                                display: "inline-block",
+                                width: 14, height: 14,
+                                backgroundColor: "var(--primary, #6366f1)",
+                                mask: `url(/kpi/${(iconMap as Record<string, string>)[selectedIcon]}) no-repeat center / contain`,
+                                WebkitMask: `url(/kpi/${(iconMap as Record<string, string>)[selectedIcon]}) no-repeat center / contain`
+                              }} />
+                              <span style={{ textTransform: "capitalize" }}>{selectedIcon.replace("-", " ")}</span>
+                            </div>
+                            <span style={{ fontSize: "0.6rem", color: "var(--muted)" }}>▼</span>
+                          </button>
+
+                          {showIconPicker && (
+                            <div style={{
+                              position: "absolute",
+                              top: "100%",
+                              left: 0,
+                              right: 0,
+                              zIndex: 50,
+                              marginTop: 4,
+                              maxHeight: 220,
+                              overflowY: "auto",
+                              background: "#fff",
+                              border: "1px solid #cbd5e1",
+                              borderRadius: 8,
+                              boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+                              padding: "8px 10px",
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: 10,
+                            }}>
+                              {Object.entries(groupedIcons).map(([cat, icons]) => (
+                                <div key={cat} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                                  <div style={{ fontSize: "0.58rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", borderBottom: "1px solid rgba(0,0,0,0.04)", paddingBottom: 2 }}>
+                                    {cat}
+                                  </div>
+                                  <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 4 }}>
+                                    {icons.map(iconName => {
+                                      const isSelected = selectedIcon === iconName;
+                                      return (
+                                        <button
+                                          key={iconName}
+                                          type="button"
+                                          title={iconName}
+                                          onClick={() => {
+                                            setSelectedIcon(iconName);
+                                            setShowIconPicker(false);
+                                          }}
+                                          style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            padding: 6,
+                                            borderRadius: 4,
+                                            border: isSelected ? "1px solid var(--primary, #6366f1)" : "1px solid transparent",
+                                            background: isSelected ? "rgba(99,102,241,0.08)" : "transparent",
+                                            color: isSelected ? "var(--primary, #6366f1)" : "#475569",
+                                            cursor: "pointer",
+                                            transition: "background 0.15s",
+                                          }}
+                                        >
+                                          <span style={{
+                                            display: "inline-block",
+                                            width: 14, height: 14,
+                                            backgroundColor: "currentColor",
+                                            mask: `url(/kpi/${(iconMap as Record<string, string>)[iconName]}) no-repeat center / contain`,
+                                            WebkitMask: `url(/kpi/${(iconMap as Record<string, string>)[iconName]}) no-repeat center / contain`
+                                          }} />
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </>
                   )}
 
                   {(widgetType === "line_chart" || widgetType === "bar_chart" || widgetType === "donut_chart") && (
                     <>
                       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                        <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>Label Column (X-Axis/Category)</label>
+                        <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>
+                          {widgetType === "donut_chart" ? "Label Column (Category)" : "Label Column (X-Axis/Category)"}
+                        </label>
                         <select
                           value={selectedXCol}
                           onChange={e => setSelectedXCol(e.target.value)}
@@ -864,7 +1230,9 @@ export function CustomizeKpiModal({
                       </div>
 
                       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                        <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>Value Column (Y-Axis/Metric)</label>
+                        <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>
+                          {widgetType === "donut_chart" ? "Value Column (Metric)" : "Value Column (Y-Axis/Metric)"}
+                        </label>
                         <select
                           value={selectedYCol}
                           onChange={e => setSelectedYCol(e.target.value)}
@@ -885,7 +1253,7 @@ export function CustomizeKpiModal({
                             onChange={e => setSelectedAgg(e.target.value)}
                             style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem" }}
                           >
-                            <option value="COUNT">COUNT (Number of occurrences)</option>
+                            <option value="COUNT">COUNT (Unique occurrences)</option>
                             <option value="SUM">SUM (Total sum)</option>
                             <option value="AVG">AVG (Average)</option>
                             <option value="MIN">MIN (Minimum)</option>
@@ -896,8 +1264,186 @@ export function CustomizeKpiModal({
                     </>
                   )}
 
+                  {widgetType === "histogram" && (
+                    <>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                        <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>
+                          Numeric Column (X-Axis)
+                        </label>
+                        <select
+                          value={selectedXCol}
+                          onChange={e => setSelectedXCol(e.target.value)}
+                          style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem" }}
+                        >
+                          <option value="">-- Select Numeric Column --</option>
+                          {(eligibleColumns?.table_agg_numeric_eligible ?? getColumnsForTable(selectedTable).map(c => c.name)).map(c => (
+                            <option key={c} value={c}>{c}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                        <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>
+                          Interval Range (Bin Size)
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          step="any"
+                          value={histogramInterval}
+                          onChange={e => setHistogramInterval(e.target.value)}
+                          style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem" }}
+                          placeholder="e.g. 5 or 10"
+                        />
+                      </div>
+                    </>
+                  )}
+
                   {widgetType === "data_table" && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+
+                      {/* ── Aggregation Toggle ───────────────────────────── */}
+                      <div style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "8px 12px",
+                        borderRadius: 8,
+                        background: tableAggMode ? "rgba(99,102,241,0.08)" : "rgba(0,0,0,0.03)",
+                        border: `1px solid ${tableAggMode ? "rgba(99,102,241,0.25)" : "rgba(0,0,0,0.07)"}`,
+                        cursor: "pointer",
+                        transition: "all 0.2s",
+                      }}
+                        onClick={() => {
+                          setTableAggMode(prev => !prev);
+                          setTableAggCol("");
+                          setTableAggFunc("COUNT");
+                          setSelectedCols([]);
+                          setAppliedConditions([]);
+                        }}
+                      >
+                        <span style={{ fontSize: "0.72rem", fontWeight: 700, color: tableAggMode ? "var(--primary, #6366f1)" : "var(--muted)", letterSpacing: "0.03em" }}>
+                          Σ Aggregation Mode
+                        </span>
+                        <div style={{
+                          width: 34, height: 18,
+                          borderRadius: 9,
+                          background: tableAggMode ? "var(--primary, #6366f1)" : "#cbd5e1",
+                          position: "relative",
+                          transition: "background 0.2s",
+                          flexShrink: 0,
+                        }}>
+                          <div style={{
+                            position: "absolute",
+                            top: 2, left: tableAggMode ? 16 : 2,
+                            width: 14, height: 14,
+                            borderRadius: "50%",
+                            background: "#fff",
+                            boxShadow: "0 1px 3px rgba(0,0,0,0.25)",
+                            transition: "left 0.2s",
+                          }} />
+                        </div>
+                      </div>
+
+                      {/* ── Aggregation Mode UI ───────────────────────────── */}
+                      {tableAggMode ? (() => {
+                        const numericCols = eligibleColumns?.table_agg_numeric_eligible ?? [];
+                        const categoricalCols = eligibleColumns?.table_agg_categorical_eligible ?? [];
+                        // A column is considered purely categorical if it's in categorical list but NOT in numeric
+                        const isCategoricalCol = tableAggCol
+                          ? categoricalCols.includes(tableAggCol) && !numericCols.includes(tableAggCol)
+                          : false;
+                        const CATEGORICAL_FUNCS = ["COUNT", "COUNT DISTINCT", "MODE"];
+                        const NUMERIC_FUNCS = ["COUNT", "COUNT DISTINCT", "SUM", "AVG", "MIN", "MAX", "PRODUCT"];
+                        return (
+                          <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "6px 0" }}>
+
+                            {/* Aggregation Function dropdown — shown FIRST so user picks func before col */}
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                              <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>
+                                Aggregation Function
+                              </label>
+                              <select
+                                value={tableAggFunc}
+                                onChange={e => {
+                                  const newFunc = e.target.value;
+                                  setTableAggFunc(newFunc);
+                                  // If current col is categorical and new func is not valid for it, reset col
+                                  if (isCategoricalCol && !CATEGORICAL_FUNCS.includes(newFunc)) {
+                                    setTableAggCol("");
+                                  }
+                                }}
+                                style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                              >
+                                {isCategoricalCol ? (
+                                  // Categorical column selected — restrict to COUNT, COUNT DISTINCT, MODE
+                                  <>
+                                    <option value="COUNT">COUNT — frequency per category</option>
+                                    <option value="COUNT DISTINCT">COUNT DISTINCT — unique count</option>
+                                    <option value="MODE">MODE — most frequent value</option>
+                                  </>
+                                ) : (
+                                  // Numeric column selected (or none yet) — show all functions
+                                  <>
+                                    <option value="COUNT">COUNT — total rows</option>
+                                    <option value="COUNT DISTINCT">COUNT DISTINCT — unique values</option>
+                                    <option value="SUM">SUM — total sum</option>
+                                    <option value="AVG">AVG — average</option>
+                                    <option value="MIN">MIN — minimum</option>
+                                    <option value="MAX">MAX — maximum</option>
+                                    <option value="PRODUCT">PRODUCT — product of values</option>
+                                  </>
+                                )}
+                              </select>
+                            </div>
+
+                            {/* Column dropdown */}
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                              <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>Select Column</label>
+                              <select
+                                value={tableAggCol}
+                                onChange={e => {
+                                  const newCol = e.target.value;
+                                  const newColIsCategorical = newCol
+                                    ? categoricalCols.includes(newCol) && !numericCols.includes(newCol)
+                                    : false;
+                                  setTableAggCol(newCol);
+                                  // Auto-reset func if switching from numeric → categorical and func is not valid
+                                  if (newColIsCategorical && !CATEGORICAL_FUNCS.includes(tableAggFunc)) {
+                                    setTableAggFunc("COUNT");
+                                  }
+                                }}
+                                style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                              >
+                                <option value="">-- Choose Column --</option>
+                                {numericCols.length > 0 && (
+                                  <optgroup label="📊 Numeric Columns">
+                                    {numericCols.map(name => (
+                                      <option key={name} value={name}>{name}</option>
+                                    ))}
+                                  </optgroup>
+                                )}
+                                {/* Categorical cols only shown if func supports them */}
+                                {(tableAggFunc === "COUNT" || tableAggFunc === "COUNT DISTINCT" || tableAggFunc === "MODE") && categoricalCols.length > 0 && (
+                                  <optgroup label="🏷 Categorical Columns">
+                                    {categoricalCols.map(name => (
+                                      <option key={name} value={name}>{name}</option>
+                                    ))}
+                                  </optgroup>
+                                )}
+                              </select>
+                              {isCategoricalCol && tableAggFunc === "COUNT" && (
+                                <span style={{ fontSize: "0.6rem", color: "var(--primary, #6366f1)", marginTop: 2 }}>
+                                  ✦ Will group by {tableAggCol} and show count per category
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })() : (
+                        /* ── Normal Mode: Configure Columns + Where Conditions ─── */
+                        <>
+
                       <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>Select Columns to Display</label>
                       <div style={{
                         maxHeight: "120px",
@@ -928,6 +1474,339 @@ export function CustomizeKpiModal({
                           );
                         })}
                       </div>
+
+                      {/* Condition Builder UI */}
+                      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10, borderTop: "1px solid rgba(0,0,0,0.06)", paddingTop: 10 }}>
+                        <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--primary)", textTransform: "uppercase" }}>Configure Where Conditions</span>
+                        
+                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                          <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>Select Column</label>
+                          <select
+                            value={condCol}
+                            onChange={e => {
+                              setCondCol(e.target.value);
+                              setCondVal("");
+                              setCondValMin("");
+                              setCondValMax("");
+                              setIsRange(false);
+                              setCondOp("=");
+                            }}
+                            style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                          >
+                            <option value="">-- Choose Column --</option>
+                            {getColumnsForTable(selectedTable)
+                              .filter(c => isValidColumnName(c.name))
+                              .map(c => (
+                                <option key={c.name} value={c.name}>{c.name}</option>
+                              ))}
+                          </select>
+                        </div>
+
+                        {condCol && (() => {
+                          const colMeta = getColumnsForTable(selectedTable).find(c => c.name === condCol);
+                          if (!colMeta) return null;
+                          
+                          const isCategorical = colMeta.is_categorical === true;
+                          const isNumeric = !isCategorical && colMeta.type && ["int", "float", "decimal", "numeric", "double", "real", "money", "number", "bigint", "smallint", "tinyint"].some(t => colMeta.type!.toLowerCase().includes(t));
+                          const isDate = !isCategorical && colMeta.type && ["date", "time", "stamp"].some(t => colMeta.type!.toLowerCase().includes(t));
+
+                          return (
+                            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                              {isCategorical && (
+                                <div style={{ display: "flex", gap: 6 }}>
+                                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
+                                    <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Condition</label>
+                                    <select
+                                      value={condOp}
+                                      onChange={e => setCondOp(e.target.value)}
+                                      style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                    >
+                                      <option value="=">=</option>
+                                      <option value="!=">!=</option>
+                                    </select>
+                                  </div>
+                                  <div style={{ flex: 2, display: "flex", flexDirection: "column", gap: 4 }}>
+                                    <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Value</label>
+                                    <select
+                                      value={condVal}
+                                      onChange={e => setCondVal(e.target.value)}
+                                      style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                    >
+                                      <option value="">-- Choose Category --</option>
+                                      {colMeta.unique_values?.map(val => (
+                                        <option key={val} value={val}>{val}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                </div>
+                              )}
+
+                              {isNumeric && (
+                                <>
+                                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
+                                    <input
+                                      type="checkbox"
+                                      id="isRangeToggle"
+                                      checked={isRange}
+                                      onChange={e => {
+                                        setIsRange(e.target.checked);
+                                        setCondVal("");
+                                        setCondValMin("");
+                                        setCondValMax("");
+                                      }}
+                                      style={{ width: 13, height: 13, cursor: "pointer" }}
+                                    />
+                                    <label htmlFor="isRangeToggle" style={{ fontSize: "0.68rem", fontWeight: 600, cursor: "pointer", color: "var(--foreground)", userSelect: "none" }}>
+                                      Range Option (Min &amp; Max)
+                                    </label>
+                                  </div>
+
+                                  {isRange ? (
+                                    <div style={{ display: "flex", gap: 6 }}>
+                                      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
+                                        <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Min Value</label>
+                                        <input
+                                          type="number"
+                                          value={condValMin}
+                                          onChange={e => setCondValMin(e.target.value)}
+                                          placeholder={colMeta.min_value !== undefined ? `Min: ${colMeta.min_value}` : "Minimum"}
+                                          style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                        />
+                                      </div>
+                                      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
+                                        <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Max Value</label>
+                                        <input
+                                          type="number"
+                                          value={condValMax}
+                                          onChange={e => setCondValMax(e.target.value)}
+                                          placeholder={colMeta.max_value !== undefined ? `Max: ${colMeta.max_value}` : "Maximum"}
+                                          style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                        />
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div style={{ display: "flex", gap: 6 }}>
+                                      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
+                                        <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Condition</label>
+                                        <select
+                                          value={condOp}
+                                          onChange={e => setCondOp(e.target.value)}
+                                          style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                        >
+                                          <option value="=">=</option>
+                                          <option value="<">&lt;</option>
+                                          <option value=">">&gt;</option>
+                                          <option value="<=">&lt;=</option>
+                                          <option value=">=">&gt;=</option>
+                                          <option value="!=">!=</option>
+                                        </select>
+                                      </div>
+                                      <div style={{ flex: 2, display: "flex", flexDirection: "column", gap: 4 }}>
+                                        <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Value</label>
+                                        <input
+                                          type="number"
+                                          value={condVal}
+                                          onChange={e => setCondVal(e.target.value)}
+                                          placeholder={
+                                            colMeta.min_value !== undefined && colMeta.max_value !== undefined
+                                              ? `Min: ${colMeta.min_value}, Max: ${colMeta.max_value}`
+                                              : "Enter value"
+                                          }
+                                          style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                        />
+                                      </div>
+                                    </div>
+                                  )}
+                                </>
+                              )}
+
+                              {isDate && (
+                                <>
+                                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
+                                    <input
+                                      type="checkbox"
+                                      id="isDateRangeToggle"
+                                      checked={isRange}
+                                      onChange={e => {
+                                        setIsRange(e.target.checked);
+                                        setCondVal("");
+                                        setCondValMin("");
+                                        setCondValMax("");
+                                      }}
+                                      style={{ width: 13, height: 13, cursor: "pointer" }}
+                                    />
+                                    <label htmlFor="isDateRangeToggle" style={{ fontSize: "0.68rem", fontWeight: 600, cursor: "pointer", color: "var(--foreground)", userSelect: "none" }}>
+                                      Range Option (Min &amp; Max)
+                                    </label>
+                                  </div>
+
+                                  {isRange ? (
+                                    <div style={{ display: "flex", gap: 6 }}>
+                                      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
+                                        <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Min Date/Time</label>
+                                        <input
+                                          type={colMeta.type?.toLowerCase().includes("time") || colMeta.type?.toLowerCase().includes("stamp") ? "datetime-local" : "date"}
+                                          value={condValMin}
+                                          onChange={e => setCondValMin(e.target.value)}
+                                          style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                        />
+                                        {colMeta.first_date && (
+                                          <span style={{ fontSize: "0.58rem", color: "var(--muted)" }}>Min: {colMeta.first_date.slice(0, 16)}</span>
+                                        )}
+                                      </div>
+                                      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
+                                        <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Max Date/Time</label>
+                                        <input
+                                          type={colMeta.type?.toLowerCase().includes("time") || colMeta.type?.toLowerCase().includes("stamp") ? "datetime-local" : "date"}
+                                          value={condValMax}
+                                          onChange={e => setCondValMax(e.target.value)}
+                                          style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                        />
+                                        {colMeta.last_date && (
+                                          <span style={{ fontSize: "0.58rem", color: "var(--muted)" }}>Max: {colMeta.last_date.slice(0, 16)}</span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div style={{ display: "flex", gap: 6 }}>
+                                      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
+                                        <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Condition</label>
+                                        <select
+                                          value={condOp}
+                                          onChange={e => setCondOp(e.target.value)}
+                                          style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                        >
+                                          <option value="=">=</option>
+                                          <option value="<">&lt;</option>
+                                          <option value=">">&gt;</option>
+                                          <option value="<=">&lt;=</option>
+                                          <option value=">=">&gt;=</option>
+                                          <option value="!=">!=</option>
+                                        </select>
+                                      </div>
+                                      <div style={{ flex: 2, display: "flex", flexDirection: "column", gap: 4 }}>
+                                        <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Value</label>
+                                        <input
+                                          type={colMeta.type?.toLowerCase().includes("time") || colMeta.type?.toLowerCase().includes("stamp") ? "datetime-local" : "date"}
+                                          value={condVal}
+                                          onChange={e => setCondVal(e.target.value)}
+                                          style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                        />
+                                        {(colMeta.first_date || colMeta.last_date) && (
+                                          <span style={{ fontSize: "0.58rem", color: "var(--muted)" }}>
+                                            Range: {colMeta.first_date?.slice(0, 10) || "?"} to {colMeta.last_date?.slice(0, 10) || "?"}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
+                                </>
+                              )}
+
+                              {!isCategorical && !isNumeric && !isDate && (
+                                <div style={{ display: "flex", gap: 6 }}>
+                                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
+                                    <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Condition</label>
+                                    <select
+                                      value={condOp}
+                                      onChange={e => setCondOp(e.target.value)}
+                                      style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                    >
+                                      <option value="=">=</option>
+                                      <option value="!=">!=</option>
+                                      <option value="LIKE">LIKE</option>
+                                    </select>
+                                  </div>
+                                  <div style={{ flex: 2, display: "flex", flexDirection: "column", gap: 4 }}>
+                                    <label style={{ fontSize: "0.65rem", fontWeight: 600, color: "var(--muted)" }}>Value</label>
+                                    <input
+                                      type="text"
+                                      value={condVal}
+                                      onChange={e => setCondVal(e.target.value)}
+                                      placeholder="Enter text value"
+                                      style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
+                                    />
+                                  </div>
+                                </div>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={handleApplyCondition}
+                                style={{
+                                  padding: "6px 10px",
+                                  borderRadius: 6,
+                                  border: "none",
+                                  background: "rgba(99,102,241,0.06)",
+                                  color: "var(--primary, #6366f1)",
+                                  fontSize: "0.72rem",
+                                  fontWeight: 600,
+                                  cursor: "pointer",
+                                  marginTop: 4,
+                                  transition: "background 0.2s"
+                                }}
+                              >
+                                Apply Condition
+                              </button>
+                            </div>
+                          );
+                        })()}
+
+                        {appliedConditions.length > 0 && (
+                          <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 4 }}>
+                            <label style={{ fontSize: "0.65rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase" }}>Applied Conditions</label>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                              {appliedConditions.map((cond, idx) => {
+                                let desc = "";
+                                if (cond.isRange) {
+                                  desc = `${cond.columnName} BETWEEN ${cond.valueMin} AND ${cond.valueMax}`;
+                                } else {
+                                  desc = `${cond.columnName} ${cond.operator} ${cond.value}`;
+                                }
+                                return (
+                                  <div
+                                    key={idx}
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: 6,
+                                      background: "rgba(99,102,241,0.06)",
+                                      color: "var(--primary, #6366f1)",
+                                      padding: "3px 6px",
+                                      borderRadius: 5,
+                                      fontSize: "0.68rem",
+                                      fontWeight: 600,
+                                      border: "1px solid rgba(99,102,241,0.12)",
+                                    }}
+                                  >
+                                    <span>{desc}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setAppliedConditions(prev => prev.filter((_, i) => i !== idx));
+                                      }}
+                                      style={{
+                                        background: "none",
+                                        border: "none",
+                                        color: "var(--primary, #6366f1)",
+                                        cursor: "pointer",
+                                        padding: 0,
+                                        display: "flex",
+                                        alignItems: "center",
+                                        fontWeight: 800,
+                                      }}
+                                    >
+                                      <X size={10} />
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      </>
+                      )}
                     </div>
                   )}
                 </div>
@@ -935,21 +1814,33 @@ export function CustomizeKpiModal({
 
               <button
                 onClick={handleCreateManualWidget}
-                disabled={!selectedTable || manualGenerating || (widgetType !== "kpi_card" && widgetType !== "data_table" && !selectedXCol)}
+                disabled={
+                  !selectedTable || manualGenerating ||
+                  (widgetType !== "kpi_card" && widgetType !== "data_table" && !selectedXCol) ||
+                  (widgetType === "data_table" && tableAggMode && !tableAggCol)
+                }
                 style={{
                   width: "100%",
                   padding: "8px 12px",
                   borderRadius: 8,
                   border: "none",
-                  background: !selectedTable || manualGenerating || (widgetType !== "kpi_card" && widgetType !== "data_table" && !selectedXCol)
-                    ? "var(--muted-light, #e2e8f0)"
-                    : "var(--primary, #6366f1)",
-                  color: !selectedTable || manualGenerating || (widgetType !== "kpi_card" && widgetType !== "data_table" && !selectedXCol)
-                    ? "var(--muted, #94a3b8)"
-                    : "#ffffff",
+                  background: (
+                    !selectedTable || manualGenerating ||
+                    (widgetType !== "kpi_card" && widgetType !== "data_table" && !selectedXCol) ||
+                    (widgetType === "data_table" && tableAggMode && !tableAggCol)
+                  ) ? "var(--muted-light, #e2e8f0)" : "var(--primary, #6366f1)",
+                  color: (
+                    !selectedTable || manualGenerating ||
+                    (widgetType !== "kpi_card" && widgetType !== "data_table" && !selectedXCol) ||
+                    (widgetType === "data_table" && tableAggMode && !tableAggCol)
+                  ) ? "var(--muted, #94a3b8)" : "#ffffff",
                   fontWeight: 700,
                   fontSize: "0.76rem",
-                  cursor: !selectedTable || manualGenerating || (widgetType !== "kpi_card" && widgetType !== "data_table" && !selectedXCol) ? "not-allowed" : "pointer",
+                  cursor: (
+                    !selectedTable || manualGenerating ||
+                    (widgetType !== "kpi_card" && widgetType !== "data_table" && !selectedXCol) ||
+                    (widgetType === "data_table" && tableAggMode && !tableAggCol)
+                  ) ? "not-allowed" : "pointer",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",

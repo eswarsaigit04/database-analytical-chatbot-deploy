@@ -282,29 +282,77 @@ class VectorStore:
     def get_all_indexed_tables(
         self,
         org_id: Optional[str] = None,
-        db_id: Optional[str] = None
+        db_id: Optional[str] = None,
+        limit: int = 1000,
+        offset: int = 0
     ) -> Dict:
         """
-        Returns all indexed table records, optionally filtered by org_id + db_id.
+        Returns indexed table records, optionally filtered by org_id + db_id.
+
+        Parameters
+        ----------
+        limit : int, default 1000
+            Maximum number of tables to return. Set to prevent loading thousands.
+        offset : int, default 0
+            Pagination offset. Use for paginated loading.
         """
         try:
+            where_clause = None
             if org_id and db_id:
-                return self.table_collection.get(
-                    where={
-                        "$and": [
-                            {"org_id": {"$eq": org_id}},
-                            {"db_id": {"$eq": db_id}}
-                        ]
-                    }
-                )
+                where_clause = {
+                    "$and": [
+                        {"org_id": {"$eq": org_id}},
+                        {"db_id": {"$eq": db_id}}
+                    ]
+                }
             elif org_id:
-                return self.table_collection.get(where={"org_id": {"$eq": org_id}})
+                where_clause = {"org_id": {"$eq": org_id}}
             elif db_id:
-                return self.table_collection.get(where={"db_id": {"$eq": db_id}})
-            return self.table_collection.get()
+                where_clause = {"db_id": {"$eq": db_id}}
+
+            if where_clause:
+                return self.table_collection.get(
+                    where=where_clause,
+                    limit=limit,
+                    offset=offset
+                )
+            return self.table_collection.get(limit=limit, offset=offset)
         except Exception as e:
             logger.error(f"VectorStore: get_all_indexed_tables error: {e}")
             return {}
+
+    def get_table_names_only(
+        self,
+        org_id: Optional[str] = None,
+        db_id: Optional[str] = None
+    ) -> List[str]:
+        """
+        Fast path: returns only table names for quick listing.
+        Avoids parsing heavy JSON data. Use when full details not needed.
+        """
+        try:
+            where_clause = None
+            if org_id and db_id:
+                where_clause = {
+                    "$and": [
+                        {"org_id": {"$eq": org_id}},
+                        {"db_id": {"$eq": db_id}}
+                    ]
+                }
+            elif org_id:
+                where_clause = {"org_id": {"$eq": org_id}}
+            elif db_id:
+                where_clause = {"db_id": {"$eq": db_id}}
+
+            if where_clause:
+                result = self.table_collection.get(where=where_clause, limit=10000)
+            else:
+                result = self.table_collection.get(limit=10000)
+
+            return [m.get("table_name", "") for m in result.get("metadatas", [])]
+        except Exception as e:
+            logger.error(f"VectorStore: get_table_names_only error: {e}")
+            return []
 
     def delete_by_org_db(self, org_id: str, db_id: str) -> None:
         """

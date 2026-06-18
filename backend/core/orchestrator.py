@@ -165,6 +165,17 @@ class Orchestrator:
                     tracker.save()
                     return {"answer": answer, "query_type": "GREET"}
 
+                if intent == "OUT_OF_SCOPE":
+                    answer = (
+                        "I'm a database analytics assistant — I can only help with "
+                        "questions about your data, tables, reports, and SQL queries. "
+                        "Please ask something related to your connected database."
+                    )
+                    append_to_history(mem, "user", query)
+                    append_to_history(mem, "assistant", answer)
+                    tracker.save()
+                    return {"answer": answer, "query_type": "OUT_OF_SCOPE"}
+
                 # ---------------------------------------------------------------
                 # STEP 1.5: Query Reformulation
                 # ---------------------------------------------------------------
@@ -369,11 +380,14 @@ class Orchestrator:
         if on_progress:
             try: on_progress({"step": "summarize", "label": "Writing answer", "status": "start"})
             except Exception: pass
-        answer = self.summarizer.run(
+        answer, markdown_type = self.summarizer.run(
             query=mem.standalone_query,
             sql_results=mem.sql_results,
             understanding=mem.query_understanding,
             org_settings=org_settings or {},
+            query_type="SIMPLE_QA",
+            analysis_mode="SQL_ONLY",
+            has_charts=False,
         )
         append_to_history(mem, "user", query)
         append_to_history(mem, "assistant", answer)
@@ -383,6 +397,7 @@ class Orchestrator:
 
         return {
             "answer": answer,
+            "markdown_type": markdown_type,
             "sql": mem.generated_sql,
             "data": mem.sql_results,
             "query_type": "SIMPLE_QA",
@@ -423,10 +438,15 @@ class Orchestrator:
             _emit("analyze", "Running analysis & building charts", "done",
                   charts=len(analysis_result.get("charts", []) or []))
             _emit("summarize", "Writing answer", "start")
-            answer = self.summarizer.run(
+            charts = analysis_result.get("charts", []) or []
+            answer, markdown_type = self.summarizer.run(
                 query=mem.standalone_query,
                 sql_results=mem.sql_results,
-                understanding=mem.query_understanding
+                understanding=mem.query_understanding,
+                org_settings=org_settings,
+                query_type="ANALYSIS",
+                analysis_mode="SQL_AND_PYTHON",
+                has_charts=len(charts) > 0,
             )
             _emit("summarize", "Writing answer", "done")
             append_to_history(mem, "user", query)
@@ -434,22 +454,26 @@ class Orchestrator:
 
             return {
                 "answer": answer,
+                "markdown_type": markdown_type,
                 "sql": mem.generated_sql,
                 "data": mem.sql_results,
                 "query_type": "ANALYSIS",
                 "analysis_mode": "SQL_AND_PYTHON",
                 "understanding": mem.query_understanding,
-                "visualizations": analysis_result.get("charts", []),
+                "visualizations": charts,
                 "analysis_error": analysis_result.get("error")
             }
 
         else:  # SQL_ONLY analysis
             _emit("summarize", "Writing answer", "start")
-            answer = self.summarizer.run(
+            answer, markdown_type = self.summarizer.run(
                 query=mem.standalone_query,
                 sql_results=mem.sql_results,
                 understanding=mem.query_understanding,
                 org_settings=org_settings,
+                query_type="ANALYSIS",
+                analysis_mode="SQL_ONLY",
+                has_charts=False,
             )
             _emit("summarize", "Writing answer", "done")
             append_to_history(mem, "user", query)
@@ -457,6 +481,7 @@ class Orchestrator:
 
             return {
                 "answer": answer,
+                "markdown_type": markdown_type,
                 "sql": mem.generated_sql,
                 "data": mem.sql_results,
                 "query_type": "ANALYSIS",

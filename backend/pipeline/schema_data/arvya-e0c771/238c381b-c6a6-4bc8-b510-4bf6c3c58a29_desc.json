@@ -1,0 +1,118 @@
+[
+  {
+    "table_name": "calender",
+    "org_id": "arvya-e0c771",
+    "db_id": "238c381b-c6a6-4bc8-b510-4bf6c3c58a29",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_sales_databae",
+    "description": "Stores indexed numeric records that likely relate to calendar dimensions.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Unnamed: 0",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Sequential row identifier used as a primary key or index.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "b",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Small integer attribute associated with each row, values shown include 3 and 4.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3",
+          "4"
+        ],
+        "min_value": "3",
+        "max_value": "4"
+      }
+    ],
+    "column_stats": {
+      "Unnamed: 0": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "b": {
+        "min_val": "3",
+        "max_val": "4",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "orders",
+    "org_id": "arvya-e0c771",
+    "db_id": "238c381b-c6a6-4bc8-b510-4bf6c3c58a29",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_sales_databae",
+    "description": "This table stores order-related records within the sales database.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Unnamed: 0",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric index representing the row's position in the table, with sample values 0 and 1.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "a",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric field containing small integer values such as 1 and 2, likely representing an order identifier or a related numeric attribute.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "2"
+      }
+    ],
+    "column_stats": {
+      "Unnamed: 0": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "a": {
+        "min_val": "1",
+        "max_val": "2",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

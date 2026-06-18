@@ -1,0 +1,2760 @@
+[
+  {
+    "table_name": "banking_transactions",
+    "org_id": "arvya-e0c771",
+    "db_id": "20bfe3de-fbfa-4255-acf3-7f378f7db072",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_sample_db",
+    "description": "Stores individual banking transaction records with associated risk and fraud indicators to support real\u2011time monitoring and fraud detection.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "transaction_id",
+        "type": "integer",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Primary key identifying each transaction record.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1000001",
+          "1000002",
+          "1000003",
+          "1000004",
+          "1000005"
+        ],
+        "min_value": "1000001",
+        "max_value": "1010000"
+      },
+      {
+        "name": "transaction_amount",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Monetary amount of the transaction in the account's currency.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "17829.01",
+          "16401.83",
+          "9678.29",
+          "19013.38",
+          "13834.95"
+        ],
+        "min_value": "6.27",
+        "max_value": "24997.52"
+      },
+      {
+        "name": "login_attempts",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of login attempts made before the transaction was authorized.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "4",
+          "1",
+          "8",
+          "5",
+          "3"
+        ],
+        "min_value": "1",
+        "max_value": "12"
+      },
+      {
+        "name": "device_risk_score",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric score representing the risk level of the device used for the transaction.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "12.0",
+          "34.3",
+          "67.8",
+          "17.8",
+          "88.9"
+        ],
+        "min_value": "0.0",
+        "max_value": "100.0"
+      },
+      {
+        "name": "transfer_frequency",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Count of transfers performed by the account in a specified period.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "13",
+          "17",
+          "39",
+          "42",
+          "63"
+        ],
+        "min_value": "0",
+        "max_value": "80"
+      },
+      {
+        "name": "anomaly_score",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric score indicating how anomalous the transaction is compared to typical behavior.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.37",
+          "0.26",
+          "0.15",
+          "0.55",
+          "0.24"
+        ],
+        "min_value": "0.01",
+        "max_value": "0.99"
+      },
+      {
+        "name": "account_age_days",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total days the customer account has been active.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2354",
+          "3181",
+          "1390",
+          "3716",
+          "4694"
+        ],
+        "min_value": "6",
+        "max_value": "5000"
+      },
+      {
+        "name": "transaction_time_hour",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Hour of the day (0\u201323) when the transaction was executed.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "22",
+          "17",
+          "3",
+          "16",
+          "16"
+        ],
+        "min_value": "0",
+        "max_value": "23"
+      },
+      {
+        "name": "failed_transactions_last_30d",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of transactions that failed for the account in the preceding 30 days.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "25",
+          "15",
+          "2",
+          "6",
+          "10"
+        ],
+        "min_value": "0",
+        "max_value": "25"
+      },
+      {
+        "name": "avg_monthly_balance",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Average monthly account balance during the observation window.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "112760.07",
+          "118899.52",
+          "408168.98",
+          "80771.69",
+          "382265.32"
+        ],
+        "min_value": "104.16",
+        "max_value": "499968.25"
+      },
+      {
+        "name": "daily_transaction_count",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total number of transactions the account performed on that day.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "63",
+          "83",
+          "9",
+          "78",
+          "17"
+        ],
+        "min_value": "1",
+        "max_value": "120"
+      },
+      {
+        "name": "geo_distance_km",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Geographic distance in kilometers between the user's device location and the transaction location.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3189",
+          "839",
+          "3938",
+          "11111",
+          "3171"
+        ],
+        "min_value": "0",
+        "max_value": "14997"
+      },
+      {
+        "name": "session_duration_minutes",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Duration of the user session in minutes during which the transaction occurred.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "92",
+          "63",
+          "80",
+          "11",
+          "87"
+        ],
+        "min_value": "1",
+        "max_value": "120"
+      },
+      {
+        "name": "transaction_velocity_score",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Score reflecting the speed or burstiness of the account's transactions.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "71.8",
+          "11.8",
+          "35.7",
+          "74.8",
+          "0.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "100.0"
+      },
+      {
+        "name": "payment_channel",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Channel used to initiate the payment such as Mobile App, Web Banking, POS Terminal, or ATM.",
+        "is_categorical": true,
+        "unique_values": [
+          "Mobile App",
+          "Web Banking",
+          "POS Terminal",
+          "ATM"
+        ],
+        "sample_values": [
+          "POS Terminal",
+          "Web Banking",
+          "ATM",
+          "Mobile App",
+          "Mobile App"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "authentication_type",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Method of authentication used, e.g., Two\u2011Factor Authentication, Password Only, Biometric, or OTP.",
+        "is_categorical": true,
+        "unique_values": [
+          "Two-Factor Authentication",
+          "Password Only",
+          "Biometric",
+          "OTP"
+        ],
+        "sample_values": [
+          "OTP",
+          "Biometric",
+          "OTP",
+          "OTP",
+          "OTP"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "card_present_flag",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (1 or 0) showing if the card was physically present during the transaction.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "0",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "international_transaction_flag",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (1 or 0) showing if the transaction was performed outside the customer's home country.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "0",
+          "0",
+          "1",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "suspicious_ip_flag",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (1 or 0) showing if the IP address used was flagged as suspicious.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "fraud_flag",
+        "type": "boolean",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Boolean indicating whether the transaction has been marked as fraudulent (True) or not (False).",
+        "is_categorical": true,
+        "unique_values": [
+          "False",
+          "True"
+        ],
+        "sample_values": [
+          "False",
+          "False",
+          "False",
+          "False",
+          "False"
+        ],
+        "distinct_count": 2
+      }
+    ],
+    "column_stats": {
+      "transaction_id": {
+        "min_val": "1000001",
+        "max_val": "1010000",
+        "cardinality": null
+      },
+      "transaction_amount": {
+        "min_val": "6.27",
+        "max_val": "24997.52",
+        "cardinality": null
+      },
+      "login_attempts": {
+        "min_val": "1",
+        "max_val": "12",
+        "cardinality": null
+      },
+      "device_risk_score": {
+        "min_val": "0.0",
+        "max_val": "100.0",
+        "cardinality": null
+      },
+      "transfer_frequency": {
+        "min_val": "0",
+        "max_val": "80",
+        "cardinality": null
+      },
+      "anomaly_score": {
+        "min_val": "0.01",
+        "max_val": "0.99",
+        "cardinality": null
+      },
+      "account_age_days": {
+        "min_val": "6",
+        "max_val": "5000",
+        "cardinality": null
+      },
+      "transaction_time_hour": {
+        "min_val": "0",
+        "max_val": "23",
+        "cardinality": null
+      },
+      "failed_transactions_last_30d": {
+        "min_val": "0",
+        "max_val": "25",
+        "cardinality": null
+      },
+      "avg_monthly_balance": {
+        "min_val": "104.16",
+        "max_val": "499968.25",
+        "cardinality": null
+      },
+      "daily_transaction_count": {
+        "min_val": "1",
+        "max_val": "120",
+        "cardinality": null
+      },
+      "geo_distance_km": {
+        "min_val": "0",
+        "max_val": "14997",
+        "cardinality": null
+      },
+      "session_duration_minutes": {
+        "min_val": "1",
+        "max_val": "120",
+        "cardinality": null
+      },
+      "transaction_velocity_score": {
+        "min_val": "0.0",
+        "max_val": "100.0",
+        "cardinality": null
+      },
+      "payment_channel": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Mobile App",
+          "Web Banking",
+          "POS Terminal",
+          "ATM"
+        ]
+      },
+      "authentication_type": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Two-Factor Authentication",
+          "Password Only",
+          "Biometric",
+          "OTP"
+        ]
+      },
+      "card_present_flag": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "international_transaction_flag": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "suspicious_ip_flag": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "fraud_flag": {
+        "cardinality": 2,
+        "distinct_values": [
+          "False",
+          "True"
+        ]
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "pizza_sales",
+    "org_id": "arvya-e0c771",
+    "db_id": "20bfe3de-fbfa-4255-acf3-7f378f7db072",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_sample_db",
+    "description": "Stores each pizza line item in an order, including pricing, size, and ingredients details.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "pizza_id",
+        "type": "integer",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique identifier for each pizza line item.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "min_value": "1",
+        "max_value": "48620"
+      },
+      {
+        "name": "order_id",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Identifier linking the pizza to its parent order.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "2",
+          "2",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "21350"
+      },
+      {
+        "name": "pizza_name_id",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Internal code for the pizza recipe.",
+        "is_categorical": true,
+        "unique_values": [
+          "mexicana_m",
+          "napolitana_s",
+          "mediterraneo_m",
+          "spinach_supr_m",
+          "ital_veggie_s",
+          "green_garden_l",
+          "ckn_pesto_s",
+          "hawaiian_s",
+          "ital_supr_s",
+          "ckn_pesto_l",
+          "the_greek_xxl",
+          "ital_cpcllo_s",
+          "bbq_ckn_s",
+          "peppr_salami_l",
+          "green_garden_m",
+          "bbq_ckn_l",
+          "five_cheese_l",
+          "calabrese_m",
+          "spinach_supr_l",
+          "sicilian_s",
+          "peppr_salami_s",
+          "ital_supr_l",
+          "veggie_veg_l",
+          "four_cheese_m",
+          "the_greek_xl",
+          "green_garden_s",
+          "prsc_argla_m",
+          "spicy_ital_l",
+          "calabrese_l",
+          "ckn_pesto_m",
+          "ital_veggie_l",
+          "thai_ckn_l",
+          "bbq_ckn_m",
+          "spinach_fet_l",
+          "hawaiian_l",
+          "mexicana_s",
+          "prsc_argla_s",
+          "mediterraneo_s",
+          "the_greek_m",
+          "classic_dlx_s",
+          "spicy_ital_s",
+          "thai_ckn_m",
+          "southw_ckn_s",
+          "mexicana_l",
+          "cali_ckn_s",
+          "thai_ckn_s",
+          "soppressata_l",
+          "ckn_alfredo_l",
+          "spin_pesto_s",
+          "cali_ckn_l"
+        ],
+        "sample_values": [
+          "hawaiian_m",
+          "classic_dlx_m",
+          "five_cheese_l",
+          "ital_supr_l",
+          "mexicana_m"
+        ],
+        "distinct_count": 91
+      },
+      {
+        "name": "quantity",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of pizzas of this variant in the order.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "order_date",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Date the order was placed.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2015-01-01",
+          "2015-01-01",
+          "2015-01-01",
+          "2015-01-01",
+          "2015-01-01"
+        ],
+        "first_date": "2015-01-01",
+        "last_date": "2015-12-31"
+      },
+      {
+        "name": "order_time",
+        "type": "time without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Time of day the order was placed.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "11:38:36",
+          "11:57:40",
+          "11:57:40",
+          "11:57:40",
+          "11:57:40"
+        ]
+      },
+      {
+        "name": "unit_price",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Price per individual pizza before quantity is applied.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "13.25",
+          "16.0",
+          "18.5",
+          "20.75",
+          "16.0"
+        ],
+        "min_value": "9.75",
+        "max_value": "35.95"
+      },
+      {
+        "name": "total_price",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total price for the quantity of this pizza line item.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "13.25",
+          "16.0",
+          "18.5",
+          "20.75",
+          "16.0"
+        ],
+        "min_value": "9.75",
+        "max_value": "83.0"
+      },
+      {
+        "name": "pizza_size",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Size designation of the pizza (S, M, L, XL, XXL).",
+        "is_categorical": true,
+        "unique_values": [
+          "S",
+          "XXL",
+          "XL",
+          "M",
+          "L"
+        ],
+        "sample_values": [
+          "M",
+          "M",
+          "L",
+          "L",
+          "M"
+        ],
+        "distinct_count": 5
+      },
+      {
+        "name": "pizza_category",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "High-level classification of the pizza flavor (Classic, Veggie, Supreme, Chicken).",
+        "is_categorical": true,
+        "unique_values": [
+          "Supreme",
+          "Chicken",
+          "Veggie",
+          "Classic"
+        ],
+        "sample_values": [
+          "Classic",
+          "Classic",
+          "Veggie",
+          "Supreme",
+          "Veggie"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "pizza_ingredients",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Comma-separated list of ingredients on the pizza.",
+        "is_categorical": true,
+        "unique_values": [
+          "Spinach, Red Onions, Pepperoni, Tomatoes, Artichokes, Kalamata Olives, Garlic, Asiago Cheese",
+          "Prosciutto di San Daniele, Arugula, Mozzarella Cheese",
+          "Chicken, Tomatoes, Red Peppers, Spinach, Garlic, Pesto Sauce",
+          "Soppressata Salami, Fontina Cheese, Mozzarella Cheese, Mushrooms, Garlic",
+          "Chicken, Pineapple, Tomatoes, Red Peppers, Thai Sweet Chilli Sauce",
+          "Kalamata Olives, Feta Cheese, Tomatoes, Garlic, Beef Chuck Roast, Red Onions",
+          "Capocollo, Red Peppers, Tomatoes, Goat Cheese, Garlic, Oregano",
+          "Genoa Salami, Capocollo, Pepperoni, Tomatoes, Asiago Cheese, Garlic",
+          "Coarse Sicilian Salami, Tomatoes, Green Olives, Luganega Sausage, Onions, Garlic",
+          "Spinach, Mushrooms, Red Onions, Feta Cheese, Garlic",
+          "Barbecued Chicken, Red Peppers, Green Peppers, Tomatoes, Red Onions, Barbecue Sauce",
+          "?duja Salami, Pancetta, Tomatoes, Red Onions, Friggitello Peppers, Garlic",
+          "Spinach, Artichokes, Tomatoes, Sun-dried Tomatoes, Garlic, Pesto Sauce",
+          "Calabrese Salami, Capocollo, Tomatoes, Red Onions, Green Olives, Garlic",
+          "Chicken, Artichoke, Spinach, Garlic, Jalapeno Peppers, Fontina Cheese, Gouda Cheese",
+          "Chicken, Red Onions, Red Peppers, Mushrooms, Asiago Cheese, Alfredo Sauce",
+          "Mozzarella Cheese, Pepperoni",
+          "Chicken, Tomatoes, Red Peppers, Red Onions, Jalapeno Peppers, Corn, Cilantro, Chipotle Sauce",
+          "Tomatoes, Red Peppers, Jalapeno Peppers, Red Onions, Cilantro, Corn, Chipotle Sauce, Garlic",
+          "Capocollo, Tomatoes, Goat Cheese, Artichokes, Peperoncini verdi, Garlic",
+          "Spinach, Artichokes, Kalamata Olives, Sun-dried Tomatoes, Feta Cheese, Plum Tomatoes, Red Onions",
+          "Spinach, Mushrooms, Tomatoes, Green Olives, Feta Cheese",
+          "Pepperoni, Mushrooms, Red Onions, Red Peppers, Bacon",
+          "Tomatoes, Anchovies, Green Olives, Red Onions, Garlic",
+          "Ricotta Cheese, Gorgonzola Piccante Cheese, Mozzarella Cheese, Parmigiano Reggiano Cheese, Garlic",
+          "Eggplant, Artichokes, Tomatoes, Zucchini, Red Peppers, Garlic, Pesto Sauce",
+          "Brie Carre Cheese, Prosciutto, Caramelized Onions, Pears, Thyme, Garlic",
+          "Sliced Ham, Pineapple, Mozzarella Cheese",
+          "Mushrooms, Tomatoes, Red Peppers, Green Peppers, Red Onions, Zucchini, Spinach, Garlic",
+          "Mozzarella Cheese, Provolone Cheese, Smoked Gouda Cheese, Romano Cheese, Blue Cheese, Garlic",
+          "Pepperoni, Mushrooms, Green Peppers",
+          "Bacon, Pepperoni, Italian Sausage, Chorizo Sausage"
+        ],
+        "sample_values": [
+          "Sliced Ham, Pineapple, Mozzarella Cheese",
+          "Pepperoni, Mushrooms, Red Onions, Red Peppers, Bacon",
+          "Mozzarella Cheese, Provolone Cheese, Smoked Gouda Cheese, Romano Cheese, Blue Cheese, Garlic",
+          "Calabrese Salami, Capocollo, Tomatoes, Red Onions, Green Olives, Garlic",
+          "Tomatoes, Red Peppers, Jalapeno Peppers, Red Onions, Cilantro, Corn, Chipotle Sauce, Garlic"
+        ],
+        "distinct_count": 32
+      },
+      {
+        "name": "pizza_name",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Human-readable name of the pizza.",
+        "is_categorical": true,
+        "unique_values": [
+          "The Italian Vegetables Pizza",
+          "The Napolitana Pizza",
+          "The Thai Chicken Pizza",
+          "The Four Cheese Pizza",
+          "The Hawaiian Pizza",
+          "The Green Garden Pizza",
+          "The Barbecue Chicken Pizza",
+          "The Southwest Chicken Pizza",
+          "The Pepperoni, Mushroom, and Peppers Pizza",
+          "The Vegetables + Vegetables Pizza",
+          "The Spinach Pesto Pizza",
+          "The Italian Supreme Pizza",
+          "The Mediterranean Pizza",
+          "The Mexicana Pizza",
+          "The Spinach and Feta Pizza",
+          "The Brie Carre Pizza",
+          "The Pepperoni Pizza",
+          "The Chicken Pesto Pizza",
+          "The Chicken Alfredo Pizza",
+          "The Soppressata Pizza",
+          "The Five Cheese Pizza",
+          "The Pepper Salami Pizza",
+          "The California Chicken Pizza",
+          "The Classic Deluxe Pizza",
+          "The Greek Pizza",
+          "The Calabrese Pizza",
+          "The Spinach Supreme Pizza",
+          "The Sicilian Pizza",
+          "The Italian Capocollo Pizza",
+          "The Prosciutto and Arugula Pizza",
+          "The Big Meat Pizza",
+          "The Spicy Italian Pizza"
+        ],
+        "sample_values": [
+          "The Hawaiian Pizza",
+          "The Classic Deluxe Pizza",
+          "The Five Cheese Pizza",
+          "The Italian Supreme Pizza",
+          "The Mexicana Pizza"
+        ],
+        "distinct_count": 32
+      }
+    ],
+    "column_stats": {
+      "pizza_id": {
+        "min_val": "1",
+        "max_val": "48620",
+        "cardinality": null
+      },
+      "order_id": {
+        "min_val": "1",
+        "max_val": "21350",
+        "cardinality": null
+      },
+      "pizza_name_id": {
+        "cardinality": 91,
+        "distinct_values": [
+          "mexicana_m",
+          "napolitana_s",
+          "mediterraneo_m",
+          "spinach_supr_m",
+          "ital_veggie_s",
+          "green_garden_l",
+          "ckn_pesto_s",
+          "hawaiian_s",
+          "ital_supr_s",
+          "ckn_pesto_l",
+          "the_greek_xxl",
+          "ital_cpcllo_s",
+          "bbq_ckn_s",
+          "peppr_salami_l",
+          "green_garden_m",
+          "bbq_ckn_l",
+          "five_cheese_l",
+          "calabrese_m",
+          "spinach_supr_l",
+          "sicilian_s",
+          "peppr_salami_s",
+          "ital_supr_l",
+          "veggie_veg_l",
+          "four_cheese_m",
+          "the_greek_xl",
+          "green_garden_s",
+          "prsc_argla_m",
+          "spicy_ital_l",
+          "calabrese_l",
+          "ckn_pesto_m",
+          "ital_veggie_l",
+          "thai_ckn_l",
+          "bbq_ckn_m",
+          "spinach_fet_l",
+          "hawaiian_l",
+          "mexicana_s",
+          "prsc_argla_s",
+          "mediterraneo_s",
+          "the_greek_m",
+          "classic_dlx_s",
+          "spicy_ital_s",
+          "thai_ckn_m",
+          "southw_ckn_s",
+          "mexicana_l",
+          "cali_ckn_s",
+          "thai_ckn_s",
+          "soppressata_l",
+          "ckn_alfredo_l",
+          "spin_pesto_s",
+          "cali_ckn_l"
+        ]
+      },
+      "quantity": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "unit_price": {
+        "min_val": "9.75",
+        "max_val": "35.95",
+        "cardinality": null
+      },
+      "total_price": {
+        "min_val": "9.75",
+        "max_val": "83.0",
+        "cardinality": null
+      },
+      "pizza_size": {
+        "cardinality": 5,
+        "distinct_values": [
+          "S",
+          "XXL",
+          "XL",
+          "M",
+          "L"
+        ]
+      },
+      "pizza_category": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Supreme",
+          "Chicken",
+          "Veggie",
+          "Classic"
+        ]
+      },
+      "pizza_ingredients": {
+        "cardinality": 32,
+        "distinct_values": [
+          "Spinach, Red Onions, Pepperoni, Tomatoes, Artichokes, Kalamata Olives, Garlic, Asiago Cheese",
+          "Prosciutto di San Daniele, Arugula, Mozzarella Cheese",
+          "Chicken, Tomatoes, Red Peppers, Spinach, Garlic, Pesto Sauce",
+          "Soppressata Salami, Fontina Cheese, Mozzarella Cheese, Mushrooms, Garlic",
+          "Chicken, Pineapple, Tomatoes, Red Peppers, Thai Sweet Chilli Sauce",
+          "Kalamata Olives, Feta Cheese, Tomatoes, Garlic, Beef Chuck Roast, Red Onions",
+          "Capocollo, Red Peppers, Tomatoes, Goat Cheese, Garlic, Oregano",
+          "Genoa Salami, Capocollo, Pepperoni, Tomatoes, Asiago Cheese, Garlic",
+          "Coarse Sicilian Salami, Tomatoes, Green Olives, Luganega Sausage, Onions, Garlic",
+          "Spinach, Mushrooms, Red Onions, Feta Cheese, Garlic",
+          "Barbecued Chicken, Red Peppers, Green Peppers, Tomatoes, Red Onions, Barbecue Sauce",
+          "?duja Salami, Pancetta, Tomatoes, Red Onions, Friggitello Peppers, Garlic",
+          "Spinach, Artichokes, Tomatoes, Sun-dried Tomatoes, Garlic, Pesto Sauce",
+          "Calabrese Salami, Capocollo, Tomatoes, Red Onions, Green Olives, Garlic",
+          "Chicken, Artichoke, Spinach, Garlic, Jalapeno Peppers, Fontina Cheese, Gouda Cheese",
+          "Chicken, Red Onions, Red Peppers, Mushrooms, Asiago Cheese, Alfredo Sauce",
+          "Mozzarella Cheese, Pepperoni",
+          "Chicken, Tomatoes, Red Peppers, Red Onions, Jalapeno Peppers, Corn, Cilantro, Chipotle Sauce",
+          "Tomatoes, Red Peppers, Jalapeno Peppers, Red Onions, Cilantro, Corn, Chipotle Sauce, Garlic",
+          "Capocollo, Tomatoes, Goat Cheese, Artichokes, Peperoncini verdi, Garlic",
+          "Spinach, Artichokes, Kalamata Olives, Sun-dried Tomatoes, Feta Cheese, Plum Tomatoes, Red Onions",
+          "Spinach, Mushrooms, Tomatoes, Green Olives, Feta Cheese",
+          "Pepperoni, Mushrooms, Red Onions, Red Peppers, Bacon",
+          "Tomatoes, Anchovies, Green Olives, Red Onions, Garlic",
+          "Ricotta Cheese, Gorgonzola Piccante Cheese, Mozzarella Cheese, Parmigiano Reggiano Cheese, Garlic",
+          "Eggplant, Artichokes, Tomatoes, Zucchini, Red Peppers, Garlic, Pesto Sauce",
+          "Brie Carre Cheese, Prosciutto, Caramelized Onions, Pears, Thyme, Garlic",
+          "Sliced Ham, Pineapple, Mozzarella Cheese",
+          "Mushrooms, Tomatoes, Red Peppers, Green Peppers, Red Onions, Zucchini, Spinach, Garlic",
+          "Mozzarella Cheese, Provolone Cheese, Smoked Gouda Cheese, Romano Cheese, Blue Cheese, Garlic",
+          "Pepperoni, Mushrooms, Green Peppers",
+          "Bacon, Pepperoni, Italian Sausage, Chorizo Sausage"
+        ]
+      },
+      "pizza_name": {
+        "cardinality": 32,
+        "distinct_values": [
+          "The Italian Vegetables Pizza",
+          "The Napolitana Pizza",
+          "The Thai Chicken Pizza",
+          "The Four Cheese Pizza",
+          "The Hawaiian Pizza",
+          "The Green Garden Pizza",
+          "The Barbecue Chicken Pizza",
+          "The Southwest Chicken Pizza",
+          "The Pepperoni, Mushroom, and Peppers Pizza",
+          "The Vegetables + Vegetables Pizza",
+          "The Spinach Pesto Pizza",
+          "The Italian Supreme Pizza",
+          "The Mediterranean Pizza",
+          "The Mexicana Pizza",
+          "The Spinach and Feta Pizza",
+          "The Brie Carre Pizza",
+          "The Pepperoni Pizza",
+          "The Chicken Pesto Pizza",
+          "The Chicken Alfredo Pizza",
+          "The Soppressata Pizza",
+          "The Five Cheese Pizza",
+          "The Pepper Salami Pizza",
+          "The California Chicken Pizza",
+          "The Classic Deluxe Pizza",
+          "The Greek Pizza",
+          "The Calabrese Pizza",
+          "The Spinach Supreme Pizza",
+          "The Sicilian Pizza",
+          "The Italian Capocollo Pizza",
+          "The Prosciutto and Arugula Pizza",
+          "The Big Meat Pizza",
+          "The Spicy Italian Pizza"
+        ]
+      }
+    },
+    "temporal_coverage": {
+      "order_date": {
+        "min_date": "2015-01-01",
+        "max_date": "2015-12-31"
+      }
+    }
+  },
+  {
+    "table_name": "salary_dataset_datasciencelovers",
+    "org_id": "arvya-e0c771",
+    "db_id": "20bfe3de-fbfa-4255-acf3-7f378f7db072",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_sample_db",
+    "description": "This table records salary details for Android developer positions across multiple Indian companies, including company rating, salary amount, and employment information.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Rating",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Average employee rating for the job listing, on a scale that appears to range from 1 to 5.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3.8",
+          "4.5",
+          "4.0",
+          "3.8",
+          "4.4"
+        ],
+        "min_value": "1.0",
+        "max_value": "5.0"
+      },
+      {
+        "name": "Company Name",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Name of the company offering the Android developer role.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Sasken",
+          "Advanced Millennium Technologies",
+          "Unacademy",
+          "SnapBizz Cloudtech",
+          "Appoids Tech Solutions"
+        ],
+        "distinct_count": 11256
+      },
+      {
+        "name": "Job Title",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Title of the position, consistently listing Android developer.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Android Developer",
+          "Android Developer",
+          "Android Developer",
+          "Android Developer",
+          "Android Developer"
+        ],
+        "distinct_count": 1080
+      },
+      {
+        "name": "Salary",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual base salary for the role, expressed in Indian rupees.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "400000",
+          "400000",
+          "1000000",
+          "300000",
+          "600000"
+        ],
+        "min_value": "2112",
+        "max_value": "90000000"
+      },
+      {
+        "name": "Salaries Reported",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of salary submissions aggregated into this record.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3",
+          "3",
+          "3",
+          "3",
+          "3"
+        ],
+        "min_value": "1",
+        "max_value": "361"
+      },
+      {
+        "name": "Location",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "City or region where the position is based; sample data shows Bangalore.",
+        "is_categorical": true,
+        "unique_values": [
+          "Jaipur",
+          "Bangalore",
+          "Madhya Pradesh",
+          "Mumbai",
+          "New Delhi",
+          "Kolkata",
+          "Kerala",
+          "Chennai",
+          "Pune",
+          "Hyderabad"
+        ],
+        "sample_values": [
+          "Bangalore",
+          "Bangalore",
+          "Bangalore",
+          "Bangalore",
+          "Bangalore"
+        ],
+        "distinct_count": 10
+      },
+      {
+        "name": "Employment Status",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Employment type for the role, such as Full Time, Trainee, Intern or Contractor.",
+        "is_categorical": true,
+        "unique_values": [
+          "Full Time",
+          "Trainee",
+          "Intern",
+          "Contractor"
+        ],
+        "sample_values": [
+          "Full Time",
+          "Full Time",
+          "Full Time",
+          "Full Time",
+          "Full Time"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "Job Roles",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Primary technical skill set required for the job; for these rows it is Android.",
+        "is_categorical": true,
+        "unique_values": [
+          "Python",
+          "Database",
+          "Java",
+          "Android",
+          "Testing",
+          "SDE",
+          "IOS",
+          "Backend",
+          "Web",
+          "Mobile",
+          "Frontend"
+        ],
+        "sample_values": [
+          "Android",
+          "Android",
+          "Android",
+          "Android",
+          "Android"
+        ],
+        "distinct_count": 11
+      }
+    ],
+    "column_stats": {
+      "Rating": {
+        "min_val": "1.0",
+        "max_val": "5.0",
+        "cardinality": null
+      },
+      "Company Name": {
+        "cardinality": 11256,
+        "distinct_values": []
+      },
+      "Job Title": {
+        "cardinality": 1080,
+        "distinct_values": []
+      },
+      "Salary": {
+        "min_val": "2112",
+        "max_val": "90000000",
+        "cardinality": null
+      },
+      "Salaries Reported": {
+        "min_val": "1",
+        "max_val": "361",
+        "cardinality": null
+      },
+      "Location": {
+        "cardinality": 10,
+        "distinct_values": [
+          "Jaipur",
+          "Bangalore",
+          "Madhya Pradesh",
+          "Mumbai",
+          "New Delhi",
+          "Kolkata",
+          "Kerala",
+          "Chennai",
+          "Pune",
+          "Hyderabad"
+        ]
+      },
+      "Employment Status": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Full Time",
+          "Trainee",
+          "Intern",
+          "Contractor"
+        ]
+      },
+      "Job Roles": {
+        "cardinality": 11,
+        "distinct_values": [
+          "Python",
+          "Database",
+          "Java",
+          "Android",
+          "Testing",
+          "SDE",
+          "IOS",
+          "Backend",
+          "Web",
+          "Mobile",
+          "Frontend"
+        ]
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "studentsperformance",
+    "org_id": "arvya-e0c771",
+    "db_id": "20bfe3de-fbfa-4255-acf3-7f378f7db072",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_sample_db",
+    "description": "Stores individual students\u2019 demographic characteristics and their math, reading, and writing test scores for performance assessment.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "gender",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Represents the student\u2019s gender, with values 'male' or 'female'.",
+        "is_categorical": true,
+        "unique_values": [
+          "male",
+          "female"
+        ],
+        "sample_values": [
+          "female",
+          "female",
+          "female",
+          "male",
+          "male"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "race/ethnicity",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Categorizes the student\u2019s race or ethnicity into groups A, B, C, D, or E.",
+        "is_categorical": true,
+        "unique_values": [
+          "group D",
+          "group A",
+          "group E",
+          "group B",
+          "group C"
+        ],
+        "sample_values": [
+          "group B",
+          "group C",
+          "group B",
+          "group A",
+          "group C"
+        ],
+        "distinct_count": 5
+      },
+      {
+        "name": "parental level of education",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicates the highest education level attained by the student\u2019s parent or guardian.",
+        "is_categorical": true,
+        "unique_values": [
+          "master's degree",
+          "some college",
+          "bachelor's degree",
+          "high school",
+          "associate's degree",
+          "some high school"
+        ],
+        "sample_values": [
+          "bachelor's degree",
+          "some college",
+          "master's degree",
+          "associate's degree",
+          "some college"
+        ],
+        "distinct_count": 6
+      },
+      {
+        "name": "lunch",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Shows whether the student receives free/reduced lunch or standard lunch.",
+        "is_categorical": true,
+        "unique_values": [
+          "free/reduced",
+          "standard"
+        ],
+        "sample_values": [
+          "standard",
+          "standard",
+          "standard",
+          "free/reduced",
+          "standard"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "test preparation course",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "States whether the student completed a test preparation course (e.g., 'completed').",
+        "is_categorical": true,
+        "unique_values": [
+          "completed"
+        ],
+        "sample_values": [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed"
+        ],
+        "distinct_count": 1
+      },
+      {
+        "name": "math score",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric score (0-100) the student achieved on the mathematics test.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "72",
+          "69",
+          "90",
+          "47",
+          "76"
+        ],
+        "min_value": "0",
+        "max_value": "100"
+      },
+      {
+        "name": "reading score",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric score (0-100) the student obtained on the reading test.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "72",
+          "90",
+          "95",
+          "57",
+          "78"
+        ],
+        "min_value": "17",
+        "max_value": "100"
+      },
+      {
+        "name": "writing score",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric score (0-100) the student earned on the writing test.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "74",
+          "88",
+          "93",
+          "44",
+          "75"
+        ],
+        "min_value": "10",
+        "max_value": "100"
+      }
+    ],
+    "column_stats": {
+      "gender": {
+        "cardinality": 2,
+        "distinct_values": [
+          "male",
+          "female"
+        ]
+      },
+      "race/ethnicity": {
+        "cardinality": 5,
+        "distinct_values": [
+          "group D",
+          "group A",
+          "group E",
+          "group B",
+          "group C"
+        ]
+      },
+      "parental level of education": {
+        "cardinality": 6,
+        "distinct_values": [
+          "master's degree",
+          "some college",
+          "bachelor's degree",
+          "high school",
+          "associate's degree",
+          "some high school"
+        ]
+      },
+      "lunch": {
+        "cardinality": 2,
+        "distinct_values": [
+          "free/reduced",
+          "standard"
+        ]
+      },
+      "test preparation course": {
+        "cardinality": 1,
+        "distinct_values": [
+          "completed"
+        ]
+      },
+      "math score": {
+        "min_val": "0",
+        "max_val": "100",
+        "cardinality": null
+      },
+      "reading score": {
+        "min_val": "17",
+        "max_val": "100",
+        "cardinality": null
+      },
+      "writing score": {
+        "min_val": "10",
+        "max_val": "100",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "wa_fn_usec_hr_employee_attrition",
+    "org_id": "arvya-e0c771",
+    "db_id": "20bfe3de-fbfa-4255-acf3-7f378f7db072",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_sample_db",
+    "description": "Stores employee data used to analyze attrition within an HR context.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Age",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Employee's age in years.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "41",
+          "49",
+          "37",
+          "33",
+          "27"
+        ],
+        "min_value": "18",
+        "max_value": "60"
+      },
+      {
+        "name": "Attrition",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicates whether the employee has left the company (Yes) or is still employed (No).",
+        "is_categorical": true,
+        "unique_values": [
+          "No",
+          "Yes"
+        ],
+        "sample_values": [
+          "Yes",
+          "No",
+          "Yes",
+          "No",
+          "No"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "BusinessTravel",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Frequency of business travel required by the employee; options include Travel_Frequently, Non-Travel, and Travel_Rarely.",
+        "is_categorical": true,
+        "unique_values": [
+          "Travel_Frequently",
+          "Non-Travel",
+          "Travel_Rarely"
+        ],
+        "sample_values": [
+          "Travel_Rarely",
+          "Travel_Frequently",
+          "Travel_Rarely",
+          "Travel_Frequently",
+          "Travel_Rarely"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "DailyRate",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Employee's daily earnings in the local currency.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1102",
+          "279",
+          "1373",
+          "1392",
+          "591"
+        ],
+        "min_value": "102",
+        "max_value": "1499"
+      },
+      {
+        "name": "Department",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Work department the employee belongs to, such as Human Resources, Research & Development, or Sales.",
+        "is_categorical": true,
+        "unique_values": [
+          "Human Resources",
+          "Research & Development",
+          "Sales"
+        ],
+        "sample_values": [
+          "Sales",
+          "Research & Development",
+          "Research & Development",
+          "Research & Development",
+          "Research & Development"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "DistanceFromHome",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of miles (or kilometers) the employee travels to reach the workplace.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "8",
+          "2",
+          "3",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "29"
+      },
+      {
+        "name": "Education",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric level of formal education, with higher numbers indicating more advanced degrees.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "1",
+          "2",
+          "4",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "EducationField",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Field of academic study the employee completed; sample values include Marketing, Human Resources, Other, Life Sciences, Technical Degree, and Medical.",
+        "is_categorical": true,
+        "unique_values": [
+          "Marketing",
+          "Human Resources",
+          "Other",
+          "Life Sciences",
+          "Technical Degree",
+          "Medical"
+        ],
+        "sample_values": [
+          "Life Sciences",
+          "Life Sciences",
+          "Other",
+          "Life Sciences",
+          "Medical"
+        ],
+        "distinct_count": 6
+      },
+      {
+        "name": "EmployeeCount",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Count of employees, constant at 1 for each record in this sample.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "1"
+      },
+      {
+        "name": "EmployeeNumber",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique identifier assigned to each employee, serving as the primary key.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "4",
+          "5",
+          "7"
+        ],
+        "min_value": "1",
+        "max_value": "2068"
+      },
+      {
+        "name": "EnvironmentSatisfaction",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Employee's rating of satisfaction with the workplace environment on a scale.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "3",
+          "4",
+          "4",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "Gender",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Employee's gender identity, either Female or Male.",
+        "is_categorical": true,
+        "unique_values": [
+          "Female",
+          "Male"
+        ],
+        "sample_values": [
+          "Female",
+          "Male",
+          "Male",
+          "Female",
+          "Male"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "HourlyRate",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Compensation paid per hour in the local currency.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "94",
+          "61",
+          "92",
+          "56",
+          "40"
+        ],
+        "min_value": "30",
+        "max_value": "100"
+      },
+      {
+        "name": "JobInvolvement",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Measure of the employee's engagement level in their role.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3",
+          "2",
+          "2",
+          "3",
+          "3"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "JobLevel",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Hierarchical level of the employee within the organization.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "2",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "5"
+      },
+      {
+        "name": "JobRole",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Specific job title or function the employee holds, such as Sales Executive, Research Scientist, Laboratory Technician, Manager, or Human Resources.",
+        "is_categorical": true,
+        "unique_values": [
+          "Manager",
+          "Research Scientist",
+          "Healthcare Representative",
+          "Human Resources",
+          "Laboratory Technician",
+          "Manufacturing Director",
+          "Sales Representative",
+          "Sales Executive",
+          "Research Director"
+        ],
+        "sample_values": [
+          "Sales Executive",
+          "Research Scientist",
+          "Laboratory Technician",
+          "Research Scientist",
+          "Laboratory Technician"
+        ],
+        "distinct_count": 9
+      },
+      {
+        "name": "JobSatisfaction",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Employee's satisfaction with their job on a numeric scale.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "4",
+          "2",
+          "3",
+          "3",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "MaritalStatus",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Employee's marital status, which can be Married, Divorced, or Single.",
+        "is_categorical": true,
+        "unique_values": [
+          "Married",
+          "Divorced",
+          "Single"
+        ],
+        "sample_values": [
+          "Single",
+          "Married",
+          "Single",
+          "Married",
+          "Married"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "MonthlyIncome",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Monthly salary earned by the employee.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5993",
+          "5130",
+          "2090",
+          "2909",
+          "3468"
+        ],
+        "min_value": "1009",
+        "max_value": "19999"
+      },
+      {
+        "name": "MonthlyRate",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total monthly compensation, including benefits and bonuses.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "19479",
+          "24907",
+          "2396",
+          "23159",
+          "16632"
+        ],
+        "min_value": "2094",
+        "max_value": "26999"
+      },
+      {
+        "name": "NumCompaniesWorked",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of different employers the employee has worked for before joining the current company.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "8",
+          "1",
+          "6",
+          "1",
+          "9"
+        ],
+        "min_value": "0",
+        "max_value": "9"
+      },
+      {
+        "name": "Over18",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator that the employee is over 18 years old; always 'Y' in this sample.",
+        "is_categorical": true,
+        "unique_values": [
+          "Y"
+        ],
+        "sample_values": [
+          "Y",
+          "Y",
+          "Y",
+          "Y",
+          "Y"
+        ],
+        "distinct_count": 1
+      },
+      {
+        "name": "OverTime",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Whether the employee works overtime hours beyond the regular schedule (Yes/No).",
+        "is_categorical": true,
+        "unique_values": [
+          "No",
+          "Yes"
+        ],
+        "sample_values": [
+          "Yes",
+          "No",
+          "Yes",
+          "Yes",
+          "No"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "PercentSalaryHike",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Percentage increase in salary offered during a recent raise.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "11",
+          "23",
+          "15",
+          "11",
+          "12"
+        ],
+        "min_value": "11",
+        "max_value": "25"
+      },
+      {
+        "name": "PerformanceRating",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Assessment of employee performance on a numeric scale.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3",
+          "4",
+          "3",
+          "3",
+          "3"
+        ],
+        "min_value": "3",
+        "max_value": "4"
+      },
+      {
+        "name": "RelationshipSatisfaction",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Employee's satisfaction with workplace relationships on a numeric scale.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "4",
+          "2",
+          "3",
+          "4"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "StandardHours",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Standard number of working hours per week for the employee.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "80",
+          "80",
+          "80",
+          "80",
+          "80"
+        ],
+        "min_value": "80",
+        "max_value": "80"
+      },
+      {
+        "name": "StockOptionLevel",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Level of stock options granted to the employee.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1",
+          "0",
+          "0",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "3"
+      },
+      {
+        "name": "TotalWorkingYears",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total number of years the employee has worked across all jobs.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "8",
+          "10",
+          "7",
+          "8",
+          "6"
+        ],
+        "min_value": "0",
+        "max_value": "40"
+      },
+      {
+        "name": "TrainingTimesLastYear",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of training sessions attended by the employee in the previous year.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "3",
+          "3",
+          "3",
+          "3"
+        ],
+        "min_value": "0",
+        "max_value": "6"
+      },
+      {
+        "name": "WorkLifeBalance",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Employee's perceived balance between work and personal life on a numeric scale.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "3",
+          "3",
+          "3",
+          "3"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "YearsAtCompany",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Years the employee has been with the current employer.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "6",
+          "10",
+          "0",
+          "8",
+          "2"
+        ],
+        "min_value": "0",
+        "max_value": "40"
+      },
+      {
+        "name": "YearsInCurrentRole",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Years the employee has held their current position.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "4",
+          "7",
+          "0",
+          "7",
+          "2"
+        ],
+        "min_value": "0",
+        "max_value": "18"
+      },
+      {
+        "name": "YearsSinceLastPromotion",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Years elapsed since the employee's last promotion.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1",
+          "0",
+          "3",
+          "2"
+        ],
+        "min_value": "0",
+        "max_value": "15"
+      },
+      {
+        "name": "YearsWithCurrManager",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Years the employee has worked under their current manager.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5",
+          "7",
+          "0",
+          "0",
+          "2"
+        ],
+        "min_value": "0",
+        "max_value": "17"
+      }
+    ],
+    "column_stats": {
+      "Age": {
+        "min_val": "18",
+        "max_val": "60",
+        "cardinality": null
+      },
+      "Attrition": {
+        "cardinality": 2,
+        "distinct_values": [
+          "No",
+          "Yes"
+        ]
+      },
+      "BusinessTravel": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Travel_Frequently",
+          "Non-Travel",
+          "Travel_Rarely"
+        ]
+      },
+      "DailyRate": {
+        "min_val": "102",
+        "max_val": "1499",
+        "cardinality": null
+      },
+      "Department": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Human Resources",
+          "Research & Development",
+          "Sales"
+        ]
+      },
+      "DistanceFromHome": {
+        "min_val": "1",
+        "max_val": "29",
+        "cardinality": null
+      },
+      "Education": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "EducationField": {
+        "cardinality": 6,
+        "distinct_values": [
+          "Marketing",
+          "Human Resources",
+          "Other",
+          "Life Sciences",
+          "Technical Degree",
+          "Medical"
+        ]
+      },
+      "EmployeeCount": {
+        "min_val": "1",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "EmployeeNumber": {
+        "min_val": "1",
+        "max_val": "2068",
+        "cardinality": null
+      },
+      "EnvironmentSatisfaction": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "Gender": {
+        "cardinality": 2,
+        "distinct_values": [
+          "Female",
+          "Male"
+        ]
+      },
+      "HourlyRate": {
+        "min_val": "30",
+        "max_val": "100",
+        "cardinality": null
+      },
+      "JobInvolvement": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "JobLevel": {
+        "min_val": "1",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "JobRole": {
+        "cardinality": 9,
+        "distinct_values": [
+          "Manager",
+          "Research Scientist",
+          "Healthcare Representative",
+          "Human Resources",
+          "Laboratory Technician",
+          "Manufacturing Director",
+          "Sales Representative",
+          "Sales Executive",
+          "Research Director"
+        ]
+      },
+      "JobSatisfaction": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "MaritalStatus": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Married",
+          "Divorced",
+          "Single"
+        ]
+      },
+      "MonthlyIncome": {
+        "min_val": "1009",
+        "max_val": "19999",
+        "cardinality": null
+      },
+      "MonthlyRate": {
+        "min_val": "2094",
+        "max_val": "26999",
+        "cardinality": null
+      },
+      "NumCompaniesWorked": {
+        "min_val": "0",
+        "max_val": "9",
+        "cardinality": null
+      },
+      "Over18": {
+        "cardinality": 1,
+        "distinct_values": [
+          "Y"
+        ]
+      },
+      "OverTime": {
+        "cardinality": 2,
+        "distinct_values": [
+          "No",
+          "Yes"
+        ]
+      },
+      "PercentSalaryHike": {
+        "min_val": "11",
+        "max_val": "25",
+        "cardinality": null
+      },
+      "PerformanceRating": {
+        "min_val": "3",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "RelationshipSatisfaction": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "StandardHours": {
+        "min_val": "80",
+        "max_val": "80",
+        "cardinality": null
+      },
+      "StockOptionLevel": {
+        "min_val": "0",
+        "max_val": "3",
+        "cardinality": null
+      },
+      "TotalWorkingYears": {
+        "min_val": "0",
+        "max_val": "40",
+        "cardinality": null
+      },
+      "TrainingTimesLastYear": {
+        "min_val": "0",
+        "max_val": "6",
+        "cardinality": null
+      },
+      "WorkLifeBalance": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "YearsAtCompany": {
+        "min_val": "0",
+        "max_val": "40",
+        "cardinality": null
+      },
+      "YearsInCurrentRole": {
+        "min_val": "0",
+        "max_val": "18",
+        "cardinality": null
+      },
+      "YearsSinceLastPromotion": {
+        "min_val": "0",
+        "max_val": "15",
+        "cardinality": null
+      },
+      "YearsWithCurrManager": {
+        "min_val": "0",
+        "max_val": "17",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "walmart_sales",
+    "org_id": "arvya-e0c771",
+    "db_id": "20bfe3de-fbfa-4255-acf3-7f378f7db072",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_sample_db",
+    "description": "Stores weekly sales data for a Walmart location, including weather, fuel price, CPI and unemployment indicators.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Store",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Identifier for the Walmart store (currently all sample rows are store 1).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "45"
+      },
+      {
+        "name": "Date",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Date for the weekly sales period.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2010-05-02",
+          "2010-12-02",
+          "2010-02-19",
+          "2010-02-26",
+          "2010-05-03"
+        ],
+        "first_date": "2010-01-10",
+        "last_date": "2012-12-10"
+      },
+      {
+        "name": "Weekly_Sales",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total sales revenue for that store and week, in dollars.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1643690.9",
+          "1641957.44",
+          "1611968.17",
+          "1409727.59",
+          "1554806.68"
+        ],
+        "min_value": "209986.25",
+        "max_value": "3818686.45"
+      },
+      {
+        "name": "Holiday_Flag",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator of whether the week includes a holiday (1) or not (0).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "Temperature",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Average ambient temperature for the week, in degrees Fahrenheit.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "42.31",
+          "38.51",
+          "39.93",
+          "46.63",
+          "46.5"
+        ],
+        "min_value": "-2.06",
+        "max_value": "100.14"
+      },
+      {
+        "name": "Fuel_Price",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Average gasoline price per gallon for the week, in dollars.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2.572",
+          "2.548",
+          "2.514",
+          "2.561",
+          "2.625"
+        ],
+        "min_value": "2.472",
+        "max_value": "4.468"
+      },
+      {
+        "name": "CPI",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Consumer Price Index value for the week, reflecting inflation.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "211.0963582",
+          "211.2421698",
+          "211.2891429",
+          "211.3196429",
+          "211.3501429"
+        ],
+        "min_value": "126.064",
+        "max_value": "227.2328068"
+      },
+      {
+        "name": "Unemployment",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unemployment rate percentage for the week.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "8.106",
+          "8.106",
+          "8.106",
+          "8.106",
+          "8.106"
+        ],
+        "min_value": "3.879",
+        "max_value": "14.313"
+      }
+    ],
+    "column_stats": {
+      "Store": {
+        "min_val": "1",
+        "max_val": "45",
+        "cardinality": null
+      },
+      "Weekly_Sales": {
+        "min_val": "209986.25",
+        "max_val": "3818686.45",
+        "cardinality": null
+      },
+      "Holiday_Flag": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "Temperature": {
+        "min_val": "-2.06",
+        "max_val": "100.14",
+        "cardinality": null
+      },
+      "Fuel_Price": {
+        "min_val": "2.472",
+        "max_val": "4.468",
+        "cardinality": null
+      },
+      "CPI": {
+        "min_val": "126.064",
+        "max_val": "227.2328068",
+        "cardinality": null
+      },
+      "Unemployment": {
+        "min_val": "3.879",
+        "max_val": "14.313",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {
+      "Date": {
+        "min_date": "2010-01-10",
+        "max_date": "2012-12-10"
+      }
+    }
+  }
+]

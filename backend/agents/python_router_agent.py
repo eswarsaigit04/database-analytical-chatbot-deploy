@@ -3,30 +3,12 @@ import os
 from agents.llm_calls.llm_config import PYTHON_ROUTER_AGENT_MODEL
 from agents.llm_calls.global_llm_call import call_global_llm
 from utils.logger import logger
+from prompts.loader import load
 import traceback
 import json
 
 
-SYSTEM_PROMPT = """
-You are a data analysis router for an AI assistant.
-
-Decide whether the user's analysis request requires Python code + visualization,
-or can be answered with SQL aggregations alone.
-
-Choose SQL_ONLY if:
-- Simple aggregates (SUM, COUNT, AVG, GROUP BY)
-- Basic comparisons between a few categories
-- Filtering and counting records
-
-Choose SQL_AND_PYTHON if:
-- User explicitly asks for a chart, plot, graph, or visualization
-- Trend lines, time-series analysis
-- Statistical analysis (correlation, regression, distribution)
-- Comparing many categories visually
-- Complex multi-dimensional analysis
-
-Return ONLY: SQL_ONLY or SQL_AND_PYTHON (nothing else).
-"""
+SYSTEM_PROMPT = load("agent_prompts/query/route_python.txt")
 
 
 class PythonRouterAgent:

@@ -3,22 +3,11 @@ import os
 from agents.llm_calls.llm_config import GREET_AGENT_MODEL
 from agents.llm_calls.global_llm_call import call_global_llm
 from utils.logger import logger
+from prompts.loader import load
 import traceback
 
 
-SYSTEM_PROMPT = """
-You are a friendly and helpful AI data assistant.
-
-When the user greets you or asks what you can do, respond warmly and briefly.
-If asked about your capabilities, mention that you can:
-- Query any connected database using natural language
-- Generate charts and visualizations
-- Perform data analysis and trend detection
-- Answer follow-up questions in the same conversation
-
-Keep responses concise (2-4 sentences max).
-Be professional but conversational.
-"""
+SYSTEM_PROMPT = load("agent_prompts/routing/greet.txt")
 
 
 class GreetAgent:

@@ -1,0 +1,752 @@
+[
+  {
+    "table_name": "retail_supply_chain_sales_dataset",
+    "org_id": "hotmail-cc4c5c",
+    "db_id": "e95bff41-4136-47aa-a447-4ca926a5f3fa",
+    "db_type": "mysql",
+    "schema_name": "defaultdb",
+    "description": "Stores individual retail sales transactions for the US supply chain in 2015\u20112016, including order details, customer, product, and financial information.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "row_id",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A unique numeric identifier for each record in the table.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "min_value": "1",
+        "max_value": "9994"
+      },
+      {
+        "name": "order_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The alphanumeric ID that identifies the customer\u2019s purchase order.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "CA-2016-152156",
+          "CA-2016-152156",
+          "CA-2016-138688",
+          "US-2015-108966",
+          "US-2015-108966"
+        ],
+        "distinct_count": 5009
+      },
+      {
+        "name": "order_date",
+        "type": "datetime",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The date and time the order was placed.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2016-08-11 00:00:00",
+          "2016-08-11 00:00:00",
+          "2016-12-06 00:00:00",
+          "2015-11-10 00:00:00",
+          "2015-11-10 00:00:00"
+        ],
+        "first_date": "2014-01-02 00:00:00",
+        "last_date": "2017-12-30 00:00:00"
+      },
+      {
+        "name": "ship_date",
+        "type": "datetime",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The date and time the order was shipped to the customer.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2016-11-11 00:00:00",
+          "2016-11-11 00:00:00",
+          "2016-12-06 00:00:00",
+          "2015-11-10 00:00:00",
+          "2015-11-10 00:00:00"
+        ],
+        "first_date": "2014-01-15 00:00:00",
+        "last_date": "2018-05-01 00:00:00"
+      },
+      {
+        "name": "ship_mode",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The shipping service used for delivery, such as Second Class, Standard Class, First Class, or Same Day.",
+        "is_categorical": true,
+        "unique_values": [
+          "Second Class",
+          "Standard Class",
+          "First Class",
+          "Same Day"
+        ],
+        "sample_values": [
+          "Second Class",
+          "Second Class",
+          "Second Class",
+          "Standard Class",
+          "Standard Class"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "customer_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A unique identifier for the customer placing the order.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "CG-12520",
+          "CG-12520",
+          "DV-13045",
+          "SO-20335",
+          "SO-20335"
+        ],
+        "distinct_count": 793
+      },
+      {
+        "name": "customer_name",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The full name of the customer.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Claire Gute",
+          "Claire Gute",
+          "Darrin Van Huff",
+          "Sean O'Donnell",
+          "Sean O'Donnell"
+        ],
+        "distinct_count": 793
+      },
+      {
+        "name": "segment",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The target market segment of the customer: Consumer, Corporate, or Home Office.",
+        "is_categorical": true,
+        "unique_values": [
+          "Consumer",
+          "Corporate",
+          "Home Office"
+        ],
+        "sample_values": [
+          "Consumer",
+          "Consumer",
+          "Corporate",
+          "Consumer",
+          "Consumer"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "country",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The country where the purchase was made; all records are United States.",
+        "is_categorical": true,
+        "unique_values": [
+          "United States"
+        ],
+        "sample_values": [
+          "United States",
+          "United States",
+          "United States",
+          "United States",
+          "United States"
+        ],
+        "distinct_count": 1
+      },
+      {
+        "name": "city",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The city of the customer\u2019s shipping address.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Henderson",
+          "Henderson",
+          "Los Angeles",
+          "Fort Lauderdale",
+          "Fort Lauderdale"
+        ],
+        "distinct_count": 531
+      },
+      {
+        "name": "state",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The U.S. state of the customer\u2019s shipping address such as Kentucky, California, or Florida.",
+        "is_categorical": true,
+        "unique_values": [
+          "Kentucky",
+          "California",
+          "Florida",
+          "North Carolina",
+          "Washington",
+          "Texas",
+          "Wisconsin",
+          "Utah",
+          "Nebraska",
+          "Pennsylvania",
+          "Illinois",
+          "Minnesota",
+          "Michigan",
+          "Delaware",
+          "Indiana",
+          "New York",
+          "Arizona",
+          "Virginia",
+          "Tennessee",
+          "Alabama",
+          "South Carolina",
+          "Oregon",
+          "Colorado",
+          "Iowa",
+          "Ohio",
+          "Missouri",
+          "Oklahoma",
+          "New Mexico",
+          "Louisiana",
+          "Connecticut",
+          "New Jersey",
+          "Massachusetts",
+          "Georgia",
+          "Nevada",
+          "Rhode Island",
+          "Mississippi",
+          "Arkansas",
+          "Montana",
+          "New Hampshire",
+          "Maryland",
+          "District of Columbia",
+          "Kansas",
+          "Vermont",
+          "Maine",
+          "South Dakota",
+          "Idaho",
+          "North Dakota",
+          "Wyoming",
+          "West Virginia"
+        ],
+        "sample_values": [
+          "Kentucky",
+          "Kentucky",
+          "California",
+          "Florida",
+          "Florida"
+        ],
+        "distinct_count": 49
+      },
+      {
+        "name": "postal_code",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The numeric postal code of the shipping address.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "42420",
+          "42420",
+          "90036",
+          "33311",
+          "33311"
+        ],
+        "min_value": "1040",
+        "max_value": "99301"
+      },
+      {
+        "name": "region",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The broad geographic region of the sale such as South, West, Central, or East.",
+        "is_categorical": true,
+        "unique_values": [
+          "South",
+          "West",
+          "Central",
+          "East"
+        ],
+        "sample_values": [
+          "South",
+          "South",
+          "West",
+          "South",
+          "South"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "retail_sales_people",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The name of the sales representative who handled the transaction.",
+        "is_categorical": true,
+        "unique_values": [
+          "Cassandra Brandow",
+          "Anna Andreadi",
+          "Kelly Williams",
+          "Chuck Magee"
+        ],
+        "sample_values": [
+          "Cassandra Brandow",
+          "Cassandra Brandow",
+          "Anna Andreadi",
+          "Cassandra Brandow",
+          "Cassandra Brandow"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "product_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The alphanumeric code identifying the sold product.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "FUR-BO-10001798",
+          "FUR-CH-10000454",
+          "OFF-LA-10000240",
+          "FUR-TA-10000577",
+          "OFF-ST-10000760"
+        ],
+        "distinct_count": 1862
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The high\u2011level product category: Furniture, Office Supplies, or Technology.",
+        "is_categorical": true,
+        "unique_values": [
+          "Furniture",
+          "Office Supplies",
+          "Technology"
+        ],
+        "sample_values": [
+          "Furniture",
+          "Furniture",
+          "Office Supplies",
+          "Furniture",
+          "Office Supplies"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "sub_category",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The more specific product sub\u2011category such as Bookcases, Chairs, Labels, Tables, or Storage.",
+        "is_categorical": true,
+        "unique_values": [
+          "Bookcases",
+          "Chairs",
+          "Labels",
+          "Tables",
+          "Storage",
+          "Furnishings",
+          "Art",
+          "Phones",
+          "Binders",
+          "Appliances",
+          "Paper",
+          "Accessories",
+          "Envelopes",
+          "Fasteners",
+          "Supplies",
+          "Machines",
+          "Copiers"
+        ],
+        "sample_values": [
+          "Bookcases",
+          "Chairs",
+          "Labels",
+          "Tables",
+          "Storage"
+        ],
+        "distinct_count": 17
+      },
+      {
+        "name": "product_name",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The human\u2011readable name of the product sold.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Bush Somerset Collection Bookcase",
+          "Hon Deluxe Fabric Upholstered Stacking Chairs, Rounded Back",
+          "Self-Adhesive Address Labels for Typewriters by Universal",
+          "Bretford CR4500 Series Slim Rectangular Table",
+          "Eldon Fold 'N Roll Cart System"
+        ],
+        "distinct_count": 1850
+      },
+      {
+        "name": "returned",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicates whether the item was returned; values are Not or Yes.",
+        "is_categorical": true,
+        "unique_values": [
+          "Not",
+          "Yes"
+        ],
+        "sample_values": [
+          "Not",
+          "Not",
+          "Not",
+          "Not",
+          "Not"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "sales",
+        "type": "double",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The revenue generated from the sale in U.S. dollars.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "261.96",
+          "731.94",
+          "14.62",
+          "957.5775",
+          "22.368"
+        ],
+        "min_value": "0.444",
+        "max_value": "22638.48"
+      },
+      {
+        "name": "quantity",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The number of units sold in the transaction.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "3",
+          "2",
+          "5",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "14"
+      },
+      {
+        "name": "discount",
+        "type": "double",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The discount applied to the item as a decimal fraction of the list price.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.0",
+          "0.0",
+          "0.0",
+          "0.45",
+          "0.2"
+        ],
+        "min_value": "0.0",
+        "max_value": "0.8"
+      },
+      {
+        "name": "profit",
+        "type": "double",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The net profit from the sale after accounting for cost and discount, in U.S. dollars.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "41.9136",
+          "219.582",
+          "6.8714",
+          "-383.031",
+          "2.5164"
+        ],
+        "min_value": "-6599.978",
+        "max_value": "8399.976"
+      }
+    ],
+    "column_stats": {
+      "row_id": {
+        "min_val": "1",
+        "max_val": "9994",
+        "cardinality": null
+      },
+      "order_id": {
+        "cardinality": 5009,
+        "distinct_values": []
+      },
+      "ship_mode": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Second Class",
+          "Standard Class",
+          "First Class",
+          "Same Day"
+        ]
+      },
+      "customer_id": {
+        "cardinality": 793,
+        "distinct_values": []
+      },
+      "customer_name": {
+        "cardinality": 793,
+        "distinct_values": []
+      },
+      "segment": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Consumer",
+          "Corporate",
+          "Home Office"
+        ]
+      },
+      "country": {
+        "cardinality": 1,
+        "distinct_values": [
+          "United States"
+        ]
+      },
+      "city": {
+        "cardinality": 531,
+        "distinct_values": []
+      },
+      "state": {
+        "cardinality": 49,
+        "distinct_values": [
+          "Kentucky",
+          "California",
+          "Florida",
+          "North Carolina",
+          "Washington",
+          "Texas",
+          "Wisconsin",
+          "Utah",
+          "Nebraska",
+          "Pennsylvania",
+          "Illinois",
+          "Minnesota",
+          "Michigan",
+          "Delaware",
+          "Indiana",
+          "New York",
+          "Arizona",
+          "Virginia",
+          "Tennessee",
+          "Alabama",
+          "South Carolina",
+          "Oregon",
+          "Colorado",
+          "Iowa",
+          "Ohio",
+          "Missouri",
+          "Oklahoma",
+          "New Mexico",
+          "Louisiana",
+          "Connecticut",
+          "New Jersey",
+          "Massachusetts",
+          "Georgia",
+          "Nevada",
+          "Rhode Island",
+          "Mississippi",
+          "Arkansas",
+          "Montana",
+          "New Hampshire",
+          "Maryland",
+          "District of Columbia",
+          "Kansas",
+          "Vermont",
+          "Maine",
+          "South Dakota",
+          "Idaho",
+          "North Dakota",
+          "Wyoming",
+          "West Virginia"
+        ]
+      },
+      "postal_code": {
+        "min_val": "1040",
+        "max_val": "99301",
+        "cardinality": null
+      },
+      "region": {
+        "cardinality": 4,
+        "distinct_values": [
+          "South",
+          "West",
+          "Central",
+          "East"
+        ]
+      },
+      "retail_sales_people": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Cassandra Brandow",
+          "Anna Andreadi",
+          "Kelly Williams",
+          "Chuck Magee"
+        ]
+      },
+      "product_id": {
+        "cardinality": 1862,
+        "distinct_values": []
+      },
+      "category": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Furniture",
+          "Office Supplies",
+          "Technology"
+        ]
+      },
+      "sub_category": {
+        "cardinality": 17,
+        "distinct_values": [
+          "Bookcases",
+          "Chairs",
+          "Labels",
+          "Tables",
+          "Storage",
+          "Furnishings",
+          "Art",
+          "Phones",
+          "Binders",
+          "Appliances",
+          "Paper",
+          "Accessories",
+          "Envelopes",
+          "Fasteners",
+          "Supplies",
+          "Machines",
+          "Copiers"
+        ]
+      },
+      "product_name": {
+        "cardinality": 1850,
+        "distinct_values": []
+      },
+      "returned": {
+        "cardinality": 2,
+        "distinct_values": [
+          "Not",
+          "Yes"
+        ]
+      },
+      "sales": {
+        "min_val": "0.444",
+        "max_val": "22638.48",
+        "cardinality": null
+      },
+      "quantity": {
+        "min_val": "1",
+        "max_val": "14",
+        "cardinality": null
+      },
+      "discount": {
+        "min_val": "0.0",
+        "max_val": "0.8",
+        "cardinality": null
+      },
+      "profit": {
+        "min_val": "-6599.978",
+        "max_val": "8399.976",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {
+      "order_date": {
+        "min_date": "2014-01-02 00:00:00",
+        "max_date": "2017-12-30 00:00:00"
+      },
+      "ship_date": {
+        "min_date": "2014-01-15 00:00:00",
+        "max_date": "2018-05-01 00:00:00"
+      }
+    }
+  }
+]

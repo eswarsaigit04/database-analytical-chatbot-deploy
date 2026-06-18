@@ -1,30 +1,12 @@
 from agents.llm_calls.llm_config import SQL_GENERATOR_AGENT_MODEL
 from agents.llm_calls.global_llm_call import call_global_llm
 from utils.logger import logger
+from prompts.loader import load
 import traceback
 import json
 
 
-# ---------------------------------------------------------------------------
-# Base rules injected into every dialect prompt
-# ---------------------------------------------------------------------------
-_BASE_RULES = """
-Rules:
-1. Return ONLY the SQL query — no markdown, no explanation, no comments.
-2. Use the retrieved schema context to identify correct tables and columns.
-3. Only generate SELECT queries — never INSERT, UPDATE, DELETE, DROP, TRUNCATE.
-4. When filtering on text values, use the matched_unique_values from the schema for exact matching.
-5. Use table/column aliases for readability.
-6. Handle NULLs appropriately (IS NULL / IS NOT NULL).
-7. VERY IMPORTANT: For date/temporal queries (e.g., "October", "last month") without a specific year, DO NOT use CURRENT_DATE or assume the current year. The data is historical (e.g. 2014-2017). Instead, aggregate across all years, OR find the most recent date in the table using a subquery (e.g., `(SELECT MAX(date_col) FROM ...)`).
-8. Wrap each SELECT in parentheses when using UNION/UNION ALL with ORDER BY or LIMIT, or use CTEs so each subquery applies its own ordering and limiting before the union.
-9. Use SQL syntax and functions compatible with the database version provided. If version is unknown, use conservative syntax compatible with all versions.
-
-Output:
-```sql
-your sql query here
-```
-"""
+_BASE_RULES = load("agent_prompts/query/sql_base_rules.txt")
 
 
 # ---------------------------------------------------------------------------
@@ -90,65 +72,19 @@ def _build_db_context_block(db_type: str, ctx: dict) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Dialect-specific prompt templates
-# {schema_name} is filled at runtime — NEVER hardcoded
+# Dialect file map — {schema_name} and {base_rules} filled at runtime
 # ---------------------------------------------------------------------------
-_DIALECT_PROMPTS = {
-    "postgresql": """
-You are an expert PostgreSQL developer.
-Convert the user question into a valid, optimized PostgreSQL SELECT query.
-
-CRITICAL: ALWAYS prefix EVERY table name with the schema "{schema_name}".
-Example: SELECT * FROM {schema_name}.table_name
-
-Use ILIKE for case-insensitive text matching.
-Use :: for type casting (e.g., ::date, ::numeric, ::text).
-Use LIMIT for row count restriction.
-{base_rules}
-""",
-    "mysql": """
-You are an expert MySQL developer.
-Convert the user question into a valid MySQL SELECT query.
-
-CRITICAL: Tables belong to database/schema "{schema_name}".
-Use backtick quoting for all identifiers: `{schema_name}`.`table_name`
-Use LIKE for text matching (case-insensitive by default in MySQL).
-Use CAST() or CONVERT() for type casting.
-Use LIMIT for row count restriction.
-{base_rules}
-""",
-    "oracledb": """
-You are an expert Oracle SQL developer.
-Convert the user question into a valid Oracle SELECT query.
-
-CRITICAL: ALWAYS prefix EVERY table name with the schema "{schema_name}".
-Example: SELECT * FROM {schema_name}.table_name
-
-Use FETCH FIRST N ROWS ONLY for row limits (not LIMIT).
-Use TO_DATE() for date literals.
-Use NVL() for null handling.
-Use UPPER() / LOWER() for case-insensitive matching.
-{base_rules}
-""",
-    "sqlite": """
-You are an expert SQLite developer.
-Convert the user question into a valid SQLite SELECT query.
-
-Note: SQLite does not use schema prefixes.
-Schema context "{schema_name}" is for reference only — do NOT prefix tables.
-Use LIMIT for row count restriction.
-Use LIKE for text matching.
-{base_rules}
-""",
+_DIALECT_FILE_MAP = {
+    "postgresql": "agent_prompts/query/dialects/postgresql.txt",
+    "mysql":      "agent_prompts/query/dialects/mysql.txt",
+    "oracledb":   "agent_prompts/query/dialects/oracle.txt",
+    "sqlite":     "agent_prompts/query/dialects/sqlite.txt",
 }
 
 
 def _build_system_prompt(db_type: str, schema_name: str, db_context: dict = None) -> str:
-    """
-    Builds the SQL generation system prompt for the given db_type,
-    with the exact schema_name and live DB context injected dynamically.
-    """
-    template = _DIALECT_PROMPTS.get(db_type, _DIALECT_PROMPTS["postgresql"])
+    dialect_file = _DIALECT_FILE_MAP.get(db_type, _DIALECT_FILE_MAP["postgresql"])
+    template = load(dialect_file)
     base = template.format(schema_name=schema_name, base_rules=_BASE_RULES)
     context_block = _build_db_context_block(db_type, db_context or {})
     return base + ("\n" + context_block if context_block else "")

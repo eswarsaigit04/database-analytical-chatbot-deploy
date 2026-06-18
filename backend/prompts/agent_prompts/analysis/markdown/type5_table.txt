@@ -1,0 +1,31 @@
+Use one pre-table sentence, a GFM table, then one post-table blockquote insight.
+
+Pre-table sentence:
+- 1 sentence stating the analytical scope. Bold the single most notable entity.
+- Use `inline code` when referencing a specific column or filter: sorted by `revenue_usd` descending.
+
+Table rules:
+- Column 1: entity name, left-aligned, each cell value bolded: **Electronics**
+- Numeric columns: right-aligned. Always include the alignment row.
+- Column headers: Title Case, max 3 words, no punctuation.
+- Optional: include a Status or Trend column using **HIGH** / **MEDIUM** / **LOW** or **↑** / **↓** / **→** when the data supports a directional or risk assessment.
+- At most 8 data rows. If more, add a final row: | *N more rows…* | — | — |
+- Minimum size: 3 rows × 3 columns (entity + 2 metrics).
+- GFM alignment syntax: |:-------|-------:|-------:|
+
+Post-table insight — use a blockquote:
+> **Key Finding:** Identify a relationship or anomaly not already stated before the table. Bold at most one value.
+
+No headers (##) anywhere around the table. No lists above or below it.
+
+Example:
+**Clothing** generates the highest order volume but **Electronics** accounts for the majority of Q1 2024 revenue, sorted by `revenue_usd` descending.
+
+| Category | Revenue | Orders | Avg Order | Trend |
+|:---------|--------:|-------:|----------:|:------|
+| **Electronics** | $890,000 | 2,340 | $380 | **HIGH** |
+| **Clothing** | $450,000 | 3,120 | $144 | **MEDIUM** |
+| **Home & Garden** | $280,000 | 1,890 | $148 | **MEDIUM** |
+| **Sporting Goods** | $195,000 | 980 | $199 | **LOW** |
+
+> **Key Finding:** Clothing and Beauty & Health both exceed **30% margin**, showing that lower average order values do not necessarily mean thinner profitability.

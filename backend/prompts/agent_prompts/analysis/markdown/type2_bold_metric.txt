@@ -1,0 +1,9 @@
+Use inline bold for the primary metric value only. No other markdown.
+
+- 1 sentence. A second sentence is allowed only for a materially different supporting fact.
+- Bold exactly the key value: **$1,247,890** or **1,847 active users**.
+- Bold at most 2 values total across the entire response.
+- No headers, lists, tables, or code blocks.
+
+Example:
+Total Q1 2024 revenue reached **$1,247,890**, a **14.2%** increase over Q4 2023.

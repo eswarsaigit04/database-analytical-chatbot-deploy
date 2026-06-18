@@ -45,7 +45,7 @@ interface FormState {
 
 const INIT: FormState = {
   org_id: "", display_name: "", db_type: "postgresql",
-  host: "", port: "5432", database_name: "",
+  host: "", port: "", database_name: "",
   username: "", password: "",
   ssl_mode: true, schema_name: "",
 };
@@ -103,6 +103,7 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
   const [testStatus, setTestStatus] = useState<"idle" | "testing" | "ok" | "fail">("idle");
   const [registering, setRegistering] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  const [fieldKey] = useState(() => Math.random().toString(36).slice(2, 9));
   const [showSslTip, setShowSslTip] = useState(false);
   const [showOtherSchemas, setShowOtherSchemas] = useState(false);
   const { toasts, showToast, dismiss } = useToast(6000);
@@ -112,7 +113,6 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
   const [dragActive, setDragActive] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<"idle" | "uploading" | "success" | "fail">("idle");
   const [uploadMessage, setUploadMessage] = useState("");
-  const [uploadError, setUploadError] = useState("");
 
   const set = (k: keyof FormState, v: string | boolean) =>
     setForm(f => ({ ...f, [k]: v }));
@@ -146,9 +146,7 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
         return ext === 'csv' || ext === 'xlsx' || ext === 'xls';
       });
       if (validFiles.length < files.length) {
-        setUploadError("Only .csv and .xlsx files are supported.");
-      } else {
-        setUploadError("");
+        showToast("error", "Only .csv and .xlsx files are supported.");
       }
       setSelectedFiles(prev => [...prev, ...validFiles]);
     }
@@ -162,9 +160,7 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
         return ext === 'csv' || ext === 'xlsx' || ext === 'xls';
       });
       if (validFiles.length < files.length) {
-        setUploadError("Only .csv and .xlsx files are supported.");
-      } else {
-        setUploadError("");
+        showToast("error", "Only .csv and .xlsx files are supported.");
       }
       setSelectedFiles(prev => [...prev, ...validFiles]);
     }
@@ -178,7 +174,6 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
     if (selectedFiles.length === 0) return;
     setUploadStatus("uploading");
     setUploadMessage("");
-    setUploadError("");
     try {
       const res = await uploadDatasets(selectedFiles, form.display_name, form.database_name);
       if (res.success) {
@@ -197,7 +192,7 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
       const msg = err instanceof Error ? err.message : "An error occurred during upload";
       setUploadStatus("fail");
       setUploadMessage(msg);
-      setUploadError(msg);
+      showToast("error", msg);
     }
   };
 
@@ -318,17 +313,6 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
       ) : (
         <>
           <div className="field">
-            <label>Organization ID *</label>
-            <input
-              value={form.org_id}
-              onChange={e => set("org_id", e.target.value)}
-              placeholder="e.g. org_acme or my-company"
-              disabled={!!orgId}
-              style={orgId ? { opacity: 0.7, cursor: "not-allowed", background: "var(--sidebar-hover)" } : {}}
-            />
-          </div>
-
-          <div className="field">
             <label>Display Name *</label>
             <input
               value={form.display_name}
@@ -382,10 +366,6 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
               </div>
             </div>
           </div>
-
-          {uploadError && (
-            <p style={{ fontSize: "0.76rem", color: "var(--danger)", margin: 0 }}>{uploadError}</p>
-          )}
 
           {selectedFiles.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -457,23 +437,8 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
   const renderType = () => (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
-      {/* Org ID field */}
-      <div className="field">
-        <label>Organization ID *</label>
-        <input
-          value={form.org_id}
-          onChange={e => set("org_id", e.target.value)}
-          placeholder="e.g. org_acme or my-company"
-          disabled={!!orgId}
-          style={orgId ? { opacity: 0.7, cursor: "not-allowed", background: "var(--sidebar-hover)" } : {}}
-        />
-        <span style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: 2 }}>
-          All databases and queries are scoped to this org ID.
-        </span>
-      </div>
-
       {/* Divider */}
-      <div style={{ borderTop: "1px solid var(--card-border)", paddingTop: 14 }}>
+      <div style={{ paddingTop: 0 }}>
         <p style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em" }}>
           Database Engine
         </p>
@@ -570,7 +535,7 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
         </div>
         <div className="field" style={{ width: 96 }}>
           <label>Port</label>
-          <input type="number" value={form.port} onChange={e => set("port", e.target.value)} autoComplete="off" />
+          <input type="text" inputMode="numeric" pattern="[0-9]*" value={form.port} onChange={e => set("port", e.target.value.replace(/\D/g, ""))} autoComplete="off" />
         </div>
       </div>
 
@@ -584,16 +549,24 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
         <div className="field">
           <label>Username *</label>
           <input value={form.username} onChange={e => set("username", e.target.value)}
-            placeholder="Username" autoComplete="off" />
+            placeholder="Username" autoComplete="off" name={`u_${fieldKey}`} data-lpignore="true" data-form-type="other" />
         </div>
         <div className="field">
           <label>Password *</label>
           <div style={{ position: "relative" }}>
-            <input type={showPw ? "text" : "password"} value={form.password}
+            <input
+              type="text"
+              value={form.password}
               onChange={e => set("password", e.target.value)}
               placeholder="••••••••"
-              autoComplete="new-password"
-              style={{ width: "100%", paddingRight: 36 }} />
+              autoComplete="off"
+              name={`p_${fieldKey}`}
+              data-lpignore="true"
+              data-form-type="other"
+              style={{
+                width: "100%", paddingRight: 36,
+                WebkitTextSecurity: showPw ? "none" : "disc",
+              } as React.CSSProperties} />
             <button type="button" onClick={() => setShowPw(v => !v)}
               style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
               {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -828,7 +801,7 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
       display: "flex", alignItems: "center", justifyContent: "center",
       backdropFilter: "blur(6px)",
     }}
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      onClick={e => { if (e.target === e.currentTarget && uploadStatus !== "uploading") onClose(); }}>
 
       <ToastContainer toasts={toasts} onClose={dismiss} />
 
@@ -857,7 +830,16 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
                     : `Step ${stepIdx + 1} of ${STEPS.length} — ${STEP_LABELS[step]}`}
               </p>
             </div>
-            <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex", padding: 4 }}>
+            <button
+              onClick={onClose}
+              disabled={uploadStatus === "uploading"}
+              style={{
+                background: "none", border: "none", display: "flex", padding: 4,
+                cursor: uploadStatus === "uploading" ? "not-allowed" : "pointer",
+                color: "var(--muted)",
+                opacity: uploadStatus === "uploading" ? 0.3 : 1,
+              }}
+            >
               <X size={20} />
             </button>
           </div>
@@ -910,10 +892,19 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
           </div>
         ) : step === "upload" ? (
           <div style={{ padding: "16px 24px", borderTop: "1px solid var(--card-border)", display: "flex", justifyContent: "space-between", gap: 10, flexShrink: 0 }}>
-            <button className="btn btn-outline" onClick={() => { setStep("choose"); setUploadError(""); setUploadStatus("idle"); setSelectedFiles([]); }}>
+            <button
+              className="btn btn-outline"
+              disabled={uploadStatus === "uploading"}
+              onClick={() => { setStep("choose"); setUploadStatus("idle"); setSelectedFiles([]); }}
+            >
               <ChevronLeft size={15} /> Back
             </button>
-            <button className="btn btn-primary" onClick={onClose} style={{ minWidth: 100, justifyContent: "center" }}>
+            <button
+              className="btn btn-primary"
+              onClick={onClose}
+              disabled={uploadStatus === "uploading"}
+              style={{ minWidth: 100, justifyContent: "center" }}
+            >
               Close
             </button>
           </div>

@@ -15,8 +15,10 @@ from utils.logger import logger
 import traceback
 
 # Retry settings for pool exhaustion fallback
-_POOL_RETRY_ATTEMPTS = 10
-_POOL_RETRY_DELAY    = 0.5   # seconds between retries
+_POOL_RETRY_ATTEMPTS = 5
+_POOL_RETRY_DELAY    = 0.2   # seconds between retries (exponential backoff applied)
+_POOL_INIT_RETRY_ATTEMPTS = 3
+_POOL_INIT_RETRY_DELAY = 2.0  # initial delay for init failures
 
 try:
     import psycopg2
@@ -112,9 +114,10 @@ def _build_postgres_pool(cfg: dict, db_id: str):
         f"host={cfg['host']} port={cfg['port']} dbname={cfg['database']} "
         f"user={cfg['username']} password={cfg['password']} sslmode={ssl}"
     )
-    # min=1, max=10 — safe for basic DigitalOcean tiers while allowing concurrency
-    pool = pg_pool.ThreadedConnectionPool(1, 10, conn_str)
-    # Stash conn_str so we can make direct fallback connections if pool is full
+    # min=1, max=5 — balanced for shared/managed databases (DigitalOcean reserves slots for SUPERUSER)
+    # Supports concurrent user queries + background metadata extraction
+    # 5 slots allows: 2 reserved for users + 1 metadata + 2 buffer/fallback
+    pool = pg_pool.ThreadedConnectionPool(1, 5, conn_str)
     pool._fallback_conn_str = conn_str
     return pool
 
@@ -124,7 +127,7 @@ def _build_mysql_pool(cfg: dict, db_id: str):
         raise ImportError("mysql-connector-python is not installed.")
     return mysql_pooling.MySQLConnectionPool(
         pool_name=f"pool_{db_id}",
-        pool_size=10,
+        pool_size=5,  # Balanced for shared/managed databases
         host=cfg["host"],
         port=cfg["port"],
         database=cfg["database"],
@@ -148,7 +151,7 @@ def _build_oracle_pool(cfg: dict, db_id: str):
 
 
 def _init_pool(db_id: str) -> None:
-    """Lazily creates the connection pool for a db_id."""
+    """Lazily creates the connection pool for a db_id with exponential backoff on failure."""
     if db_id in _pools:
         return
 
@@ -159,10 +162,36 @@ def _init_pool(db_id: str) -> None:
 
         cfg = get_db_config(db_id)
         db_type = cfg["db_type"]
+
+        # For PostgreSQL, retry with exponential backoff if pool initialization fails
+        # (handles DigitalOcean connection slot exhaustion gracefully)
+        last_err = None
+        if db_type == "postgresql":
+            for attempt in range(1, _POOL_INIT_RETRY_ATTEMPTS + 1):
+                try:
+                    _pools[db_id] = _build_postgres_pool(cfg, db_id)
+                    logger.info(f"ConnectionManager: Pool initialized for db_id='{db_id}' (postgresql) on attempt {attempt}")
+                    return
+                except Exception as e:
+                    last_err = e
+                    if attempt < _POOL_INIT_RETRY_ATTEMPTS:
+                        delay = _POOL_INIT_RETRY_DELAY * (2 ** (attempt - 1))  # exponential backoff
+                        logger.warning(
+                            f"ConnectionManager: Pool init failed for db_id='{db_id}' "
+                            f"(attempt {attempt}/{_POOL_INIT_RETRY_ATTEMPTS}) — "
+                            f"retrying in {delay:.1f}s... ({e})"
+                        )
+                        time.sleep(delay)
+                    else:
+                        logger.error(
+                            f"ConnectionManager: Pool init failed for db_id='{db_id}' "
+                            f"after {_POOL_INIT_RETRY_ATTEMPTS} attempts: {e}"
+                        )
+            raise last_err
+
+        # For non-PostgreSQL databases, no retry (they handle failures differently)
         try:
-            if db_type == "postgresql":
-                _pools[db_id] = _build_postgres_pool(cfg, db_id)
-            elif db_type == "mysql":
+            if db_type == "mysql":
                 _pools[db_id] = _build_mysql_pool(cfg, db_id)
             elif db_type == "oracledb":
                 _pools[db_id] = _build_oracle_pool(cfg, db_id)
@@ -203,12 +232,18 @@ def get_connection(db_id: str):
             except pg_pool.PoolError as e:
                 # Only catch actual pool exhaustion errors
                 last_err = e
-                logger.warning(
-                    f"ConnectionManager: pool exhausted for db_id='{db_id}' "
-                    f"(attempt {attempt}/{_POOL_RETRY_ATTEMPTS}) — retrying in "
-                    f"{_POOL_RETRY_DELAY}s..."
-                )
-                time.sleep(_POOL_RETRY_DELAY)
+                if attempt < _POOL_RETRY_ATTEMPTS:
+                    delay = _POOL_RETRY_DELAY * (1.5 ** (attempt - 1))  # exponential backoff: 0.2s, 0.3s, 0.45s, ...
+                    logger.warning(
+                        f"ConnectionManager: pool exhausted for db_id='{db_id}' "
+                        f"(attempt {attempt}/{_POOL_RETRY_ATTEMPTS}) — retrying in {delay:.2f}s..."
+                    )
+                    time.sleep(delay)
+                else:
+                    logger.warning(
+                        f"ConnectionManager: pool exhausted after {_POOL_RETRY_ATTEMPTS} attempts, "
+                        f"opening direct fallback connection..."
+                    )
 
         # All retries failed — open a direct fallback connection
         logger.warning(
@@ -285,22 +320,24 @@ def release_connection(db_id: str, conn) -> None:
 
 def close_pool(db_id: str) -> None:
     """
-    Closes and removes the pool for a db_id.
+    Closes and removes the pool for a db_id, and evicts it from the in-memory
+    registry so stale entries cannot recreate a pool after deletion.
     Called when a DB is deregistered or reset.
     """
-    if db_id not in _pools:
-        return
     try:
-        cfg = get_db_config(db_id)
-        db_type = cfg["db_type"]
-        if db_type == "postgresql":
-            _pools[db_id].closeall()
-        elif db_type == "oracledb":
-            _pools[db_id].close()
-        del _pools[db_id]
-        logger.info(f"ConnectionManager: Pool closed for db_id='{db_id}'")
+        if db_id in _pools:
+            cfg = get_db_config(db_id)
+            db_type = cfg["db_type"]
+            if db_type == "postgresql":
+                _pools[db_id].closeall()
+            elif db_type == "oracledb":
+                _pools[db_id].close()
+            del _pools[db_id]
+            logger.info(f"ConnectionManager: Pool closed for db_id='{db_id}'")
     except Exception as e:
         logger.error(f"ConnectionManager: close_pool error for db_id='{db_id}': {e}")
+    finally:
+        _db_registry.pop(db_id, None)
 
 
 def test_connection(

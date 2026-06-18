@@ -343,7 +343,7 @@ def _safe_json(val: Any) -> Any:
     if isinstance(val, (pd.Timestamp, datetime.date, datetime.datetime)):
         return val.isoformat()
     if isinstance(val, np.integer):  return int(val)
-    if isinstance(val, np.floating): return round(float(val), 6)
+    if isinstance(val, np.floating): return round(float(val), 3)  # Round to 3 decimals (was 6) to avoid floating-point artifacts
     if isinstance(val, np.bool_):    return bool(val)
     return val
 
@@ -1908,7 +1908,8 @@ def _handle_outliers(
         if col not in df.columns:
             continue
         is_dt = pd.api.types.is_datetime64_any_dtype(df[col])
-        if not pd.api.types.is_numeric_dtype(df[col]) and not is_dt:
+        is_bool = pd.api.types.is_bool_dtype(df[col])
+        if (not pd.api.types.is_numeric_dtype(df[col]) and not is_dt) or is_bool:
             continue
 
         cc = _col_cfg(config, col)
@@ -2081,6 +2082,8 @@ def _sanitize_json_safety(df: pd.DataFrame) -> Tuple[pd.DataFrame, List[dict]]:
       Object columns : remaining NaN → None  (Python None → JSON null)
       Numeric columns: stray NaN → 0  (should already be clean after S8,
                         but ID columns that skipped imputation may still have NaN)
+      Numeric columns: round to 3 decimals to avoid floating-point artifacts
+                       (e.g., 22718227.990000002 → 22718227.99)
     """
     events: List[dict] = []
     for col in df.select_dtypes(include=["object", "string"]).columns:
@@ -2097,6 +2100,8 @@ def _sanitize_json_safety(df: pd.DataFrame) -> Tuple[pd.DataFrame, List[dict]]:
         if n:
             df[col] = df[col].fillna(0)
             events.append({"step": "json_safety", "column": col, "nan_to_zero": n})
+        # Round to 3 decimals to avoid floating-point artifacts like 22718227.990000002
+        df[col] = df[col].apply(lambda x: round(x, 3) if pd.notna(x) else x)
     return df, events
 
 

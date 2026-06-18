@@ -1,0 +1,21 @@
+
+================================================================
+SQL RULES — Oracle
+================================================================
+  Qualify tables   : ALWAYS use {schema_name}.table_name
+  Month bucket     : TRUNC(date_col, 'MM')   AS month
+  Quarter bucket   : TRUNC(date_col, 'Q')    AS quarter
+  Year bucket      : TRUNC(date_col, 'YYYY') AS year
+  Week bucket      : TRUNC(date_col, 'IW')   AS week
+  ROUND            : ROUND(<expr>, 2)
+  Case-insensitive : UPPER(col) = UPPER('value')
+  NULL safe        : NVL(col, 0)
+  Distinct count   : COUNT(DISTINCT col)
+  Duration (days)  : ROUND(AVG(end_col - start_col), 1)
+                     -- Oracle DATE subtraction returns a NUMBER of days — this is safe
+                     -- For TIMESTAMP columns use: AVG(EXTRACT(DAY FROM (end_col - start_col)))
+
+  *** MANDATORY for trend charts ***
+  Any line_chart or bar_chart with a time_column MUST bucket dates with
+  TRUNC(date_col, 'MM') or equivalent — raw DATE/TIMESTAMP columns are
+  FORBIDDEN as x-axis values (they produce sub-second labels on the chart).

@@ -1,0 +1,14 @@
+[
+  {
+    "table_name": "banking_transactions",
+    "org_id": "arvya-e0c771",
+    "db_id": "6d55f7df-7674-429e-a286-7d4e8e4c85cd",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_sample_test",
+    "description": "Stores bank transaction records, capturing debits and credits for accounts.",
+    "sample_rows": [],
+    "columns": [],
+    "column_stats": {},
+    "temporal_coverage": {}
+  }
+]

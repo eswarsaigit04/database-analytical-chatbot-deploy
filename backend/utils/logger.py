@@ -62,11 +62,11 @@ class SimpleRotatingLogger:
             _LOG_DIR.mkdir(parents=True, exist_ok=True)
             ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
             formatted_line = f"[{ts}] [{level_name}] {message}\n"
-            
+
             # Write to file
             with open(self._current_log_path(), "a", encoding="utf-8") as f:
                 f.write(formatted_line)
-            
+
             # Output to stdout/stderr for server console observation
             if level_name in ("ERROR", "CRITICAL"):
                 sys.stderr.write(formatted_line)
@@ -74,7 +74,7 @@ class SimpleRotatingLogger:
             else:
                 sys.stdout.write(formatted_line)
                 sys.stdout.flush()
-            
+
             self._prune()
         except Exception as e:
             sys.stderr.write(f"Logging failed: {e}\n")

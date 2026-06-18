@@ -5,20 +5,11 @@ from typing import Dict, Any
 from agents.llm_calls.llm_config import CLASSIFICATION_AGENT_MODEL
 from agents.llm_calls.global_llm_call import call_global_llm
 from utils.logger import logger
+from prompts.loader import load
 import traceback
 
 
-SYSTEM_PROMPT = """
-You are a query intent classifier for an AI data assistant.
-
-Classify the user's message into EXACTLY one of:
-- GREET  : greetings, small talk, "hi", "hello", "what can you do?", "help", "thanks", "bye"
-- DB_QUERY: any request involving data, counts, lists, charts, analysis, SQL, tables, reports
-
-Rules:
-- When in doubt, choose DB_QUERY
-- Return ONLY the word: GREET or DB_QUERY (nothing else)
-"""
+SYSTEM_PROMPT = load("agent_prompts/routing/classify.txt")
 
 
 class ClassificationAgent:
@@ -27,6 +18,47 @@ class ClassificationAgent:
     or a database-related query.
     """
 
+    @staticmethod
+    def _is_gibberish(query: str) -> bool:
+        """
+        Returns True for gibberish or random character sequences.
+
+        Three independent checks — any one triggers OUT_OF_SCOPE:
+          1. No alphabetic characters at all.
+          2. Vowel ratio < 20% for a single token, or < 10% for multi-word input.
+             (Normal English prose sits around 35-40%.)
+          3. A consecutive-consonant run of 6+ letters (impossible in any real word).
+        """
+        text = query.strip()
+        if not text:
+            return True
+
+        letters = [c.lower() for c in text if c.isalpha()]
+        if not letters:
+            return True
+
+        VOWELS = set("aeiou")
+        vowel_ratio = sum(1 for c in letters if c in VOWELS) / len(letters)
+        single_word = len(text.split()) == 1
+
+        if single_word and vowel_ratio < 0.20:
+            return True
+        if not single_word and vowel_ratio < 0.10:
+            return True
+
+        # Consecutive consonant run ≥ 6 → impossible in any real word
+        max_run = run = 0
+        for c in text.lower():
+            if c.isalpha() and c not in VOWELS:
+                run += 1
+                max_run = max(max_run, run)
+            else:
+                run = 0
+        if max_run >= 6:
+            return True
+
+        return False
+
     def run(self, query: str, conversation_history: list) -> str:
         """
         Args:
@@ -34,8 +66,12 @@ class ClassificationAgent:
             conversation_history: List of {role, content} dicts (last N turns).
 
         Returns:
-            "GREET" or "DB_QUERY"
+            "GREET", "DB_QUERY", or "OUT_OF_SCOPE"
         """
+        if self._is_gibberish(query):
+            logger.info(f"ClassificationAgent: '{query[:60]}' → OUT_OF_SCOPE (gibberish)")
+            return "OUT_OF_SCOPE"
+
         try:
             # Provide recent context so the model understands follow-up messages
             recent = conversation_history[-4:] if conversation_history else []
@@ -57,7 +93,11 @@ class ClassificationAgent:
             result = raw_res.strip().upper()
             logger.info(f"ClassificationAgent: '{query[:60]}' → {result}")
 
-            return "GREET" if "GREET" in result else "DB_QUERY"
+            if "GREET" in result:
+                return "GREET"
+            if "OUT_OF_SCOPE" in result:
+                return "OUT_OF_SCOPE"
+            return "DB_QUERY"
 
         except Exception as e:
             logger.error(f"ClassificationAgent error: {e}")
@@ -69,27 +109,7 @@ class ClassificationAgent:
 # Classification system prompt for document/KB queries
 # ---------------------------------------------------------------------------
 
-_DOC_CLASSIFICATION_SYSTEM_PROMPT = """\
-You are a document query classifier.
-
-Classify the user query and return ONLY a JSON object with two fields:
-{"type": "...", "complexity": "..."}
-
-type — one of:
-  summary     : wants an overview or summary
-  search      : wants to find or locate specific information
-  analysis    : deep analysis, comparison, trends, patterns
-  extraction  : pull specific data — lists, tables, dates, names, numbers
-  explanation : wants something explained (how / why)
-  qa          : factual question expecting a specific answer
-  general     : anything else
-
-complexity — one of:
-  simple  : short, direct, single-intent query
-  medium  : multi-part or moderately nuanced
-  complex : multi-step, comparative, or deeply analytical
-
-Return ONLY the JSON. No markdown, no explanation.""".strip()
+_DOC_CLASSIFICATION_SYSTEM_PROMPT = load("agent_prompts/routing/classify_doc.txt").strip()
 
 
 class DocQueryClassifierAgent:
@@ -103,35 +123,34 @@ class DocQueryClassifierAgent:
     _VALID_CX    = {"simple", "medium", "complex"}
 
     def run(self, query: str) -> Dict[str, Any]:
-        # try:
-        #     from agents.llm_calls.rag_llm_call import call_llm
-        #
-        #     raw = call_llm(
-        #         system_prompt=_DOC_CLASSIFICATION_SYSTEM_PROMPT,
-        #         human_prompt=f"Query: {query}",
-        #         step_name="DocQueryClassifier",
-        #         max_tokens=64,
-        #     ).strip()
-        #
-        #     # Strip any accidental markdown fences
-        #     if raw.startswith("```"):
-        #         raw = raw.split("```")[1].strip()
-        #         if raw.startswith("json"):
-        #             raw = raw[4:].strip()
-        #
-        #     parsed     = json.loads(raw)
-        #     qtype      = str(parsed.get("type",       "general")).lower()
-        #     complexity = str(parsed.get("complexity", "simple")).lower()
-        #     qtype      = qtype      if qtype      in self._VALID_TYPES else "general"
-        #     complexity = complexity if complexity in self._VALID_CX    else "simple"
-        #     logger.info(f"DocQueryClassifierAgent: type={qtype} complexity={complexity}")
-        #
-        # except Exception as e:
-        #     logger.warning(f"DocQueryClassifierAgent LLM failed ({e}), using keyword fallback")
-        #     qtype, complexity = self._keyword_fallback(query)
+        try:
+            # pyrefly: ignore [missing-import]
+            from agents.llm_calls.rag_llm_call import call_llm
+        
+            raw = call_llm(
+                system_prompt=_DOC_CLASSIFICATION_SYSTEM_PROMPT,
+                human_prompt=f"Query: {query}",
+                step_name="DocQueryClassifier",
+                max_tokens=64,
+            ).strip()
+        
+            # Strip any accidental markdown fences
+            if raw.startswith("```"):
+                raw = raw.split("```")[1].strip()
+                if raw.startswith("json"):
+                    raw = raw[4:].strip()
+        
+            parsed     = json.loads(raw)
+            qtype      = str(parsed.get("type",       "general")).lower()
+            complexity = str(parsed.get("complexity", "simple")).lower()
+            qtype      = qtype      if qtype      in self._VALID_TYPES else "general"
+            complexity = complexity if complexity in self._VALID_CX    else "simple"
+            logger.info(f"DocQueryClassifierAgent: type={qtype} complexity={complexity}")
+        
+        except Exception as e:
+            logger.warning(f"DocQueryClassifierAgent LLM failed ({e}), using keyword fallback")
+            qtype, complexity = self._keyword_fallback(query)
 
-        qtype = "qa"
-        complexity = "simple"
 
         return {
             "type":           qtype,

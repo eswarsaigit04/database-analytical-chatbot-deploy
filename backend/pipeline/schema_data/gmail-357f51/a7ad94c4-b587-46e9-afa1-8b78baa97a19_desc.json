@@ -1,0 +1,1172 @@
+[
+  {
+    "table_name": "financial_data",
+    "org_id": "gmail-357f51",
+    "db_id": "a7ad94c4-b587-46e9-afa1-8b78baa97a19",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores daily records of financial outflows for a healthcare organization, detailing each expense's category, amount, and description.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "date",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Timestamp of when the expense occurred, recorded without time zone information.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2024-10-01 00:00:00",
+          "2024-10-02 00:00:00",
+          "2024-10-03 00:00:00",
+          "2024-10-04 00:00:00",
+          "2024-10-05 00:00:00"
+        ],
+        "first_date": "2024-10-01 00:00:00",
+        "last_date": "2026-02-12 00:00:00"
+      },
+      {
+        "name": "expense_category",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field indicating the type of expense, such as Staffing, Equipment, or Supplies.",
+        "is_categorical": true,
+        "unique_values": [
+          "Staffing",
+          "Equipment",
+          "Supplies"
+        ],
+        "sample_values": [
+          "Staffing",
+          "Supplies",
+          "Supplies",
+          "Supplies",
+          "Equipment"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "amount",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Double precision value representing the monetary amount of the expense.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "29391.86",
+          "47757.71",
+          "43996.6",
+          "27908.42",
+          "39719.6"
+        ],
+        "min_value": "1110.27",
+        "max_value": "49581.16"
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field describing the specific item or service purchased, e.g., Surgical masks, Ventilators, or Surgeons' salaries.",
+        "is_categorical": true,
+        "unique_values": [
+          "Surgical masks",
+          "Ventilators",
+          "Surgeons' salaries"
+        ],
+        "sample_values": [
+          "Surgical masks",
+          "Surgical masks",
+          "Ventilators",
+          "Surgeons' salaries",
+          "Ventilators"
+        ],
+        "distinct_count": 3
+      }
+    ],
+    "column_stats": {
+      "expense_category": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Staffing",
+          "Equipment",
+          "Supplies"
+        ]
+      },
+      "amount": {
+        "min_val": "1110.27",
+        "max_val": "49581.16",
+        "cardinality": null
+      },
+      "description": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Surgical masks",
+          "Ventilators",
+          "Surgeons' salaries"
+        ]
+      }
+    },
+    "temporal_coverage": {
+      "date": {
+        "min_date": "2024-10-01 00:00:00",
+        "max_date": "2026-02-12 00:00:00"
+      }
+    }
+  },
+  {
+    "table_name": "staff_data",
+    "org_id": "gmail-357f51",
+    "db_id": "a7ad94c4-b587-46e9-afa1-8b78baa97a19",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores daily shift records for hospital staff, tracking their role, assignment, hours, and patient load.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "staff_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "unique identifier for each staff member, e.g., S001.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "S001",
+          "S002",
+          "S003",
+          "S004",
+          "S005"
+        ],
+        "distinct_count": 500
+      },
+      {
+        "name": "staff_type",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "role of the staff member, such as Surgeon, Technician, or Nurse.",
+        "is_categorical": true,
+        "unique_values": [
+          "Surgeon",
+          "Technician",
+          "Nurse"
+        ],
+        "sample_values": [
+          "Surgeon",
+          "Nurse",
+          "Technician",
+          "Surgeon",
+          "Surgeon"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "shift_date",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "the calendar date of the shift, recorded as a timestamp without time zone.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2024-10-22 04:44:49",
+          "2024-10-03 05:51:36",
+          "2024-10-15 15:11:14",
+          "2024-10-09 20:07:58",
+          "2024-10-12 05:01:02"
+        ],
+        "first_date": "2024-10-01 01:13:46",
+        "last_date": "2024-10-29 23:18:39"
+      },
+      {
+        "name": "shift_start_time",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "the start datetime of the shift on a reference date, represented as a timestamp without time zone.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2026-06-16 18:00:00",
+          "2026-06-16 08:00:00",
+          "2026-06-16 08:00:00",
+          "2026-06-16 07:00:00",
+          "2026-06-16 07:00:00"
+        ],
+        "first_date": "2026-06-16 07:00:00",
+        "last_date": "2026-06-16 18:00:00"
+      },
+      {
+        "name": "shift_end_time",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "the end datetime of the shift on a reference date, represented as a timestamp without time zone.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2026-06-16 19:00:00",
+          "2026-06-16 18:00:00",
+          "2026-06-16 18:00:00",
+          "2026-06-16 18:00:00",
+          "2026-06-16 06:00:00"
+        ],
+        "first_date": "2026-06-16 06:00:00",
+        "last_date": "2026-06-16 19:00:00"
+      },
+      {
+        "name": "current_assignment",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "the ward or department where the staff member was assigned during the shift, e.g., ICU Surgery, General Ward, or ER.",
+        "is_categorical": true,
+        "unique_values": [
+          "ICU Surgery",
+          "General Ward",
+          "ER"
+        ],
+        "sample_values": [
+          "ER",
+          "General Ward",
+          "ER",
+          "General Ward",
+          "General Ward"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "hours_worked",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "number of standard hours worked during the shift.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "8",
+          "9",
+          "8",
+          "11",
+          "9"
+        ],
+        "min_value": "8",
+        "max_value": "11"
+      },
+      {
+        "name": "patients_assigned",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "count of patients the staff member attended to during the shift.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "9",
+          "3",
+          "6",
+          "6",
+          "5"
+        ],
+        "min_value": "1",
+        "max_value": "9"
+      },
+      {
+        "name": "overtime_hours",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "stored as a timestamp placeholder, representing the overtime duration for the shift (currently showing zero).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1970-01-01 00:00:00",
+          "1970-01-01 00:00:00",
+          "1970-01-01 00:00:00",
+          "1970-01-01 00:00:00",
+          "1970-01-01 00:00:00"
+        ],
+        "first_date": "1970-01-01 00:00:00",
+        "last_date": "1970-01-01 00:00:00"
+      }
+    ],
+    "column_stats": {
+      "staff_id": {
+        "cardinality": 500,
+        "distinct_values": []
+      },
+      "staff_type": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Surgeon",
+          "Technician",
+          "Nurse"
+        ]
+      },
+      "current_assignment": {
+        "cardinality": 3,
+        "distinct_values": [
+          "ICU Surgery",
+          "General Ward",
+          "ER"
+        ]
+      },
+      "hours_worked": {
+        "min_val": "8",
+        "max_val": "11",
+        "cardinality": null
+      },
+      "patients_assigned": {
+        "min_val": "1",
+        "max_val": "9",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {
+      "shift_date": {
+        "min_date": "2024-10-01 01:13:46",
+        "max_date": "2024-10-29 23:18:39"
+      },
+      "shift_start_time": {
+        "min_date": "2026-06-16 07:00:00",
+        "max_date": "2026-06-16 18:00:00"
+      },
+      "shift_end_time": {
+        "min_date": "2026-06-16 06:00:00",
+        "max_date": "2026-06-16 19:00:00"
+      },
+      "overtime_hours": {
+        "min_date": "1970-01-01 00:00:00",
+        "max_date": "1970-01-01 00:00:00"
+      }
+    }
+  },
+  {
+    "table_name": "patient_data",
+    "org_id": "gmail-357f51",
+    "db_id": "a7ad94c4-b587-46e9-afa1-8b78baa97a19",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores inpatient encounter information for each patient, including admission details, diagnoses, procedures, room type, resource usage, and staffing requirements.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "patient_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A unique text identifier for each patient.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "P001",
+          "P002",
+          "P003",
+          "P004",
+          "P005"
+        ],
+        "distinct_count": 500
+      },
+      {
+        "name": "admission_date",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The timestamp when the patient was admitted to the hospital.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2024-10-06 05:30:28",
+          "2024-10-24 11:07:58",
+          "2024-10-22 21:43:43",
+          "2024-10-05 17:04:05",
+          "2024-10-21 17:04:00"
+        ],
+        "first_date": "2024-10-01 02:53:00",
+        "last_date": "2024-10-29 22:28:36"
+      },
+      {
+        "name": "discharge_date",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The timestamp when the patient was discharged from the hospital.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2024-10-23 01:11:34",
+          "2024-10-15 05:16:54",
+          "2024-10-24 10:56:30",
+          "2024-10-30 14:10:01",
+          "2024-10-08 15:53:22"
+        ],
+        "first_date": "2024-10-05 00:33:07",
+        "last_date": "2024-10-31 21:33:24"
+      },
+      {
+        "name": "primary_diagnosis",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The main medical diagnosis assigned during the admission.",
+        "is_categorical": true,
+        "unique_values": [
+          "Diabetes",
+          "Appendicitis",
+          "Fracture",
+          "Pneumonia"
+        ],
+        "sample_values": [
+          "Diabetes",
+          "Fracture",
+          "Fracture",
+          "Diabetes",
+          "Appendicitis"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "procedure_performed",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The medical or surgical procedure carried out during the admission.",
+        "is_categorical": true,
+        "unique_values": [
+          "Chest X-ray",
+          "Blood Test",
+          "MRI",
+          "Appendectomy"
+        ],
+        "sample_values": [
+          "Appendectomy",
+          "Appendectomy",
+          "Chest X-ray",
+          "Chest X-ray",
+          "MRI"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "room_type",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The type of inpatient room allocated to the patient, either ICU or General Ward.",
+        "is_categorical": true,
+        "unique_values": [
+          "ICU",
+          "General Ward"
+        ],
+        "sample_values": [
+          "General Ward",
+          "ICU",
+          "ICU",
+          "ICU",
+          "ICU"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "bed_days",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The number of days the patient remained in bed during the admission.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "10",
+          "10",
+          "11",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "14"
+      },
+      {
+        "name": "supplies_used",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Medical supplies utilized during the admission, such as gloves, IV, or gown.",
+        "is_categorical": true,
+        "unique_values": [
+          "Gown, IV",
+          "Gloves, IV",
+          "Mask, Gown"
+        ],
+        "sample_values": [
+          "Gloves, IV",
+          "Gown, IV",
+          "Gloves, IV",
+          "Gloves, IV",
+          "Gloves, IV"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "equipment_used",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Medical equipment employed during the admission, including Surgical Table, MRI Machine, or X-ray Machine.",
+        "is_categorical": true,
+        "unique_values": [
+          "Surgical Table",
+          "MRI Machine",
+          "X-ray Machine"
+        ],
+        "sample_values": [
+          "Surgical Table",
+          "MRI Machine",
+          "X-ray Machine",
+          "X-ray Machine",
+          "X-ray Machine"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "staff_needed",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The quantity and type of staff required for the patient's care, e.g., 1 Nurse, 2 Surgeons.",
+        "is_categorical": true,
+        "unique_values": [
+          "1 Nurse",
+          "1 Nurse, 1 Doctor",
+          "2 Surgeons"
+        ],
+        "sample_values": [
+          "2 Surgeons",
+          "1 Nurse",
+          "1 Nurse, 1 Doctor",
+          "1 Nurse",
+          "2 Surgeons"
+        ],
+        "distinct_count": 3
+      }
+    ],
+    "column_stats": {
+      "patient_id": {
+        "cardinality": 500,
+        "distinct_values": []
+      },
+      "primary_diagnosis": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Diabetes",
+          "Appendicitis",
+          "Fracture",
+          "Pneumonia"
+        ]
+      },
+      "procedure_performed": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Chest X-ray",
+          "Blood Test",
+          "MRI",
+          "Appendectomy"
+        ]
+      },
+      "room_type": {
+        "cardinality": 2,
+        "distinct_values": [
+          "ICU",
+          "General Ward"
+        ]
+      },
+      "bed_days": {
+        "min_val": "1",
+        "max_val": "14",
+        "cardinality": null
+      },
+      "supplies_used": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Gown, IV",
+          "Gloves, IV",
+          "Mask, Gown"
+        ]
+      },
+      "equipment_used": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Surgical Table",
+          "MRI Machine",
+          "X-ray Machine"
+        ]
+      },
+      "staff_needed": {
+        "cardinality": 3,
+        "distinct_values": [
+          "1 Nurse",
+          "1 Nurse, 1 Doctor",
+          "2 Surgeons"
+        ]
+      }
+    },
+    "temporal_coverage": {
+      "admission_date": {
+        "min_date": "2024-10-01 02:53:00",
+        "max_date": "2024-10-29 22:28:36"
+      },
+      "discharge_date": {
+        "min_date": "2024-10-05 00:33:07",
+        "max_date": "2024-10-31 21:33:24"
+      }
+    }
+  },
+  {
+    "table_name": "vendor_data",
+    "org_id": "gmail-357f51",
+    "db_id": "a7ad94c4-b587-46e9-afa1-8b78baa97a19",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores vendor supply details including items, lead times, and cost information for ordering and inventory management.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "vendor_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique identifier for each vendor, e.g., V001, V002, V003.",
+        "is_categorical": true,
+        "unique_values": [
+          "V003",
+          "V002",
+          "V001"
+        ],
+        "sample_values": [
+          "V001",
+          "V002",
+          "V003"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "vendor_name",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Official name of the vendor, such as EquipMed Co., HealthTools Ltd., MedSupplies Inc.",
+        "is_categorical": true,
+        "unique_values": [
+          "EquipMed Co.",
+          "HealthTools Ltd.",
+          "MedSupplies Inc."
+        ],
+        "sample_values": [
+          "MedSupplies Inc.",
+          "EquipMed Co.",
+          "HealthTools Ltd."
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "item_supplied",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The medical item supplied by the vendor, for example Ventilator, Surgical Mask, X-ray Machine.",
+        "is_categorical": true,
+        "unique_values": [
+          "Ventilator",
+          "Surgical Mask",
+          "X-ray Machine"
+        ],
+        "sample_values": [
+          "Surgical Mask",
+          "Ventilator",
+          "X-ray Machine"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "avg_lead_time_days",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Average lead time in days until delivery, represented as a timestamp starting at 1970-01-01.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1970-01-01 00:00:00",
+          "1970-01-01 00:00:00",
+          "1970-01-01 00:00:00"
+        ],
+        "first_date": "1970-01-01 00:00:00",
+        "last_date": "1970-01-01 00:00:00"
+      },
+      {
+        "name": "cost_per_item",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unit cost of the supplied item in the vendor's currency.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.5",
+          "20000.0",
+          "5000.0"
+        ],
+        "min_value": "0.5",
+        "max_value": "20000.0"
+      },
+      {
+        "name": "last_order_date",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Date and time of the most recent order placed with the vendor.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2024-09-28 00:00:00",
+          "2024-09-01 00:00:00",
+          "2024-09-15 00:00:00"
+        ],
+        "first_date": "2024-09-01 00:00:00",
+        "last_date": "2024-09-28 00:00:00"
+      },
+      {
+        "name": "next_delivery_date",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Scheduled date and time for the next delivery from the vendor.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2024-10-03 00:00:00",
+          "2024-10-15 00:00:00",
+          "2024-10-05 00:00:00"
+        ],
+        "first_date": "2024-10-03 00:00:00",
+        "last_date": "2024-10-15 00:00:00"
+      }
+    ],
+    "column_stats": {
+      "vendor_id": {
+        "cardinality": 3,
+        "distinct_values": [
+          "V003",
+          "V002",
+          "V001"
+        ]
+      },
+      "vendor_name": {
+        "cardinality": 3,
+        "distinct_values": [
+          "EquipMed Co.",
+          "HealthTools Ltd.",
+          "MedSupplies Inc."
+        ]
+      },
+      "item_supplied": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Ventilator",
+          "Surgical Mask",
+          "X-ray Machine"
+        ]
+      },
+      "cost_per_item": {
+        "min_val": "0.5",
+        "max_val": "20000.0",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {
+      "avg_lead_time_days": {
+        "min_date": "1970-01-01 00:00:00",
+        "max_date": "1970-01-01 00:00:00"
+      },
+      "last_order_date": {
+        "min_date": "2024-09-01 00:00:00",
+        "max_date": "2024-09-28 00:00:00"
+      },
+      "next_delivery_date": {
+        "min_date": "2024-10-03 00:00:00",
+        "max_date": "2024-10-15 00:00:00"
+      }
+    }
+  },
+  {
+    "table_name": "inventory_data",
+    "org_id": "gmail-357f51",
+    "db_id": "a7ad94c4-b587-46e9-afa1-8b78baa97a19",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Records daily inventory status and ordering metrics for hospital equipment and consumables.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "date",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The calendar day for which inventory data is recorded.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2024-10-01 00:00:00",
+          "2024-10-02 00:00:00",
+          "2024-10-03 00:00:00",
+          "2024-10-04 00:00:00",
+          "2024-10-05 00:00:00"
+        ],
+        "first_date": "2024-10-01 00:00:00",
+        "last_date": "2026-02-12 00:00:00"
+      },
+      {
+        "name": "item_id",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A unique identifier provided to each inventory item.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "105",
+          "100",
+          "103",
+          "103",
+          "107"
+        ],
+        "min_value": "100",
+        "max_value": "109"
+      },
+      {
+        "name": "item_type",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The category of the item, either Equipment or Consumable.",
+        "is_categorical": true,
+        "unique_values": [
+          "Equipment",
+          "Consumable"
+        ],
+        "sample_values": [
+          "Consumable",
+          "Equipment",
+          "Equipment",
+          "Consumable",
+          "Equipment"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "item_name",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The descriptive name of the inventory item, such as X-ray Machine or Surgical Mask.",
+        "is_categorical": true,
+        "unique_values": [
+          "X-ray Machine",
+          "IV Drip",
+          "Surgical Mask",
+          "Ventilator",
+          "Gloves"
+        ],
+        "sample_values": [
+          "Ventilator",
+          "Ventilator",
+          "Surgical Mask",
+          "Surgical Mask",
+          "IV Drip"
+        ],
+        "distinct_count": 5
+      },
+      {
+        "name": "current_stock",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The quantity of the item currently in stock on the recorded date.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1542",
+          "2487",
+          "2371",
+          "2038",
+          "2410"
+        ],
+        "min_value": "69",
+        "max_value": "4976"
+      },
+      {
+        "name": "min_required",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The minimum stock threshold below which restocking is triggered.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "264",
+          "656",
+          "384",
+          "438",
+          "338"
+        ],
+        "min_value": "10",
+        "max_value": "995"
+      },
+      {
+        "name": "max_capacity",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The maximum storage capacity for the item in the facility.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1018",
+          "3556",
+          "5562",
+          "1131",
+          "1013"
+        ],
+        "min_value": "500",
+        "max_value": "5992"
+      },
+      {
+        "name": "unit_cost",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The monetary cost per unit of the item.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "4467.55",
+          "5832.29",
+          "16062.98",
+          "744.1",
+          "15426.53"
+        ],
+        "min_value": "4.23",
+        "max_value": "19984.16"
+      },
+      {
+        "name": "avg_usage_per_day",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The average daily consumption rate of the item.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "108",
+          "55",
+          "470",
+          "207",
+          "158"
+        ],
+        "min_value": "2",
+        "max_value": "499"
+      },
+      {
+        "name": "restock_lead_time",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The timestamp indicating when a restock delivery is expected to arrive.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1970-01-01 00:00:00",
+          "1970-01-01 00:00:00",
+          "1970-01-01 00:00:00",
+          "1970-01-01 00:00:00",
+          "1970-01-01 00:00:00"
+        ],
+        "first_date": "1970-01-01 00:00:00",
+        "last_date": "1970-01-01 00:00:00"
+      },
+      {
+        "name": "vendor_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The identifier of the vendor supplying the item.",
+        "is_categorical": true,
+        "unique_values": [
+          "V003",
+          "V001",
+          "V002"
+        ],
+        "sample_values": [
+          "V001",
+          "V001",
+          "V001",
+          "V002",
+          "V003"
+        ],
+        "distinct_count": 3
+      }
+    ],
+    "column_stats": {
+      "item_id": {
+        "min_val": "100",
+        "max_val": "109",
+        "cardinality": null
+      },
+      "item_type": {
+        "cardinality": 2,
+        "distinct_values": [
+          "Equipment",
+          "Consumable"
+        ]
+      },
+      "item_name": {
+        "cardinality": 5,
+        "distinct_values": [
+          "X-ray Machine",
+          "IV Drip",
+          "Surgical Mask",
+          "Ventilator",
+          "Gloves"
+        ]
+      },
+      "current_stock": {
+        "min_val": "69",
+        "max_val": "4976",
+        "cardinality": null
+      },
+      "min_required": {
+        "min_val": "10",
+        "max_val": "995",
+        "cardinality": null
+      },
+      "max_capacity": {
+        "min_val": "500",
+        "max_val": "5992",
+        "cardinality": null
+      },
+      "unit_cost": {
+        "min_val": "4.23",
+        "max_val": "19984.16",
+        "cardinality": null
+      },
+      "avg_usage_per_day": {
+        "min_val": "2",
+        "max_val": "499",
+        "cardinality": null
+      },
+      "vendor_id": {
+        "cardinality": 3,
+        "distinct_values": [
+          "V003",
+          "V001",
+          "V002"
+        ]
+      }
+    },
+    "temporal_coverage": {
+      "date": {
+        "min_date": "2024-10-01 00:00:00",
+        "max_date": "2026-02-12 00:00:00"
+      },
+      "restock_lead_time": {
+        "min_date": "1970-01-01 00:00:00",
+        "max_date": "1970-01-01 00:00:00"
+      }
+    }
+  }
+]

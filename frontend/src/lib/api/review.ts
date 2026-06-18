@@ -1,5 +1,8 @@
 // ─── KPI Review API ───────────────────────────────────────────────────────────
-import type { DashboardReviewState, KpiReviewStatus } from "@/lib/types";
+import type { DashboardReviewState } from "@/lib/types";
+
+// Backend only accepts these two values — "unreviewed" is a UI-only state
+type SubmittableReviewStatus = "accepted" | "rejected";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -30,7 +33,7 @@ export async function submitKpiReview(params: {
   db_id:           string;
   component_id:    string;
   component_title: string;
-  status:          KpiReviewStatus;
+  status:          SubmittableReviewStatus;
   comment?:        string;
 }): Promise<void> {
   const res = await fetch(`${API_BASE}/api/dashboard/review/kpi`, {

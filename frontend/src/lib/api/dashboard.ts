@@ -249,6 +249,8 @@ export interface EligibleColumnsResponse {
   bar_x_eligible?: string[];
   bar_y_eligible?: string[];
   donut_value_eligible?: string[];
+  table_agg_numeric_eligible?: string[];
+  table_agg_categorical_eligible?: string[];
   message?: string;
 }
 
@@ -285,9 +287,47 @@ export async function buildWidget(params: {
   x_col: string;
   y_col: string;
   agg: string;
+  icon?: string;
+  interval?: string | number;
 }): Promise<{ success: boolean; component?: DashboardComponentResult; message?: string }> {
   try {
     const res = await fetch(`${API_BASE}/api/dashboard/build-widget`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) return { success: false, message: `HTTP ${res.status}` };
+    return res.json();
+  } catch (err) {
+    return { success: false, message: String(err) };
+  }
+}
+
+export interface TableCondition {
+  columnName: string;
+  operator: string;
+  value: string;
+  valueMin?: string;
+  valueMax?: string;
+  type: string;
+  isRange: boolean;
+}
+
+export async function buildCustomTable(params: {
+  db_id: string;
+  db_type: string;
+  schema_name: string;
+  table_name: string;
+  columns: string[];
+  conditions: TableCondition[];
+  agg_mode?: boolean;
+  agg_col?: string;
+  agg_func?: string;
+  agg_col_is_categorical?: boolean;
+}): Promise<{ success: boolean; component?: DashboardComponentResult; message?: string }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/dashboard/build-custom-table`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },

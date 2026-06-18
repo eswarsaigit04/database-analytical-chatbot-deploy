@@ -19,6 +19,14 @@ function isNumeric(v: unknown): boolean {
   return typeof v === "number" || (typeof v === "string" && !isNaN(parseFloat(v)) && v.trim() !== "");
 }
 
+/** Returns false for blank, purely-numeric, "*", or "INVALID VALUE" columns */
+function isValidCol(name: string): boolean {
+  if (!name || name.trim() === "" || name === "*") return false;
+  if (/^\d+$/.test(name.trim())) return false;
+  if (name.toLowerCase().includes("invalid value")) return false;
+  return true;
+}
+
 const ROW_OPTIONS = [10, 20, 30, 40, 50, 100];
 
 export function DynamicDataTable({ title, rows = [], columns = [], error }: DynamicDataTableProps) {
@@ -26,7 +34,8 @@ export function DynamicDataTable({ title, rows = [], columns = [], error }: Dyna
   const [pageSize, setPageSize] = useState(20);
 
   if (error || !rows.length) return null;
-  const cols = columns.length ? columns : rows.length ? Object.keys(rows[0]) : [];
+  const rawCols = columns.length ? columns : rows.length ? Object.keys(rows[0]) : [];
+  const cols = rawCols.filter(isValidCol);
 
   // Determine per-column alignment by inspecting the first non-null value
   const colAlign: Record<string, "left" | "right"> = {};

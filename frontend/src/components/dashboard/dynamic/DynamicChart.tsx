@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Edit2 } from "lucide-react";
+import { Edit2, AlertCircle, RefreshCw } from "lucide-react";
 import type { DashboardComponentSize } from "@/lib/types";
 
 interface DynamicChartProps {
@@ -33,7 +33,7 @@ export function DynamicChart({
   error,
   onEdit,
 }: DynamicChartProps) {
-  if (!plotly_html) return null;
+  if (!plotly_html && !error) return null;
 
   const height = HEIGHT[size] ?? 280;
 
@@ -98,14 +98,53 @@ export function DynamicChart({
           </div>
         </div>
 
-        {/* Chart area */}
+        {/* Chart area — error state or iframe */}
         <div style={{ flex: 1, minHeight: height, width: "100%" }}>
-          <iframe
-            srcDoc={injectTheme(plotly_html)}
-            style={{ width: "100%", height: "100%", border: "none", display: "block" }}
-            title={title}
-            sandbox="allow-scripts"
-          />
+          {error ? (
+            <div style={{
+              width: "100%", height: "100%", minHeight: height,
+              display: "flex", flexDirection: "column",
+              alignItems: "center", justifyContent: "center",
+              gap: 10, padding: "24px 20px",
+            }}>
+              <div style={{
+                width: 38, height: 38, borderRadius: 12,
+                background: "rgba(245,158,11,0.1)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+              }}>
+                <AlertCircle size={18} color="#d97706" />
+              </div>
+              <p style={{
+                fontSize: "0.75rem", fontWeight: 600,
+                color: "var(--muted)", textAlign: "center",
+                margin: 0, maxWidth: 220, lineHeight: 1.5,
+              }}>
+                {error}
+              </p>
+              {onEdit && (
+                <button
+                  onClick={onEdit}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 5,
+                    fontSize: "0.7rem", fontWeight: 600,
+                    color: "var(--primary)", background: "var(--primary-bg)",
+                    border: "none", borderRadius: 6, padding: "5px 10px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <RefreshCw size={11} />
+                  Change chart type
+                </button>
+              )}
+            </div>
+          ) : (
+            <iframe
+              srcDoc={injectTheme(plotly_html!)}
+              style={{ width: "100%", height: "100%", border: "none", display: "block" }}
+              title={title}
+              sandbox="allow-scripts"
+            />
+          )}
         </div>
       </div>
     </div>

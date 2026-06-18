@@ -10,39 +10,10 @@ from pathlib import Path
 
 from tools.code_executor import CodeExecutor
 from agents.python_critic_agent import PythonCriticAgent
+from prompts.loader import load
 
 
-ANALYSIS_CODE_SYSTEM = """
-You are an expert Python data scientist.
-
-Generate a Python analysis script. The following variables are ALREADY defined at the
-top of the script — DO NOT redefine or reassign them:
-  csv_path   : str  — absolute path to the CSV file
-  output_dir : str  — absolute path where chart HTML files must be saved
-  df         : pd.DataFrame — the data, already loaded from csv_path
-
-Start your code AFTER these pre-defined variables. Your code should:
-- Perform analysis that directly answers the user's question (trends, patterns, comparisons)
-- Create 1-4 beautiful Plotly charts based on the user's query
-- ONLY use these libraries: pandas, plotly, scipy, statsmodels, numpy
-- NO import statements (already imported), NO print() statements, NO path definitions
-- Handle missing/null values gracefully
-
-STRICT CHART STYLING & RESPONSIVENESS RULES:
-1. Do NOT set a 'title' in Plotly figure constructors — omit it entirely. The frontend
-   already shows the title in a card header; a duplicate title wastes space.
-2. Transparent background: fig.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
-3. Minimal margins: fig.update_layout(margin=dict(l=15, r=15, t=15, b=15))
-4. Auto-sizing: fig.update_layout(autosize=True)
-5. Pie/donut legends at bottom: fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=-0.2, xanchor="center", x=0.5))
-6. Save each chart:
-   fig.write_html(os.path.join(output_dir, "01_chart_name.html"),
-                  include_plotlyjs="cdn", full_html=False, auto_open=False,
-                  config={"responsive": True, "displayModeBar": False})
-7. Filenames must be descriptive, e.g. "01_revenue_trend.html".
-
-Return ONLY the analysis body (no imports, no path variables) inside a ```python code block.
-"""
+ANALYSIS_CODE_SYSTEM = load("agent_prompts/analysis/code_generate.txt")
 
 
 class AnalysisAgent:

@@ -43,6 +43,7 @@ from api.routes.database import db_blueprint, init_db_routes
 from api.routes.history import history_blueprint
 from api.routes.settings import settings_blueprint
 from api.routes.dashboard import dashboard_blueprint, init_dashboard_routes
+from api.routes.notifications.routes import notifications_blueprint
 
 load_dotenv()
 
@@ -120,27 +121,69 @@ init_dashboard_routes(vector_store, cm_get_connection, cm_release_connection)
 def _restore_connection_pools() -> None:
     rows = db_registry.get_all_databases()
     restored = 0
+    skipped  = 0
     for row in rows:
-        db_id = str(row.get("db_id", ""))
+        db_id = str(row.get("db_id") or "").strip()
         if not db_id:
             continue
+
+        # Validate every required field before attempting registration.
+        # Missing or null values in the registry (e.g. after a schema migration)
+        # must be caught here, not inside cm_register_db.
+        db_type  = str(row.get("db_type")        or "").strip()
+        host     = str(row.get("host")            or "").strip()
+        port_raw = row.get("port")
+        db_name  = str(row.get("database_name")   or "").strip()
+        username = str(row.get("username")        or "").strip()
+        password = str(row.get("password")        or "")
+
+        missing = [f for f, v in [
+            ("db_type", db_type), ("host", host),
+            ("port", port_raw),   ("database_name", db_name),
+            ("username", username),
+        ] if not v and v != 0]
+        if missing:
+            logger.warning(
+                f"_restore_connection_pools: Skipping db_id='{db_id}' — "
+                f"missing required fields: {missing}"
+            )
+            skipped += 1
+            continue
+
+        try:
+            port = int(port_raw)
+        except (TypeError, ValueError):
+            logger.warning(
+                f"_restore_connection_pools: Skipping db_id='{db_id}' — "
+                f"port is not a valid integer: {port_raw!r}"
+            )
+            skipped += 1
+            continue
+
         try:
             cm_register_db(
                 db_id=db_id,
-                db_type=row["db_type"],
-                host=row["host"],
-                port=int(row["port"]),
-                database=row["database_name"],
-                schema_name=row.get("schema_name", "public"),
-                username=row["username"],
-                password=row["password"],
+                db_type=db_type,
+                host=host,
+                port=port,
+                database=db_name,
+                schema_name=str(row.get("schema_name") or "public"),
+                username=username,
+                password=password,
                 ssl_mode=bool(row.get("ssl_mode", True)),
-                org_id=row.get("org_id", ""),
+                org_id=str(row.get("org_id") or ""),
             )
             restored += 1
         except Exception as e:
-            logger.warning(f"_restore_connection_pools: Could not restore db_id='{db_id}' — {e}")
-    logger.info(f"_restore_connection_pools: Restored {restored}/{len(rows)} database connections.")
+            logger.warning(
+                f"_restore_connection_pools: Could not register db_id='{db_id}' — {e}"
+            )
+            skipped += 1
+
+    logger.info(
+        f"_restore_connection_pools: "
+        f"Restored {restored}/{len(rows)} | Skipped {skipped}/{len(rows)} database connections."
+    )
 
 
 _restore_connection_pools()
@@ -149,30 +192,52 @@ _restore_connection_pools()
 def _restore_missing_schemas() -> None:
     rows = db_registry.get_all_databases()
     import threading
+    import time
     from pipeline.metadata_pipeline import MetadataPipeline
-    
-    for row in rows:
+
+    # Throttle metadata sync threads to avoid cascading connection pool exhaustion
+    # Launch one thread at a time with 3-second spacing
+    for idx, row in enumerate(rows):
         db_id = str(row.get("db_id", ""))
         org_id = row.get("org_id", "")
         if not db_id or not org_id:
             continue
         try:
-            tables_data = vector_store.get_all_indexed_tables(org_id=org_id, db_id=db_id)
+            # Fast path: just check if ANY tables exist (limit 1) without loading all
+            tables_data = vector_store.get_all_indexed_tables(org_id=org_id, db_id=db_id, limit=1)
             metadatas = tables_data.get("metadatas", []) if tables_data else []
             if not metadatas:
-                logger.info(f"Startup: db_id='{db_id}' has no schema in ChromaDB. Triggering background schema sync...")
-                pipeline = MetadataPipeline()
-                t = threading.Thread(
-                    target=pipeline.run,
-                    kwargs=dict(
-                        db_id=db_id,
-                        org_id=org_id,
-                        db_type=row["db_type"],
-                        schema_name=row.get("schema_name", "public")
-                    ),
-                    daemon=True,
-                )
+                logger.info(f"Startup: db_id='{db_id}' has no schema in ChromaDB. Scheduling background schema sync...")
+
+                # Wrap in a delayed starter to avoid cascading connection failures
+                def _delayed_sync(db_id=db_id, org_id=org_id, db_type=str(row.get("db_type") or "postgresql"),
+                                  schema_name=str(row.get("schema_name") or "public")):
+                    time.sleep(3.0 * (idx + 1))  # Stagger by 3 seconds per DB
+                    try:
+                        pipeline = MetadataPipeline(registry=db_registry, vector_store=vector_store)
+                        pipeline.run(
+                            db_id=db_id,
+                            org_id=org_id,
+                            db_type=db_type,
+                            schema_name=schema_name,
+                        )
+                    except Exception as e:
+                        logger.warning(f"Background schema sync failed for db_id='{db_id}': {e}")
+
+                t = threading.Thread(target=_delayed_sync, daemon=True)
                 t.start()
+            else:
+                # ChromaDB already has schema data — sync is complete.
+                # If the registry status is stuck as "syncing" (e.g. server restarted
+                # mid-pipeline before the final update_sync_status("synced") call),
+                # correct it now so the frontend unblocks immediately.
+                current_status = str(row.get("status", ""))
+                if current_status == "syncing":
+                    logger.info(
+                        f"Startup: db_id='{db_id}' has schema in ChromaDB but "
+                        f"status='{current_status}'. Correcting to 'synced'."
+                    )
+                    db_registry.update_sync_status(db_id, "synced")
         except Exception as e:
             logger.warning(f"Startup schema check for db_id='{db_id}' failed: {e}")
 
@@ -190,15 +255,19 @@ ensure_dashboard_table()
 from api.routes.dashboard.review_store import ensure_review_tables
 ensure_review_tables()
 
+from api.routes.notifications.store import ensure_notifications_table
+ensure_notifications_table()
+
 # ---------------------------------------------------------------------------
 # Register blueprints
 # ---------------------------------------------------------------------------
-app.register_blueprint(auth_blueprint,    url_prefix="/api/auth")
+app.register_blueprint(auth_blueprint,          url_prefix="/api/auth")
 app.register_blueprint(chat_blueprint)
-app.register_blueprint(db_blueprint,      url_prefix="/api/db")
-app.register_blueprint(history_blueprint, url_prefix="/api/chats")
-app.register_blueprint(settings_blueprint, url_prefix="/api/org")
+app.register_blueprint(db_blueprint,            url_prefix="/api/db")
+app.register_blueprint(history_blueprint,       url_prefix="/api/chats")
+app.register_blueprint(settings_blueprint,      url_prefix="/api/org")
 app.register_blueprint(dashboard_blueprint)
+app.register_blueprint(notifications_blueprint)
 
 limiter.limit("20 per minute")(chat_blueprint)
 

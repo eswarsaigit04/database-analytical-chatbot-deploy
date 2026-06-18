@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Database, RefreshCw, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useApp } from "@/context/AppContext";
 import { listDatabases, type DatabaseRecord } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import DynamicDashboard from "@/components/dashboard/dynamic/DynamicDashboard";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -23,7 +25,7 @@ function isSyncedDb(db: DatabaseRecord) {
 
 // ── EmptyState ────────────────────────────────────────────────────────────────
 
-function EmptyState({ hasDBs, onAskAI }: { hasDBs: boolean; onAskAI: () => void }) {
+function EmptyState({ hasDBs, onAddDatabase, onGetStarted }: { hasDBs: boolean; onAddDatabase: () => void; onGetStarted?: () => void }) {
   return (
     <div style={{
       display: "flex", flexDirection: "column", alignItems: "center",
@@ -47,7 +49,12 @@ function EmptyState({ hasDBs, onAskAI }: { hasDBs: boolean; onAskAI: () => void 
         </p>
       </div>
       {!hasDBs && (
-        <Button variant="primary" size="sm" icon={<Sparkles size={13} />} onClick={onAskAI}>
+        <Button
+          variant="primary"
+          size="sm"
+          icon={<Sparkles size={13} />}
+          onClick={onGetStarted || onAddDatabase}
+        >
           Get started
         </Button>
       )}
@@ -79,7 +86,8 @@ function SyncingState({ dbName }: { dbName: string }) {
 
 // ── DashboardView ─────────────────────────────────────────────────────────────
 
-export default function DashboardView({ onAskAI }: { onAskAI: () => void }) {
+export default function DashboardView({ onAskAI, onGetStarted }: { onAskAI: () => void; onGetStarted?: () => void }) {
+  const router = useRouter();
   const { user }  = useAuth();
   const { orgId, setActiveDb } = useApp();
 
@@ -106,34 +114,56 @@ export default function DashboardView({ onAskAI }: { onAskAI: () => void }) {
     }).finally(() => setDbsLoaded(true));
   }, [orgId]);
 
-  const [reviewMode, setReviewMode] = useState(true);
+  // Poll sync status if the currently selected DB is syncing
+  useEffect(() => {
+    if (!orgId || !selectedDb || isSyncedDb(selectedDb)) return;
+
+    const pollId = setInterval(() => {
+      listDatabases(orgId)
+        .then(r => {
+          if (r.success) {
+            const updatedList = r.databases;
+            setAllDbs(updatedList);
+            const current = updatedList.find(d => d.db_id === selectedDb.db_id);
+            if (current) {
+              setSelectedDb(current);
+              setActiveDb(current);
+            }
+          }
+        })
+        .catch(() => {});
+    }, 4000);
+
+    return () => clearInterval(pollId);
+  }, [selectedDb?.db_id, selectedDb?.sync_status, orgId, setActiveDb]);
+
+
+  const [reviewMode, setReviewMode] = useState(false);
 
   const db       = selectedDb;
   const synced   = db ? isSyncedDb(db) : false;
   const syncing  = db && !synced;
   const firstName = user?.name?.split(" ")[0] ?? "there";
 
+  useEffect(() => {
+    if (synced) {
+      setReviewMode(true);
+    } else {
+      setReviewMode(false);
+    }
+  }, [synced]);
+
   return (
     <div style={{ flex: 1, overflowY: "auto", paddingBottom: 40 }}>
 
       {/* Header */}
       <div className="dash-header">
-        <h2 style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--foreground)" }}>
+        <h2 style={{ fontSize: "1.3rem", fontWeight: 800, color: "var(--foreground)" }}>
           Dashboard
         </h2>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{
-            display: "flex", alignItems: "center", gap: 6,
-            fontSize: "0.73rem", color: "var(--success)", fontWeight: 600,
-          }}>
-            <span style={{
-              width: 7, height: 7, borderRadius: "50%",
-              background: "var(--success)", display: "inline-block",
-            }} />
-            All systems operational
-          </div>
-
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <NotificationBell orgId={user?.org_id ?? ""} userId={user?.user_id ?? ""} />
           <Button variant="primary" size="sm" icon={<Sparkles size={13} />} onClick={onAskAI}>
             Ask AI
           </Button>
@@ -144,46 +174,33 @@ export default function DashboardView({ onAskAI }: { onAskAI: () => void }) {
 
         {/* Greeting */}
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+          <h1 className="dash-greeting-head">{getGreeting()}, {firstName}</h1>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
             <p style={{
               fontSize: "0.7rem", color: "var(--muted)", margin: 0,
               textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600,
             }}>
               Overview · Today
             </p>
-            <button
-              onClick={() => setReviewMode(!reviewMode)}
-              style={{
-                background: reviewMode ? "rgba(245, 158, 11, 0.2)" : "rgba(245, 158, 11, 0.08)",
-                color: "#d97706",
-                border: reviewMode ? "1px solid rgba(245, 158, 11, 0.5)" : "1px solid rgba(245, 158, 11, 0.25)",
-                padding: "2px 8px",
-                borderRadius: "12px",
-                fontSize: "0.62rem",
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.04em",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "4px",
-                cursor: "pointer",
-                outline: "none",
-                transition: "all 0.15s ease",
-              }}
-            >
+            {reviewMode && (
               <span style={{
-                width: 6,
-                height: 6,
-                borderRadius: "50%",
-                background: reviewMode ? "#f59e0b" : "rgba(245, 158, 11, 0.4)",
-                display: "inline-block",
-                boxShadow: reviewMode ? "0 0 6px #f59e0b" : "none",
-                transition: "all 0.15s ease",
-              }} />
-              Review Mode
-            </button>
+                background: "rgba(245,158,11,0.2)",
+                color: "#d97706",
+                border: "1px solid rgba(245,158,11,0.5)",
+                padding: "2px 8px", borderRadius: "12px",
+                fontSize: "0.62rem", fontWeight: 700,
+                textTransform: "uppercase", letterSpacing: "0.04em",
+                display: "inline-flex", alignItems: "center", gap: "4px",
+              }}>
+                <span style={{
+                  width: 6, height: 6, borderRadius: "50%",
+                  background: "#f59e0b", display: "inline-block",
+                  boxShadow: "0 0 6px #f59e0b",
+                }} />
+                Review Mode
+              </span>
+            )}
           </div>
-          <h1 className="dash-greeting-head">{getGreeting()}, {firstName}</h1>
         </div>
 
         {/* Main content — key forces full remount on DB switch so snapshot is re-read correctly */}
@@ -201,11 +218,17 @@ export default function DashboardView({ onAskAI }: { onAskAI: () => void }) {
             allDatabases={allDbs}
             selectedDb={selectedDb}
             onDbChange={(db) => { setSelectedDb(db); if (db) setActiveDb(db); }}
+            onReviewConfirmed={() => setReviewMode(false)}
+            onToggleReviewMode={() => setReviewMode(r => !r)}
           />
         ) : syncing ? (
           <SyncingState dbName={db!.display_name} />
         ) : (
-          <EmptyState hasDBs={allDbs.length > 0} onAskAI={onAskAI} />
+          <EmptyState
+            hasDBs={allDbs.length > 0}
+            onAddDatabase={() => router.push("/databases?wizard=1")}
+            onGetStarted={onGetStarted}
+          />
         )}
 
       </div>

@@ -1,0 +1,118 @@
+[
+  {
+    "table_name": "retail_supply_calender",
+    "org_id": "test_org",
+    "db_id": "8dedcf18-95b7-4421-9152-3a127e105861",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores distinct pairs of integer identifiers used as the composite primary key for a retail supply calendar.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Unnamed: 0",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The first component of the composite primary key, holding small integer identifiers.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "b",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The second component of the composite primary key, storing small integer identifiers.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3",
+          "4"
+        ],
+        "min_value": "3",
+        "max_value": "4"
+      }
+    ],
+    "column_stats": {
+      "Unnamed: 0": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "b": {
+        "min_val": "3",
+        "max_val": "4",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "retail_supply_orders",
+    "org_id": "test_org",
+    "db_id": "8dedcf18-95b7-4421-9152-3a127e105861",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores records of retail supply orders, each identified by a composite key.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Unnamed: 0",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Small integer primary key column, likely used as an internal row identifier.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "a",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Small integer primary key column, part of a composite key identifying each order.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "2"
+      }
+    ],
+    "column_stats": {
+      "Unnamed: 0": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "a": {
+        "min_val": "1",
+        "max_val": "2",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

@@ -415,7 +415,6 @@ def _write_sql_llm(
     db_type: str,
     schema_name: str,
     db_context: dict,
-    schema_text: str,
 ) -> Tuple[Dict[str, dict], dict]:
     """
     Call 3 — SQL Writer.
@@ -444,7 +443,6 @@ def _write_sql_llm(
         f"DATABASE TYPE: {db_type}\n"
         f"SCHEMA NAME:   {schema_name}\n\n"
         f"COMPONENT PLAN:\n{plan_text}\n\n"
-        f"DATABASE SCHEMA:\n{schema_text}\n\n"
         "Write SQL for every component. "
         "Return ONLY the JSON object {{ id: \"SQL_QUERY\" }}."
     )
@@ -536,6 +534,8 @@ class DashboardAgent:
             plan, plan_usage = _plan_dashboard_llm(
                 domain, db_type, schema_name, ctx, schema_text, relationships_text
             )
+
+            print("=============================================================================================================================plan:\n",plan)
             if not plan or not isinstance(plan.get("components"), list) or not plan["components"]:
                 logger.error(
                     f"DashboardAgent: planner returned no components. "
@@ -547,7 +547,7 @@ class DashboardAgent:
 
             # Call 3: SQL Writer — writes SQL for every component
             code_map, writer_usage = _write_sql_llm(
-                components, db_type, schema_name, ctx, schema_text
+                components, db_type, schema_name, ctx
             )
 
             # Merge sql + python into components; missing entries fail gracefully in execution

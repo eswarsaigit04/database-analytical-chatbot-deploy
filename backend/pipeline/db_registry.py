@@ -82,8 +82,16 @@ class DBRegistry:
     Stores credentials and metadata for every user-connected database.
     """
 
+    # Class-level cache: org_id → list of db rows
+    # Avoids a DB round-trip (and pool-wait) on every /api/db/list call.
+    # Invalidated on any write (register, delete, sync status update, set default).
+    _list_cache: Dict[str, List[Dict]] = {}
+
     def __init__(self):
         self._ensure_registry_table()
+
+    def _invalidate_cache(self, org_id: str) -> None:
+        DBRegistry._list_cache.pop(org_id, None)
 
     def _ensure_registry_table(self):
         """Creates the registered_databases table if it doesn't exist."""
@@ -179,6 +187,7 @@ class DBRegistry:
             conn.commit()
             cur.close()
             logger.info(f"DBRegistry: Registered db_id='{db_id}' for org='{config.get('org_id')}'")
+            self._invalidate_cache(config.get("org_id", ""))
             return db_id
         except Exception as e:
             logger.error(f"DBRegistry: register_db failed — {e}")
@@ -218,7 +227,17 @@ class DBRegistry:
                 release_db_connection(conn)
 
     def list_databases(self, org_id: str) -> List[Dict]:
-        """Lists all databases for an organization."""
+        """Lists all databases for an organization.
+        Returns from in-memory cache when available — zero DB connection needed.
+        Cache is invalidated on any write (register, delete, sync update, set default).
+        """
+        import time as _time
+
+        # Fast path — serve from memory, no DB connection needed
+        if org_id in DBRegistry._list_cache:
+            logger.info(f"[DBRegistry.list_databases] cache hit for org={org_id} rows={len(DBRegistry._list_cache[org_id])}")
+            return DBRegistry._list_cache[org_id]
+
         query = """
         SELECT db_id, org_id, display_name, db_type, host, port, database_name,
                schema_name, status, is_default, dashboard_mode, provider,
@@ -228,14 +247,20 @@ class DBRegistry:
         ORDER BY created_at DESC
         """
         conn = None
+        t0 = _time.perf_counter()
         try:
             conn = get_db_connection()
+            t_conn = _time.perf_counter()
             cur = conn.cursor()
             cur.execute(query, (org_id,))
             cols = [desc[0] for desc in cur.description]
             rows = cur.fetchall()
             cur.close()
-            return [dict(zip(cols, row)) for row in rows]
+            t_query = _time.perf_counter()
+            logger.info(f"[DBRegistry.list_databases] t_pool_wait={t_conn - t0:.3f}s t_query={t_query - t_conn:.3f}s rows={len(rows)}")
+            result = [dict(zip(cols, row)) for row in rows]
+            DBRegistry._list_cache[org_id] = result
+            return result
         except Exception as e:
             logger.error(f"DBRegistry: list_databases failed for org='{org_id}' — {e}")
             return []
@@ -258,10 +283,34 @@ class DBRegistry:
             conn.commit()
             cur.close()
             logger.info(f"DBRegistry: db_id='{db_id}' status → '{status}'")
+            # Invalidate all org caches since we don't store org_id→db_id mapping here
+            DBRegistry._list_cache.clear()
         except Exception as e:
             logger.error(f"DBRegistry: update_sync_status failed — {e}")
             if conn:
                 conn.rollback()
+        finally:
+            if conn:
+                release_db_connection(conn)
+
+    def display_name_exists(self, org_id: str, display_name: str) -> bool:
+        """Returns True if display_name is already taken in this org (case-insensitive)."""
+        query = """
+        SELECT 1 FROM registered_databases
+        WHERE org_id = %s AND LOWER(display_name) = LOWER(%s)
+        LIMIT 1
+        """
+        conn = None
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor()
+            cur.execute(query, (org_id, display_name))
+            exists = cur.fetchone() is not None
+            cur.close()
+            return exists
+        except Exception as e:
+            logger.error(f"DBRegistry: display_name_exists failed — {e}")
+            return False
         finally:
             if conn:
                 release_db_connection(conn)
@@ -279,6 +328,7 @@ class DBRegistry:
             cur.close()
             if deleted:
                 logger.info(f"DBRegistry: Deleted db_id='{db_id}'")
+                self._invalidate_cache(org_id)
             return deleted
         except Exception as e:
             logger.error(f"DBRegistry: delete_db failed — {e}")
@@ -306,6 +356,7 @@ class DBRegistry:
             conn.commit()
             cur.close()
             logger.info(f"DBRegistry: db_id='{db_id}' set as default for org='{org_id}'")
+            self._invalidate_cache(org_id)
         except Exception as e:
             logger.error(f"DBRegistry: set_default_db failed — {e}")
             if conn:
@@ -351,6 +402,7 @@ class DBRegistry:
             conn.commit()
             cur.close()
             logger.info(f"DBRegistry: db_id='{db_id}' dashboard_mode → '{mode}'")
+            self._invalidate_cache(org_id)
         except Exception as e:
             logger.error(f"DBRegistry: update_dashboard_mode failed — {e}")
             if conn:
@@ -371,6 +423,7 @@ class DBRegistry:
             conn.commit()
             cur.close()
             logger.info(f"DBRegistry: db_id='{db_id}' display_name → '{display_name}'")
+            self._invalidate_cache(org_id)
         except Exception as e:
             logger.error(f"DBRegistry: update_display_name failed — {e}")
             if conn:

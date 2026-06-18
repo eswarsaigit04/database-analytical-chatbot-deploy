@@ -1,0 +1,214 @@
+[
+  {
+    "table_name": "walmart_sales",
+    "org_id": "arvya-e0c771",
+    "db_id": "ee86fcd4-ae45-44ea-be2b-2b9e0adb6065",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores weekly sales figures for a Walmart store along with weather, fuel price, CPI, unemployment, and holiday indicators.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Store",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Represents the Walmart store identifier for the record.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "45"
+      },
+      {
+        "name": "Date",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Represents the week ending date in DD-MM-YYYY text format.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "05-02-2010",
+          "12-02-2010",
+          "19-02-2010",
+          "26-02-2010",
+          "05-03-2010"
+        ],
+        "distinct_count": 143
+      },
+      {
+        "name": "Weekly_Sales",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Shows the total sales dollars for the store in the specified week.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1643690.9",
+          "1641957.44",
+          "1611968.17",
+          "1409727.59",
+          "1554806.68"
+        ],
+        "min_value": "209986.25",
+        "max_value": "3818686.45"
+      },
+      {
+        "name": "Holiday_Flag",
+        "type": "bigint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicates whether the week contains a holiday event; 0 for no holiday and 1 for holiday.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "1",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "Temperature",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Average temperature for the week in degrees Fahrenheit at the store location.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "42.31",
+          "38.51",
+          "39.93",
+          "46.63",
+          "46.5"
+        ],
+        "min_value": "-2.06",
+        "max_value": "100.14"
+      },
+      {
+        "name": "Fuel_Price",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Price of gasoline per gallon in dollars for the week.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2.572",
+          "2.548",
+          "2.514",
+          "2.561",
+          "2.625"
+        ],
+        "min_value": "2.472",
+        "max_value": "4.468"
+      },
+      {
+        "name": "CPI",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Consumer Price Index value for that week.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "211.0963582",
+          "211.2421698",
+          "211.2891429",
+          "211.3196429",
+          "211.3501429"
+        ],
+        "min_value": "126.064",
+        "max_value": "227.2328068"
+      },
+      {
+        "name": "Unemployment",
+        "type": "double precision",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unemployment rate percentage for the region during that week.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "8.106",
+          "8.106",
+          "8.106",
+          "8.106",
+          "8.106"
+        ],
+        "min_value": "3.879",
+        "max_value": "14.313"
+      }
+    ],
+    "column_stats": {
+      "Store": {
+        "min_val": "1",
+        "max_val": "45",
+        "cardinality": null
+      },
+      "Date": {
+        "cardinality": 143,
+        "distinct_values": []
+      },
+      "Weekly_Sales": {
+        "min_val": "209986.25",
+        "max_val": "3818686.45",
+        "cardinality": null
+      },
+      "Holiday_Flag": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "Temperature": {
+        "min_val": "-2.06",
+        "max_val": "100.14",
+        "cardinality": null
+      },
+      "Fuel_Price": {
+        "min_val": "2.472",
+        "max_val": "4.468",
+        "cardinality": null
+      },
+      "CPI": {
+        "min_val": "126.064",
+        "max_val": "227.2328068",
+        "cardinality": null
+      },
+      "Unemployment": {
+        "min_val": "3.879",
+        "max_val": "14.313",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

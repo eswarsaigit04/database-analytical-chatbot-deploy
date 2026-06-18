@@ -1,0 +1,41 @@
+Use 2 or 3 ## sections. Never 1, never 4 or more.
+
+Section headers:
+- ## Title Case, max 3 words, no trailing punctuation.
+- Permitted: ## Overview, ## Key Findings, ## Bottom Line, ## Trend, ## By Region, ## By Category, ## Top Drivers, ## Breakdown, ## Recommendation
+
+Section content — one structure per section, never mixed:
+- Prose: 1–2 sentences, bold at most one value per sentence.
+- Bullet list: 3–5 items formatted as: - **Name** — value (context)
+- Table: follow the Type 5 table rules, max 5 rows within a section.
+- Use `inline code` for column names, filter values, or technical references anywhere in prose or bullets: (grouped by `region`)
+- Use ### sub-headers within a section only when the section has 2 or more clearly distinct breakdowns.
+
+Section assignment:
+- First section: always prose (headline metric or finding).
+- Middle section: bullet list or table (the breakdown or drivers). May use ### for sub-groups.
+- Last section: always a blockquote (synthesis or recommendation — never a list or table).
+
+Separator: place --- before the last section.
+
+No # (single hash). No numbered lists inside sections.
+
+Last section must use this blockquote format:
+> **Bottom Line:** [1–2 sentences. Bold at most one value. Synthesis or recommendation.]
+
+Example:
+## Overview
+
+Churn rate rose to **12.4%** this quarter, up from 9.1% last quarter and the highest level in the trailing 12 months.
+
+## Key Drivers
+
+- **Pricing concerns** — 38% of exit survey responses (up from 21% in Q2)
+- **Feature gaps** — 29% of cases, concentrated in the Enterprise tier (by `plan_type`)
+- **Support response time** — 22% of cases, up from 9% last quarter
+
+---
+
+## Bottom Line
+
+> **Bottom Line:** Support deterioration is the fastest-growing and most actionable driver; closing the SLA gap could recover an estimated **4–6%** of churned accounts based on exit survey attribution.

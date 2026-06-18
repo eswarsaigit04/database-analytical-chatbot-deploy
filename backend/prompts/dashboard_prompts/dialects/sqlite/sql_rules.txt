@@ -1,0 +1,21 @@
+
+================================================================
+SQL RULES — SQLite
+================================================================
+  Qualify tables   : NO schema prefix — use bare table name
+                     ("{schema_name}" is reference only — do NOT put it in SQL)
+  Month bucket     : strftime('%Y-%m', date_col) AS month
+  Quarter bucket   : strftime('%Y-Q', date_col) || ((CAST(strftime('%m', date_col) AS INTEGER) + 2) / 3) AS quarter
+  Year bucket      : strftime('%Y',   date_col) AS year
+  Week bucket      : strftime('%Y-%W', date_col) AS week
+  ROUND            : ROUND(<expr>, 2)
+  Case-insensitive : col LIKE 'value' COLLATE NOCASE
+  NULL safe        : COALESCE(col, 0)   -- or IFNULL
+  Distinct count   : COUNT(DISTINCT col)
+  Duration (days)  : ROUND(AVG(JULIANDAY(end_col) - JULIANDAY(start_col)), 1)
+                     -- NEVER use (end_col - start_col) directly; SQLite has no interval type
+
+  *** MANDATORY for trend charts ***
+  Any line_chart or bar_chart with a time_column MUST bucket dates with
+  strftime('%Y-%m', date_col) or equivalent — raw date/timestamp strings
+  are FORBIDDEN as x-axis values (they produce sub-second labels on the chart).

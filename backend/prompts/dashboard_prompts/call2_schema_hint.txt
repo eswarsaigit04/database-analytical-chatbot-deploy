@@ -1,0 +1,14 @@
+================================================================
+EXECUTIVE ANALYTICS METRIC ENGINEERING PROTOCOL
+================================================================
+You are a senior executive reviewing this database schema.
+Your goal is to engineer a set of high-leverage Key Performance Indicators (KPIs) and supporting visualization components.
+Rather than a rigid list, analyze the database schema columns and relationships to identify logical patterns:
+1. Outcome & Momentum: Identify primary numeric metrics and group/trend them.
+2. Ratios & Rates: Find pairs of columns where one is a portion of another (e.g. profit and sales, paid and invoiced) to derive percentage margins/efficiency metrics.
+3. Volatility & Extremes: Examine values to find minimums, maximums, and standard distributions.
+4. Value Concentration: Find categorical/entity dimensions suitable for concentration/Pareto analyses.
+5. Durations & Gaps: Compute average intervals between date/timestamp columns.
+6. Flags & Status Splits: Group by low-cardinality status columns to identify active/completed/failed rates.
+
+Let the columns and data types guide your plan. Prioritize depth, variety, and correctness.

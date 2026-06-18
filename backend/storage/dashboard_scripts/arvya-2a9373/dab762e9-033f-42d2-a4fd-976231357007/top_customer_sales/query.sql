@@ -1,1 +1,1 @@
-SELECT customer_id, ROUND(SUM(sales)::NUMERIC,2) AS sales_total FROM public.retails_order_full_dataset GROUP BY customer_id ORDER BY sales_total DESC
+WITH customer_sales AS (SELECT customer_id, ROUND(SUM(sales)::NUMERIC,2) AS total_sales FROM public.retails_order_full_dataset GROUP BY customer_id), ranked AS (SELECT customer_id, total_sales, ROW_NUMBER() OVER (ORDER BY total_sales DESC) AS rn FROM customer_sales) SELECT customer_id AS customer_id, total_sales FROM ranked WHERE rn <= 10 ORDER BY total_sales DESC
