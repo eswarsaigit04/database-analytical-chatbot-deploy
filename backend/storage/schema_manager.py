@@ -23,31 +23,64 @@ _pool_semaphore: Optional[threading.Semaphore] = None
 _POOL_ACQUIRE_TIMEOUT = 30  # seconds to wait for a free slot before giving up
 
 
+def _masked_db_url(url: str) -> str:
+    """Return DATABASE_URL with the password replaced by *** for safe logging."""
+    try:
+        from urllib.parse import urlparse
+        p = urlparse(url)
+        if p.password:
+            return url.replace(p.password, "***")
+    except Exception:
+        pass
+    return "<unparseable url>"
+
+
 def init_db_pool():
     global db_pool, _pool_semaphore
     try:
         if db_pool is None:
             db_url = os.getenv('DATABASE_URL')
             if not db_url:
-                raise Exception("DATABASE_URL not found in environment variables")
+                logger.critical(
+                    "init_db_pool: DATABASE_URL is not set. "
+                    "The application cannot connect to PostgreSQL. "
+                    "Set DATABASE_URL in backend/.env and restart."
+                )
+                raise ValueError("DATABASE_URL not found in environment variables")
 
             min_conn = int(os.getenv("DB_POOL_MIN", "2"))
             # Default 10 — conservative for managed PostgreSQL (DigitalOcean basic allows ~25).
             # The semaphore below acts as the wait queue, so a smaller pool is safe.
             max_conn = int(os.getenv("DB_POOL_MAX", "10"))
-            db_pool = pool.ThreadedConnectionPool(min_conn, max_conn, db_url)
-            # Semaphore tracks in-flight acquisitions so callers WAIT instead of
-            # getting PoolError. psycopg2's ThreadedConnectionPool raises immediately
-            # on exhaustion — the semaphore gives us the queuing behaviour SQLAlchemy
-            # provides out of the box.
+
+            logger.info(
+                f"init_db_pool: Connecting to {_masked_db_url(db_url)} "
+                f"(minconn={min_conn}, maxconn={max_conn}) …"
+            )
+            try:
+                db_pool = pool.ThreadedConnectionPool(min_conn, max_conn, db_url)
+            except psycopg2.OperationalError as e:
+                logger.critical(
+                    f"init_db_pool: PostgreSQL connection refused — "
+                    f"check host, port, credentials, and SSL mode. "
+                    f"Target: {_masked_db_url(db_url)} | Error: {e}"
+                )
+                logger.critical(traceback.format_exc())
+                raise
+            except Exception as e:
+                logger.critical(
+                    f"init_db_pool: Unexpected error creating connection pool — {type(e).__name__}: {e}"
+                )
+                logger.critical(traceback.format_exc())
+                raise
+
             _pool_semaphore = threading.Semaphore(max_conn)
             logger.info(
-                f"init_db_pool: Database connection pool initialized "
-                f"with minconn={min_conn}, maxconn={max_conn}."
+                f"init_db_pool: Connection pool ready "
+                f"(minconn={min_conn}, maxconn={max_conn})."
             )
     except Exception as e:
-        logger.error(f"init_db_pool: Failed to initialize pool - {e}")
-        logger.error(traceback.format_exc())
+        logger.error(f"init_db_pool: Pool initialization failed — {type(e).__name__}: {e}")
         return e
 
 
@@ -65,29 +98,49 @@ def get_db_connection():
         init_db_pool()
 
     if not db_pool:
-        logger.warning("get_db_connection: Falling back to direct connection")
-        return psycopg2.connect(os.getenv('DATABASE_URL'))
+        logger.error(
+            "get_db_connection: Pool is unavailable (init failed). "
+            "Attempting a direct one-shot connection as fallback — "
+            "this bypasses pooling and may exhaust database connections under load."
+        )
+        try:
+            return psycopg2.connect(os.getenv('DATABASE_URL'))
+        except psycopg2.OperationalError as e:
+            logger.critical(
+                f"get_db_connection: Direct fallback connection also failed — {e}. "
+                f"PostgreSQL is unreachable. Check DATABASE_URL and network."
+            )
+            raise
 
     if _pool_semaphore is not None:
         acquired = _pool_semaphore.acquire(timeout=_POOL_ACQUIRE_TIMEOUT)
         if not acquired:
-            raise TimeoutError(
-                f"get_db_connection: No connection available after {_POOL_ACQUIRE_TIMEOUT}s. "
-                f"Pool size may need to be increased (DB_POOL_MAX) or a query is holding a "
-                f"connection too long."
+            msg = (
+                f"get_db_connection: All {_POOL_ACQUIRE_TIMEOUT}s elapsed waiting for a free "
+                f"pool slot. DB_POOL_MAX={os.getenv('DB_POOL_MAX', '10')} — "
+                f"either increase the pool size or a query is holding a connection too long."
             )
+            logger.error(msg)
+            raise TimeoutError(msg)
 
     try:
         conn = db_pool.getconn()
         if getattr(conn, "closed", 0):
+            logger.warning(
+                "get_db_connection: Retrieved a closed connection from pool — "
+                "discarding and fetching a fresh one."
+            )
             try:
                 db_pool.putconn(conn, close=True)
             except Exception:
                 pass
             conn = db_pool.getconn()
         return conn
-    except Exception:
-        # Failed to actually get a connection — release the semaphore slot we just claimed
+    except Exception as e:
+        logger.error(
+            f"get_db_connection: db_pool.getconn() raised {type(e).__name__}: {e} — "
+            f"releasing semaphore slot."
+        )
         if _pool_semaphore is not None:
             _pool_semaphore.release()
         raise
