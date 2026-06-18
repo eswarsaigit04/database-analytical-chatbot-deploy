@@ -1,0 +1,21 @@
+# Build output (rebuilt inside Docker)
+node_modules/
+.next/
+
+# Secrets
+.env
+.env.local
+.env.*
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Docker meta
+Dockerfile
+.dockerignore
+
+# Misc
+*.md
+.DS_Store

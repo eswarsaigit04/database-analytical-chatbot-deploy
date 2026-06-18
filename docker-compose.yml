@@ -1,0 +1,73 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Database Analytics Chatbot — Production Compose
+#
+# On the DigitalOcean droplet (168.144.180.32):
+#   1. Place backend/.env on the server (never commit it to git)
+#   2. Run: docker-compose up --build -d
+#
+# NEXT_PUBLIC_API_URL is a build-time arg for Next.js (baked into the JS bundle)
+# Override it on the command line:
+#   NEXT_PUBLIC_API_URL=http://<ip>:5000 docker-compose up --build -d
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Flask / Gunicorn backend ───────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: analytics_backend
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./backend/.env          # secrets live on the server, never in the image
+    volumes:
+      - chroma_data:/app/storage/chroma_db
+      - dataset_storage:/app/dataset_storage
+      - user_data:/app/user_data
+      - backend_logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c",
+             "import socket; socket.create_connection(('localhost', 5000), timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # ── Next.js frontend ──────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Change this to your droplet IP / domain if it changes
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://168.144.180.32:5000}
+    container_name: analytics_frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e",
+             "require('http').get('http://localhost:3000/',(r)=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+
+# ── Named volumes (persist across container recreations) ──────────────────────
+volumes:
+  chroma_data:
+    name: analytics_chroma_data
+  dataset_storage:
+    name: analytics_dataset_storage
+  user_data:
+    name: analytics_user_data
+  backend_logs:
+    name: analytics_backend_logs

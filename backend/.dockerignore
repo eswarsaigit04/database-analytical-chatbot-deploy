@@ -1,0 +1,43 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets — never bake .env into the image; pass via --env-file or docker-compose env_file
+.env
+.env.local
+.env.old
+.env.*
+
+# Runtime data — mount these as Docker volumes instead
+chroma_db/
+storage/chroma_db/
+dataset_storage/
+user_data/
+logs/
+token_logs/
+token_traces/
+pipeline/schema_data/
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Docker meta
+Dockerfile
+.dockerignore
+
+# Misc
+*.md
+.DS_Store
