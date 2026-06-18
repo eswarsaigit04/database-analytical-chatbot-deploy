@@ -328,7 +328,8 @@ def init_upload_routes(blueprint, db_registry) -> None:
                 pipeline = MetadataPipeline()
                 t = threading.Thread(
                     target=pipeline.run,
-                    kwargs=dict(db_id=db_id, org_id=org_id, db_type="postgresql", schema_name=schema_name),
+                    kwargs=dict(db_id=db_id, org_id=org_id, db_type="postgresql",
+                                schema_name=schema_name, user_id=user_id),
                     daemon=True,
                 )
                 t.start()
