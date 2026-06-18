@@ -259,6 +259,13 @@ class MetadataPipeline:
                 except Exception as _ne:
                     logger.warning(f"sync error notification failed (non-fatal): {_ne}")
 
+        finally:
+            try:
+                from pipeline.connection_manager import close_pool
+                close_pool(db_id)
+            except Exception as e:
+                logger.warning(f"MetadataPipeline: Failed to close pool after run: {e}")
+
     # -----------------------------------------------------------------------
     # Smart sync — only re-index changed/new tables
     # -----------------------------------------------------------------------
@@ -444,3 +451,10 @@ class MetadataPipeline:
                     )
                 except Exception as _ne:
                     logger.warning(f"smart_sync error notification failed (non-fatal): {_ne}")
+
+        finally:
+            try:
+                from pipeline.connection_manager import close_pool
+                close_pool(db_id)
+            except Exception as e:
+                logger.warning(f"MetadataPipeline: Failed to close pool after smart_sync: {e}")

@@ -62,7 +62,10 @@ def _ensure_users_table():
     except Exception as e:
         logger.error(f"Auth: Failed to ensure users table — {e}")
         if conn:
-            conn.rollback()
+            try:
+                conn.rollback()
+            except Exception:
+                pass
     finally:
         if conn:
             release_db_connection(conn)
@@ -142,7 +145,10 @@ def _get_email_password_override():
                 except Exception as e:
                     logger.error(f"Auth: Failed to save signup profile — {e}\n{traceback.format_exc()}")
                     if conn:
-                        conn.rollback()
+                        try:
+                            conn.rollback()
+                        except Exception:
+                            pass
                 finally:
                     if conn:
                         release_db_connection(conn)
@@ -218,9 +224,9 @@ def init_supertokens(app):
     from supertokens_python.recipe.emailpassword import InputFormField
     from supertokens_python.framework.flask import Middleware
 
-    connection_uri = os.getenv("SUPERTOKENS_CONNECTION_URI", "http://localhost:3567")
+    connection_uri = os.getenv("SUPERTOKENS_CONNECTION_URI", "http://127.0.0.1:3567")
     
-    # Fallback to localhost if the configured connection URI hostname is not resolvable
+    # Fallback to 127.0.0.1 if the configured connection URI hostname is not resolvable
     # (e.g. 'supertokens' container name used in Docker but running Flask on host)
     import socket
     from urllib.parse import urlparse
@@ -229,11 +235,11 @@ def init_supertokens(app):
         if parsed_uri.hostname:
             socket.getaddrinfo(parsed_uri.hostname, parsed_uri.port or 80)
     except socket.gaierror:
-        logger.warning(f"Auth: SuperTokens host '{parsed_uri.hostname}' not resolvable. Falling back to localhost.")
+        logger.warning(f"Auth: SuperTokens host '{parsed_uri.hostname}' not resolvable. Falling back to 127.0.0.1.")
         if parsed_uri.port:
-            connection_uri = f"{parsed_uri.scheme}://localhost:{parsed_uri.port}"
+            connection_uri = f"{parsed_uri.scheme}://127.0.0.1:{parsed_uri.port}"
         else:
-            connection_uri = f"{parsed_uri.scheme}://localhost"
+            connection_uri = f"{parsed_uri.scheme}://127.0.0.1"
 
     api_domain = os.getenv("SUPERTOKENS_API_DOMAIN", "http://localhost:5000")
     website_domain = os.getenv("SUPERTOKENS_WEBSITE_DOMAIN", "http://localhost:3000")

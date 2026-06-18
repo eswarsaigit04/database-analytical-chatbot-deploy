@@ -147,7 +147,10 @@ class DBRegistry:
             logger.error(f"DBRegistry: Failed to ensure table — {e}")
             logger.error(traceback.format_exc())
             if conn:
-                conn.rollback()
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
         finally:
             if conn:
                 release_db_connection(conn)
@@ -193,7 +196,10 @@ class DBRegistry:
             logger.error(f"DBRegistry: register_db failed — {e}")
             logger.error(traceback.format_exc())
             if conn:
-                conn.rollback()
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
             raise
         finally:
             if conn:
@@ -288,7 +294,10 @@ class DBRegistry:
         except Exception as e:
             logger.error(f"DBRegistry: update_sync_status failed — {e}")
             if conn:
-                conn.rollback()
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
         finally:
             if conn:
                 release_db_connection(conn)
@@ -333,7 +342,10 @@ class DBRegistry:
         except Exception as e:
             logger.error(f"DBRegistry: delete_db failed — {e}")
             if conn:
-                conn.rollback()
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
             return False
         finally:
             if conn:
@@ -360,7 +372,10 @@ class DBRegistry:
         except Exception as e:
             logger.error(f"DBRegistry: set_default_db failed — {e}")
             if conn:
-                conn.rollback()
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
             raise
         finally:
             if conn:
@@ -381,7 +396,10 @@ class DBRegistry:
         except Exception as e:
             logger.error(f"DBRegistry: clear_default_db failed — {e}")
             if conn:
-                conn.rollback()
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
             raise
         finally:
             if conn:
@@ -406,7 +424,10 @@ class DBRegistry:
         except Exception as e:
             logger.error(f"DBRegistry: update_dashboard_mode failed — {e}")
             if conn:
-                conn.rollback()
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
             raise
         finally:
             if conn:
@@ -427,7 +448,10 @@ class DBRegistry:
         except Exception as e:
             logger.error(f"DBRegistry: update_display_name failed — {e}")
             if conn:
-                conn.rollback()
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
             raise
         finally:
             if conn:

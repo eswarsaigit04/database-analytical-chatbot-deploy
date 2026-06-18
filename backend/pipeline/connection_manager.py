@@ -114,10 +114,10 @@ def _build_postgres_pool(cfg: dict, db_id: str):
         f"host={cfg['host']} port={cfg['port']} dbname={cfg['database']} "
         f"user={cfg['username']} password={cfg['password']} sslmode={ssl}"
     )
-    # min=1, max=5 — balanced for shared/managed databases (DigitalOcean reserves slots for SUPERUSER)
+    # min=0, max=5 — balanced for shared/managed databases (DigitalOcean reserves slots for SUPERUSER)
     # Supports concurrent user queries + background metadata extraction
-    # 5 slots allows: 2 reserved for users + 1 metadata + 2 buffer/fallback
-    pool = pg_pool.ThreadedConnectionPool(1, 5, conn_str)
+    # Using minconn=0 prevents massive connection exhaustion when many databases are registered.
+    pool = pg_pool.ThreadedConnectionPool(0, 5, conn_str)
     pool._fallback_conn_str = conn_str
     return pool
 
