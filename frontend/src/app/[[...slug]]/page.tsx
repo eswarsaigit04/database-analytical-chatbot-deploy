@@ -139,7 +139,7 @@ interface SlugPageContentProps {
 function SlugPageContent({ slug }: SlugPageContentProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const { convs } = useChatHistory();
   const { conversationId, setConversationId, hadActiveConvRef } = useChatSession();
 
@@ -153,11 +153,15 @@ function SlugPageContent({ slug }: SlugPageContentProps) {
 
   // ── Redirect root / un-scoped paths once user is loaded ─────────────────────
   useEffect(() => {
-    if (!user) return; // wait for auth to resolve
+    if (loading) return; // wait for auth to resolve
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
     if (resolved.isRoot) {
       router.replace(scopedPath(user.org_id, user.user_id, "dashboard"));
     }
-  }, [user, resolved.isRoot]); // eslint-disable-line
+  }, [user, loading, resolved.isRoot, router]);
 
   // ── Sync view when pathname changes (browser back/fwd) ───────────────────────
   useEffect(() => {

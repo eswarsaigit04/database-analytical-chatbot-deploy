@@ -2,7 +2,7 @@ version: "3.9"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Database Analytics Chatbot — Production Compose
-# Droplet IP: 168.144.182.187
+# Droplet IP: 168.144.180.32
 #
 # Services:
 #   supertokens  — auth core (connects to DO managed PostgreSQL)
