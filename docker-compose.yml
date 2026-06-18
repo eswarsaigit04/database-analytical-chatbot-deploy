@@ -2,19 +2,33 @@ version: "3.9"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Database Analytics Chatbot — Production Compose
+# Droplet IP: 168.144.182.187
 #
-# On the DigitalOcean droplet (168.144.180.32):
-#   1. Place backend/.env on the server (never commit it to git)
-#   2. Run: docker-compose up --build -d
-#
-# NEXT_PUBLIC_API_URL is a build-time arg for Next.js (baked into the JS bundle)
-# Override it on the command line:
-#   NEXT_PUBLIC_API_URL=http://<ip>:5000 docker-compose up --build -d
+# Services:
+#   supertokens  — auth core (connects to DO managed PostgreSQL)
+#   backend      — Flask / Gunicorn API
+#   frontend     — Next.js standalone server
 # ─────────────────────────────────────────────────────────────────────────────
 
 services:
 
-  # ── Flask / Gunicorn backend ───────────────────────────────────────────────
+  # ── SuperTokens Core ────────────────────────────────────────────────────────
+  supertokens:
+    image: registry.supertokens.io/supertokens/supertokens-postgresql:9.3
+    container_name: analytics_supertokens
+    environment:
+      POSTGRESQL_CONNECTION_URI: "postgresql://doadmin:AVNS_hFkQoEOX71rdlUuvqjr@db-pgsql-blr1-00736-do-user-37471283-0.m.db.ondigitalocean.com:25060/defaultdb?sslmode=require"
+    ports:
+      - "3567:3567"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "curl -s http://localhost:3567/hello | grep -q 'Hello'"]
+      interval: 15s
+      timeout: 10s
+      start_period: 30s
+      retries: 5
+
+  # ── Flask / Gunicorn backend ─────────────────────────────────────────────────
   backend:
     build:
       context: ./backend
@@ -23,12 +37,15 @@ services:
     ports:
       - "5000:5000"
     env_file:
-      - ./backend/.env          # secrets live on the server, never in the image
+      - ./backend/.env
     volumes:
       - chroma_data:/app/storage/chroma_db
       - dataset_storage:/app/dataset_storage
       - user_data:/app/user_data
       - backend_logs:/app/logs
+    depends_on:
+      supertokens:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python3", "-c",
@@ -38,14 +55,13 @@ services:
       start_period: 60s
       retries: 3
 
-  # ── Next.js frontend ──────────────────────────────────────────────────────
+  # ── Next.js frontend ─────────────────────────────────────────────────────────
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        # Change this to your droplet IP / domain if it changes
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://168.144.180.32:5000}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://168.144.182.187:5000}
     container_name: analytics_frontend
     ports:
       - "3000:3000"
@@ -61,7 +77,7 @@ services:
       start_period: 30s
       retries: 3
 
-# ── Named volumes (persist across container recreations) ──────────────────────
+# ── Named volumes (persist across container recreations) ─────────────────────
 volumes:
   chroma_data:
     name: analytics_chroma_data
