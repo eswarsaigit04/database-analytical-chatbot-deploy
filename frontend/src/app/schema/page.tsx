@@ -45,6 +45,7 @@ function normaliseColumns(raw: ColMeta[] | Record<string, ColMeta> | undefined):
 
 export function SchemaPageContent({ embedded = false }: { embedded?: boolean } = {}) {
   const { orgId, activeDb } = useApp();
+  const { user } = useAuth();
   const dbId = activeDb?.db_id ?? "default";
 
   const [tables, setTables] = useState<TableMeta[]>([]);
