@@ -21,11 +21,13 @@ from storage import dashboard_store
 from tools.sql_execution_tool import SQLExecutionTool
 from services.preprocessor import preprocess_dataframe
 from services.schema_config_builder import load_cleaning_config
+from agents.sql_generator_agent import SQLGeneratorAgent
+from pipeline.connection_manager import fetch_db_context
 
 from . import context
 from .sql_helpers import (
-    _sanitize_pg_round, _strip_limits, _inject_period_where,
-    _repair_sql, _repair_chart, _compute_schema_fingerprint,
+    _sanitize_pg_round, _fix_nullif, _strip_limits, _inject_period_where,
+    _compute_schema_fingerprint,
 )
 from .chart_helpers import _make_chart_html, _INVALID_DATA_PREFIX
 from .schema_helpers import (
@@ -87,6 +89,109 @@ def _coerce_kpi_float(raw) -> tuple:
     # Round to 3 decimals to avoid floating-point artifacts
     rounded = round(parsed, 3)
     return rounded, None
+
+
+# ---------------------------------------------------------------------------
+# SQL execution with chatbot-style retry loop
+# ---------------------------------------------------------------------------
+
+MAX_EXEC_RETRIES = 3
+
+
+def _run_sql_with_repair(
+    sql: str,
+    comp: dict,
+    sql_tool: SQLExecutionTool,
+    db_id: str,
+    org_id: str,
+    db_type: str,
+    schema_name: str,
+    initial_error: str = None,
+) -> tuple:
+    """
+    Execute SQL with up to MAX_EXEC_RETRIES attempts using the same
+    error-injection method as the chatbot's orchestrator:
+      - On failure, the real DB error + previous SQL are passed to
+        SQLGeneratorAgent so it regenerates a corrected query.
+
+    If initial_error is provided the first attempt skips direct execution
+    and goes straight to SQLGeneratorAgent repair — used when SQL ran fine
+    but chart rendering failed due to alias mismatches.
+
+    Returns (rows, final_sql, error_str | None).
+    """
+    current_sql    = sql
+    last_error     = initial_error
+    _schema_tables = None
+    _db_context    = None
+    _agent         = None
+
+    for attempt in range(MAX_EXEC_RETRIES):
+        needs_repair = (attempt > 0) or (initial_error is not None)
+
+        if needs_repair:
+            # Lazy-load schema + DB context once per repair chain
+            if _schema_tables is None:
+                _schema_tables = _get_schema_tables(org_id, db_id) or []
+            if _db_context is None:
+                try:
+                    _db_context = fetch_db_context(db_id)
+                except Exception:
+                    _db_context = {}
+            if _agent is None:
+                _agent = SQLGeneratorAgent()
+
+            # Build a minimal understanding dict from component metadata
+            # (mirrors the QueryUnderstanding dict the chatbot passes)
+            understanding = {
+                "intent":         comp.get("intent", comp.get("title", "")),
+                "component_type": comp.get("type", ""),
+                "expected_keys":  {
+                    k: comp.get(k) or comp.get(f"_{k}")
+                    for k in ("x_key", "y_key", "label_key", "value_key")
+                    if comp.get(k) or comp.get(f"_{k}")
+                },
+            }
+            try:
+                regenerated = _agent.run(
+                    query=comp.get("intent", comp.get("title", "")),
+                    understanding=understanding,
+                    retrieved_schemas=_schema_tables,
+                    db_type=db_type,
+                    schema_name=schema_name,
+                    db_context=_db_context,
+                    previous_sql=current_sql,
+                    error=last_error,
+                )
+                if regenerated and regenerated != current_sql:
+                    current_sql = regenerated
+                    logger.info(
+                        f"[sql-repair] id={comp.get('id')} attempt {attempt + 1} "
+                        f"regenerated SQL: {current_sql[:120]}"
+                    )
+                else:
+                    break  # LLM returned identical SQL — no point retrying
+            except Exception as gen_err:
+                logger.warning(
+                    f"[sql-repair] id={comp.get('id')} SQLGeneratorAgent failed: {gen_err}"
+                )
+                break
+
+        try:
+            rows = sql_tool.run(
+                current_sql,
+                lambda: context._cm_get_connection(db_id),
+                lambda conn: context._cm_release_connection(db_id, conn),
+            )
+            return rows, current_sql, None  # success
+        except Exception as e:
+            last_error = str(e)
+            logger.warning(
+                f"[sql-repair] id={comp.get('id')} "
+                f"exec attempt {attempt + 1}/{MAX_EXEC_RETRIES}: {last_error}"
+            )
+
+    return None, current_sql, last_error
 
 
 # ---------------------------------------------------------------------------
@@ -161,7 +266,8 @@ def _execute_component(
 
     if db_type == "postgresql":
         sql = _sanitize_pg_round(sql)
-    
+    sql = _fix_nullif(sql)
+
     if not comp.get("_skip_strip_limits"):
         sql = _strip_limits(sql, comp.get("id", "unknown"))
 
@@ -186,73 +292,63 @@ def _execute_component(
     if comp_type == "kpi_card":
         sql_tool  = SQLExecutionTool()
         sql_start = time.perf_counter()
-        try:
-            rows = sql_tool.run(
-                sql,
-                lambda: context._cm_get_connection(db_id),
-                lambda conn: context._cm_release_connection(db_id, conn),
-            )
-            sql_elapsed = time.perf_counter() - sql_start
 
-            # Apply preprocessing to KPI data (handles outliers, null values, business rules)
-            df = pd.DataFrame(rows) if rows else pd.DataFrame()
-            if not df.empty:
-                _merged = {**comp, "cleaning_config": {**_schema_cfg, **comp.get("cleaning_config", {})}} if _schema_cfg else comp
-                df = preprocess_dataframe(df, _merged)
-                rows = df.to_dict(orient="records") if not df.empty else []
+        rows, sql, exec_error = _run_sql_with_repair(
+            sql, comp, sql_tool, db_id, org_id, db_type, schema_name
+        )
+        result["_sql"] = sql
 
-            # Safely extract the first scalar from the result set
-            if not rows:
-                result["error"]     = "KPI query returned no rows."
-                result["kpi_value"] = None
-            else:
-                row_values = list(rows[0].values()) if rows[0] else []
-                raw_val    = row_values[0] if row_values else None
-                coerced, coerce_err = _coerce_kpi_float(raw_val)
-                if coerce_err:
-                    result["error"]     = coerce_err
-                    result["kpi_value"] = None
-                else:
-                    result["kpi_value"]  = coerced
-                    result["kpi_format"] = comp.get("format") or comp.get("_format") or "number"
-
-            comp_elapsed = time.perf_counter() - comp_start
-            if not result.get("error"):
-                logger.info(
-                    f"[dashboard-result] id={comp.get('id')} type=kpi_card "
-                    f"value={result['kpi_value']} format={result.get('kpi_format')} "
-                    f"sql_elapsed={sql_elapsed:.3f}s total_elapsed={comp_elapsed:.3f}s"
-                )
-                _record_event(
-                    org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-                    comp_type="kpi_card", event="sql_success",
-                    sql_elapsed_ms=int(sql_elapsed * 1000),
-                    total_elapsed_ms=int(comp_elapsed * 1000),
-                )
-        except Exception as e:
+        if exec_error:
             comp_elapsed = time.perf_counter() - comp_start
             result["kpi_value"]  = None
             result["kpi_format"] = comp.get("format") or comp.get("_format") or "number"
-            result["error"] = str(e)
-            logger.warning(f"[dashboard-kpi] id={comp.get('id')} FAILED: {e}")
-            if not comp.get("_schema_repair_attempted"):
-                use_schema = comp.get("_repair_attempted", False)
-                repaired = _repair_sql(
-                    sql, str(e), comp, db_type, schema_name,
-                    org_id=org_id if use_schema else "",
-                    db_id=db_id   if use_schema else "",
-                )
-                if repaired and repaired != sql:
-                    comp_copy = dict(comp)
-                    comp_copy["_sql"] = repaired
-                    if use_schema:
-                        comp_copy["_schema_repair_attempted"] = True
-                    else:
-                        comp_copy["_repair_attempted"] = True
-                    return _execute_component(comp_copy, db_id, org_id=org_id,
-                                              db_type=db_type, period=period, schema_name=schema_name,
-                                              user_id=user_id, _schema_cfg=_schema_cfg,
-                                              _record_event=_record_event)
+            result["error"]      = exec_error
+            logger.warning(f"[dashboard-kpi] id={comp.get('id')} FAILED after retries: {exec_error}")
+            _record_event(
+                org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+                comp_type="kpi_card", event="sql_error",
+                total_elapsed_ms=int(comp_elapsed * 1000),
+                error_msg=exec_error[:500],
+            )
+            return result
+
+        sql_elapsed = time.perf_counter() - sql_start
+
+        # Apply preprocessing to KPI data (handles outliers, null values, business rules)
+        df = pd.DataFrame(rows) if rows else pd.DataFrame()
+        if not df.empty:
+            _merged = {**comp, "cleaning_config": {**_schema_cfg, **comp.get("cleaning_config", {})}} if _schema_cfg else comp
+            df = preprocess_dataframe(df, _merged)
+            rows = df.to_dict(orient="records") if not df.empty else []
+
+        # Safely extract the first scalar from the result set
+        if not rows:
+            result["error"]     = "KPI query returned no rows."
+            result["kpi_value"] = None
+        else:
+            row_values = list(rows[0].values()) if rows[0] else []
+            raw_val    = row_values[0] if row_values else None
+            coerced, coerce_err = _coerce_kpi_float(raw_val)
+            if coerce_err:
+                result["error"]     = coerce_err
+                result["kpi_value"] = None
+            else:
+                result["kpi_value"]  = coerced
+                result["kpi_format"] = comp.get("format") or comp.get("_format") or "number"
+
+        comp_elapsed = time.perf_counter() - comp_start
+        if not result.get("error"):
+            logger.info(
+                f"[dashboard-result] id={comp.get('id')} type=kpi_card "
+                f"value={result['kpi_value']} format={result.get('kpi_format')} "
+                f"sql_elapsed={sql_elapsed:.3f}s total_elapsed={comp_elapsed:.3f}s"
+            )
+            _record_event(
+                org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+                comp_type="kpi_card", event="sql_success",
+                sql_elapsed_ms=int(sql_elapsed * 1000),
+                total_elapsed_ms=int(comp_elapsed * 1000),
+            )
         return result
 
     # ── data_table ────────────────────────────────────────────────────────────
@@ -299,145 +395,119 @@ def _execute_component(
         return result
 
     # ── charts ────────────────────────────────────────────────────────────────
-    try:
-        pre_start = time.perf_counter()
-        sql_tool  = SQLExecutionTool()
-        rows = sql_tool.run(
-            sql,
-            lambda: context._cm_get_connection(db_id),
-            lambda conn: context._cm_release_connection(db_id, conn),
-        )
-        df = pd.DataFrame(rows) if rows else pd.DataFrame()
-        _merged = {**comp, "cleaning_config": {**_schema_cfg, **comp.get("cleaning_config", {})}} if _schema_cfg else comp
-        df = preprocess_dataframe(df, _merged)
+    pre_start = time.perf_counter()
+    sql_tool  = SQLExecutionTool()
+    _merged   = {**comp, "cleaning_config": {**_schema_cfg, **comp.get("cleaning_config", {})}} if _schema_cfg else comp
 
-        working_dir = Path("storage") / "dashboard_scripts" / org_id / db_id / comp.get("id", "unknown")
-        working_dir.mkdir(parents=True, exist_ok=True)
-        df.to_csv(working_dir / "data.csv", index=False)
-        (working_dir / "query.sql").write_text(sql, encoding="utf-8")
-        print("Directory path : ", working_dir)
+    rows, sql, exec_error = _run_sql_with_repair(
+        sql, comp, sql_tool, db_id, org_id, db_type, schema_name
+    )
+    result["_sql"] = sql
 
-        pre_elapsed = time.perf_counter() - pre_start
-
-        if df.empty:
-            result["error"] = "No data returned."
-            logger.warning(f"[dashboard-result] id={comp.get('id')} type={comp_type} empty DataFrame")
-            return result
-
-        html, chart_error = _make_chart_html(df, comp)
+    if exec_error:
         comp_elapsed = time.perf_counter() - comp_start
-
-        # Data validation failures are not alias errors — skip the LLM repair loop.
-        if not html and chart_error.startswith(_INVALID_DATA_PREFIX):
-            clean_err = chart_error[len(_INVALID_DATA_PREFIX):]
-            result["error"] = clean_err
-            logger.warning(f"[chart-validate] id={comp.get('id')} rejected: {clean_err}")
-            _record_event(
-                org_id=org_id, db_id=db_id, user_id=user_id,
-                comp_id=comp.get("id", "?"), comp_type=comp_type,
-                event="chart_invalid_data",
-                error_msg=clean_err[:300],
-                total_elapsed_ms=int(comp_elapsed * 1000),
-            )
-            return result
-
-        if html:
-            result["plotly_html"] = html
-            logger.info(
-                f"[dashboard-result] id={comp.get('id')} type={comp_type} "
-                f"rows={len(df)} pre={pre_elapsed:.2f}s total={comp_elapsed:.2f}s"
-            )
-            _record_event(
-                org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-                comp_type=comp_type, event="sql_success",
-                total_elapsed_ms=int(comp_elapsed * 1000),
-            )
-        else:
-            # Layer 1 already ran inside _make_chart_html.
-            # Layer 2: LLM rewrites SQL aliases to match declared keys.
-            logger.warning(
-                f"[chart-gen] id={comp.get('id')} type={comp_type} failed after Layer 1 "
-                f"— reason: {chart_error} | df_columns={list(df.columns)}"
-            )
-            if not comp.get("_chart_schema_repair_attempted"):
-                use_schema = comp.get("_chart_repair_attempted", False)
-                repaired = _repair_chart(
-                    sql, chart_error, list(df.columns), comp, db_type, schema_name,
-                    org_id=org_id if use_schema else "",
-                    db_id=db_id   if use_schema else "",
-                )
-                if repaired and repaired != sql:
-                    logger.info(f"[chart-repair] id={comp.get('id')} retrying with repaired SQL")
-                    _record_event(
-                        org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-                        comp_type=comp_type, event="chart_repaired",
-                        error_msg=str(chart_error or "")[:300],
-                    )
-                    comp_copy = dict(comp)
-                    comp_copy["_sql"] = repaired
-                    if use_schema:
-                        comp_copy["_chart_schema_repair_attempted"] = True
-                    else:
-                        comp_copy["_chart_repair_attempted"] = True
-                    return _execute_component(
-                        comp_copy, db_id, org_id=org_id, db_type=db_type,
-                        period=period, schema_name=schema_name, user_id=user_id,
-                        _schema_cfg=_schema_cfg, _record_event=_record_event,
-                    )
-
-            result["error"] = f"Chart generation failed: {chart_error}" if chart_error else "Chart generation failed."
-            _record_event(
-                org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-                comp_type=comp_type, event="chart_fail",
-                total_elapsed_ms=int((time.perf_counter() - comp_start) * 1000),
-                error_msg=str(chart_error or "")[:300],
-            )
-
-    except Exception as e:
-        comp_elapsed = time.perf_counter() - comp_start
-        logger.warning(f"[dashboard-sql] id={comp.get('id')} FAILED: {e} elapsed={comp_elapsed:.2f}s")
-
-        if comp.get("_schema_repair_attempted"):
-            result["error"] = str(e)
-            _record_event(
-                org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-                comp_type=comp_type, event="sql_error",
-                total_elapsed_ms=int(comp_elapsed * 1000),
-                error_msg=str(e)[:500],
-            )
-            return result
-
-        use_schema = comp.get("_repair_attempted", False)
-        repaired = _repair_sql(
-            sql, str(e), comp, db_type, schema_name,
-            org_id=org_id if use_schema else "",
-            db_id=db_id   if use_schema else "",
-        )
-        if repaired and repaired != sql:
-            logger.info(f"[sql-repair] id={comp.get('id')} retrying with repaired SQL")
-            _record_event(
-                org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-                comp_type=comp_type, event="sql_repaired",
-                error_msg=str(e)[:500],
-            )
-            comp_copy = dict(comp)
-            comp_copy["_sql"] = repaired
-            if use_schema:
-                comp_copy["_schema_repair_attempted"] = True
-            else:
-                comp_copy["_repair_attempted"] = True
-            return _execute_component(
-                comp_copy, db_id, org_id=org_id, db_type=db_type,
-                period=period, schema_name=schema_name, user_id=user_id,
-                _schema_cfg=_schema_cfg, _record_event=_record_event,
-            )
-
-        result["error"] = str(e)
+        result["error"] = exec_error
+        logger.warning(f"[dashboard-sql] id={comp.get('id')} FAILED after retries: {exec_error}")
         _record_event(
             org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
             comp_type=comp_type, event="sql_error",
             total_elapsed_ms=int(comp_elapsed * 1000),
-            error_msg=str(e)[:500],
+            error_msg=exec_error[:500],
+        )
+        return result
+
+    df = pd.DataFrame(rows) if rows else pd.DataFrame()
+    df = preprocess_dataframe(df, _merged)
+
+    working_dir = Path("storage") / "dashboard_scripts" / org_id / db_id / comp.get("id", "unknown")
+    working_dir.mkdir(parents=True, exist_ok=True)
+    df.to_csv(working_dir / "data.csv", index=False)
+    (working_dir / "query.sql").write_text(sql, encoding="utf-8")
+
+    pre_elapsed = time.perf_counter() - pre_start
+
+    if df.empty:
+        result["error"] = "No data returned."
+        logger.warning(f"[dashboard-result] id={comp.get('id')} type={comp_type} empty DataFrame")
+        return result
+
+    html, chart_error = _make_chart_html(df, comp)
+    comp_elapsed = time.perf_counter() - comp_start
+
+    # Data validation failure — not a SQL/alias problem, skip repair
+    if not html and chart_error.startswith(_INVALID_DATA_PREFIX):
+        clean_err = chart_error[len(_INVALID_DATA_PREFIX):]
+        result["error"] = clean_err
+        logger.warning(f"[chart-validate] id={comp.get('id')} rejected: {clean_err}")
+        _record_event(
+            org_id=org_id, db_id=db_id, user_id=user_id,
+            comp_id=comp.get("id", "?"), comp_type=comp_type,
+            event="chart_invalid_data",
+            error_msg=clean_err[:300],
+            total_elapsed_ms=int(comp_elapsed * 1000),
+        )
+        return result
+
+    if html:
+        result["plotly_html"] = html
+        logger.info(
+            f"[dashboard-result] id={comp.get('id')} type={comp_type} "
+            f"rows={len(df)} pre={pre_elapsed:.2f}s total={comp_elapsed:.2f}s"
+        )
+        _record_event(
+            org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+            comp_type=comp_type, event="sql_success",
+            total_elapsed_ms=int(comp_elapsed * 1000),
+        )
+    else:
+        # SQL ran fine but chart couldn't render — alias mismatch between SQL output
+        # and declared keys. Feed the mismatch info as an error to SQLGeneratorAgent
+        # (same chatbot error-injection pattern) and retry.
+        alias_info = ", ".join(
+            f"{k}='{v}'"
+            for k, v in [
+                ("x_key",     comp.get("x_key")     or comp.get("_x_key",     "")),
+                ("y_key",     comp.get("y_key")     or comp.get("_y_key",     "")),
+                ("label_key", comp.get("label_key") or comp.get("_label_key", "")),
+                ("value_key", comp.get("value_key") or comp.get("_value_key", "")),
+            ]
+            if v
+        )
+        alias_error = (
+            f"Chart rendering failed: {chart_error}. "
+            f"SQL returned columns: {list(df.columns)}. "
+            f"Required aliases: {alias_info}."
+        )
+        logger.warning(
+            f"[chart-gen] id={comp.get('id')} type={comp_type} alias mismatch "
+            f"— retrying with SQLGeneratorAgent | df_columns={list(df.columns)}"
+        )
+        rows2, sql2, exec_err2 = _run_sql_with_repair(
+            sql, comp, sql_tool, db_id, org_id, db_type, schema_name,
+            initial_error=alias_error,
+        )
+        if exec_err2 is None:
+            df2 = pd.DataFrame(rows2) if rows2 else pd.DataFrame()
+            df2 = preprocess_dataframe(df2, _merged)
+            if not df2.empty:
+                html2, _ = _make_chart_html(df2, comp)
+                if html2:
+                    result["plotly_html"] = html2
+                    result["_sql"]        = sql2
+                    logger.info(f"[chart-repair] id={comp.get('id')} succeeded after alias repair")
+                    _record_event(
+                        org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+                        comp_type=comp_type, event="chart_repaired",
+                        error_msg=chart_error[:300] if chart_error else "",
+                    )
+                    return result
+
+        result["error"] = f"Chart generation failed: {chart_error}" if chart_error else "Chart generation failed."
+        _record_event(
+            org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+            comp_type=comp_type, event="chart_fail",
+            total_elapsed_ms=int((time.perf_counter() - comp_start) * 1000),
+            error_msg=str(chart_error or "")[:300],
         )
 
     return result
@@ -450,7 +520,6 @@ def _execute_component(
 def _run_pipeline(org_id, db_id, db_type, schema_name, force_refresh, event_q, SENTINEL, user_id=None):
     """Background worker: generates a full dashboard and streams component events."""
     from agents.dashboard_agent import DashboardAgent
-    from pipeline.connection_manager import fetch_db_context
 
     pipeline_start = time.perf_counter()
     try:

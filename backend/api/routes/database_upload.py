@@ -286,13 +286,12 @@ def init_upload_routes(blueprint, db_registry) -> None:
                 engine.dispose()
                 return jsonify({"success": False, "error": f"Failed to load data: {e}"}), 500
 
-            # ── Step 8: Clean up temp files & engine ──────────────────────────
+            # ── Step 8: Clean up temp files (keep engine alive until registry succeeds) ──
             response_files = [
                 f for f in os.listdir(storage_dir)
                 if f not in ("schema.json", "table_creation.sql", "create_table.sql")
             ]
             shutil.rmtree(storage_dir, ignore_errors=True)
-            engine.dispose()
 
             # ── Step 9: Register as a virtual DB in the registry ──────────────
             db_config = {
@@ -309,7 +308,17 @@ def init_upload_routes(blueprint, db_registry) -> None:
                 "schema_name":   schema_name,
                 "provider":      "local_upload",
             }
-            db_id = db_registry.register_db(db_config)
+            try:
+                db_id = db_registry.register_db(db_config)
+            except Exception as reg_err:
+                # Registry insert failed — roll back the schema so the user can retry
+                # with the same display name / database name without hitting stale state.
+                logger.error(f"register_db failed, dropping schema '{schema_name}': {reg_err}")
+                _drop_schema(engine, schema_name)
+                engine.dispose()
+                raise reg_err
+
+            engine.dispose()
 
             cm_register_db(
                 db_id=db_id,

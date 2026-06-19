@@ -1,36 +1,20 @@
 """
 dashboard/sql_helpers.py
 ========================
-SQL utility functions: sanitisation, validation, period injection,
-LLM-based SQL repair, LLM-based chart repair, schema fingerprinting,
-date-bucket granularity rewriting.
+SQL utility functions: sanitisation, static fixes, period injection,
+schema fingerprinting, date-bucket granularity rewriting.
+
+SQL repair is handled by SQLGeneratorAgent (chatbot error-injection method)
+in executor.py — no separate LLM repair functions live here.
 """
 
 import hashlib
 import json
 import re
 from datetime import datetime, timedelta
-from typing import Dict, List
+from typing import Dict
 
 from utils.logger import logger
-
-# Matches any leading/trailing markdown code-fence (```sql, ```python, ```, etc.)
-_FENCE_RE = re.compile(r'^\s*```[a-z]*\s*|\s*```\s*$', re.IGNORECASE | re.MULTILINE)
-
-
-def _strip_llm_fences(text: str) -> str:
-    """
-    Remove markdown code fences that LLMs sometimes wrap SQL in.
-
-    Handles:
-      ```sql\\nSELECT ...\\n```
-      ```\\nSELECT ...\\n```
-      ```SQL\\nSELECT ...
-    Uses a regex split rather than str.strip(chars) — the latter strips
-    individual characters from a set, not a substring, so it cannot reliably
-    remove a multi-character fence prefix.
-    """
-    return _FENCE_RE.sub("", text).strip()
 
 
 # ---------------------------------------------------------------------------
@@ -99,225 +83,6 @@ def _fix_nullif(sql: str) -> str:
         return f"NULLIF({inner}, 0)"
 
     return re.sub(r"\bNULLIF\s*\(([^)]+)\)", _replace, sql, flags=re.IGNORECASE)
-
-
-# ---------------------------------------------------------------------------
-# Key alias checker
-# ---------------------------------------------------------------------------
-
-def _check_key_aliases(sql: str, comp: dict) -> List[str]:
-    """
-    Verify that every declared *_key alias appears in the SQL SELECT clause.
-    Returns a list of warning messages (empty = all good).
-    """
-    errors = []
-    comp_id   = comp.get("id", "unknown")
-    comp_type = comp.get("type", "")
-
-    if comp_type not in ("bar_chart", "line_chart", "donut_chart",
-                         "scatter_chart", "histogram"):
-        return errors
-
-    for field in ("x_key", "y_key", "label_key", "value_key"):
-        key = comp.get(field) or comp.get(f"_{field}")
-        if not key:
-            continue
-        if not re.search(r"\b" + re.escape(key) + r"\b", sql, re.IGNORECASE):
-            msg = f"id={comp_id} {field}='{key}' not found in SQL — alias mismatch"
-            logger.warning(f"[sql-validate] {msg}")
-            errors.append(msg)
-
-    return errors
-
-
-# ---------------------------------------------------------------------------
-# Schema fetcher for second-attempt repairs
-# ---------------------------------------------------------------------------
-
-def _fetch_schema_text_for_repair(org_id: str, db_id: str) -> str:
-    """
-    Build a minimal schema block (table + column names + types) for use when a
-    second repair attempt needs the real schema to resolve hallucinated names.
-    """
-    try:
-        from .schema_helpers import _get_schema_tables
-        tables = _get_schema_tables(org_id, db_id)
-        if not tables:
-            return ""
-        lines = []
-        for t in tables:
-            name = t.get("table_name", "?")
-            cols = [
-                f"{c.get('name', '?')} ({c.get('type', '?')})"
-                for c in t.get("columns", [])
-            ]
-            lines.append(f"Table: {name}\n  Columns: {', '.join(cols)}")
-        return "\n".join(lines)
-    except Exception as e:
-        logger.warning(f"[repair] could not fetch schema for second repair: {e}")
-        return ""
-
-
-# ---------------------------------------------------------------------------
-# LLM SQL repair
-# ---------------------------------------------------------------------------
-
-def _repair_sql(
-    failed_sql: str,
-    error_msg: str,
-    comp: dict,
-    db_type: str,
-    schema_name: str,
-    org_id: str = "",
-    db_id: str = "",
-) -> str:
-    """
-    LLM repair for a failed SQL query.
-
-    Tries static fixers first (zero LLM cost). Falls back to LLM repair only
-    when static fixes don't change the SQL.
-    When org_id + db_id are supplied (second-attempt call), the real schema is
-    fetched and included so the LLM can resolve hallucinated column/table names.
-    Returns corrected SQL or "" if repair fails.
-    """
-    # Static fix pass — handle known LLM error patterns without an LLM call
-    static_fixed = failed_sql
-    if db_type == "postgresql":
-        static_fixed = _sanitize_pg_round(static_fixed)
-    static_fixed = _fix_nullif(static_fixed)
-    if static_fixed != failed_sql:
-        logger.info(f"[sql-repair] id={comp.get('id')} static fix applied (no LLM needed)")
-        return static_fixed
-
-    from agents.llm_calls.global_llm_call import call_global_llm
-    from agents.llm_calls.llm_config import DASHBOARD_MODEL
-
-    comp_type  = comp.get("type", "")
-    comp_title = comp.get("title", "")
-    keys_info  = ", ".join(
-        f"{k}={comp.get(k)!r}"
-        for k in ("value_key", "x_key", "y_key", "label_key")
-        if comp.get(k)
-    )
-    intent = comp.get("intent", "")
-
-    schema_block = ""
-    if org_id and db_id:
-        schema_text = _fetch_schema_text_for_repair(org_id, db_id)
-        if schema_text:
-            schema_block = f"\nDATABASE SCHEMA:\n{schema_text}\n"
-            logger.info(f"[sql-repair] id={comp.get('id')} including schema in second repair attempt")
-
-    from prompts.loader import load
-    system_prompt = load("dashboard_prompts/sql_repair.txt")
-    human_prompt = (
-        f"Component type : {comp_type}\n"
-        f"Component title: {comp_title}\n"
-        f"Keys expected  : {keys_info}\n"
-        f"Intent         : {intent}\n"
-        f"DB type        : {db_type}   Schema: {schema_name}\n\n"
-        f"BROKEN SQL:\n{failed_sql}\n\n"
-        f"ERROR MESSAGE:\n{error_msg}\n"
-        + schema_block
-        + "\nReturn only the fixed SQL."
-    )
-
-    try:
-        repaired, _ = call_global_llm(
-            model_name=DASHBOARD_MODEL,
-            system_prompt=system_prompt,
-            human_prompt=human_prompt,
-            step_name=f"SQLRepair:{comp.get('id','?')}",
-            max_tokens=512,
-            temperature=0.0,
-        )
-        repaired = _strip_llm_fences(repaired)
-        repaired = _LIMIT_RE.sub("", repaired).strip()
-        logger.info(f"[sql-repair] id={comp.get('id')} repaired SQL: {repaired[:200]}")
-        return repaired
-    except Exception as e:
-        logger.warning(f"[sql-repair] id={comp.get('id')} repair LLM call failed: {e}")
-        return ""
-
-
-# ---------------------------------------------------------------------------
-# LLM chart repair (alias mismatch between SQL output and declared keys)
-# ---------------------------------------------------------------------------
-
-def _repair_chart(
-    failed_sql: str,
-    chart_error: str,
-    df_columns: list,
-    comp: dict,
-    db_type: str,
-    schema_name: str,
-    org_id: str = "",
-    db_id: str = "",
-) -> str:
-    """
-    LLM repair for chart generation failures (alias mismatch between SQL
-    output columns and the component's declared x_key / y_key / label_key).
-
-    When org_id + db_id are supplied (second-attempt call), the real schema is
-    fetched and appended so the LLM can resolve any hallucinated column names.
-    Returns corrected SQL, or "" if repair fails.
-    """
-    from agents.llm_calls.global_llm_call import call_global_llm
-    from agents.llm_calls.llm_config import DASHBOARD_MODEL
-
-    comp_id    = comp.get("id", "?")
-    comp_type  = comp.get("type", "")
-    comp_title = comp.get("title", "")
-
-    x_key     = comp.get("x_key")     or comp.get("_x_key")
-    y_key     = comp.get("y_key")     or comp.get("_y_key")
-    label_key = comp.get("label_key") or comp.get("_label_key")
-    value_key = comp.get("value_key") or comp.get("_value_key")
-
-    keys_info = ", ".join(
-        f"{k}={v!r}"
-        for k, v in [("x_key", x_key), ("y_key", y_key),
-                     ("label_key", label_key), ("value_key", value_key)]
-        if v
-    )
-
-    schema_block = ""
-    if org_id and db_id:
-        schema_text = _fetch_schema_text_for_repair(org_id, db_id)
-        if schema_text:
-            schema_block = f"\nDATABASE SCHEMA:\n{schema_text}\n"
-            logger.info(f"[chart-repair] id={comp_id} including schema in second repair attempt")
-
-    from prompts.loader import load
-    system_prompt = load("dashboard_prompts/chart_repair.txt")
-    human_prompt = (
-        f"Component type : {comp_type}\n"
-        f"Component title: {comp_title}\n"
-        f"Declared keys  : {keys_info}\n"
-        f"DB type        : {db_type}   Schema: {schema_name}\n\n"
-        f"DataFrame columns actually returned by SQL:\n  {df_columns}\n\n"
-        f"Chart error:\n  {chart_error}\n\n"
-        f"SQL that ran:\n{failed_sql}\n"
-        + schema_block
-        + "\nRewrite the SQL so aliases match the declared keys exactly."
-    )
-
-    try:
-        repaired, _ = call_global_llm(
-            model_name=DASHBOARD_MODEL,
-            system_prompt=system_prompt,
-            human_prompt=human_prompt,
-            step_name=f"ChartRepair:{comp_id}",
-            max_tokens=600,
-            temperature=0.0,
-        )
-        repaired = _strip_llm_fences(repaired)
-        repaired = _LIMIT_RE.sub("", repaired).strip()
-        logger.info(f"[chart-repair] id={comp_id} repaired SQL: {repaired[:200]}")
-        return repaired
-    except Exception as e:
-        logger.warning(f"[chart-repair] id={comp_id} LLM call failed: {e}")
-        return ""
 
 
 # ---------------------------------------------------------------------------
