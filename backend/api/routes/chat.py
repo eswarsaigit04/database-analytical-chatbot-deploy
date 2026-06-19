@@ -14,7 +14,7 @@ import traceback
 from flask import Blueprint, request, jsonify, Response, stream_with_context, g
 
 from utils.logger import logger
-from core.session_memory import get_or_create_session
+from core.session_memory import get_or_create_session, reset_session
 from storage.chat_store import (
     create_conversation as cs_create_conversation,
     get_conversation    as cs_get_conversation,
@@ -95,6 +95,8 @@ def handle_chat_query():
                 conversation_id = None
 
         # --- Hydrate conversation history into session memory ---
+        # Always evict any stale in-memory session so history is reloaded fresh from DB.
+        reset_session(session_id)
         mem = get_or_create_session(
             session_id=session_id, user_id=user_id, org_id=org_id,
             db_id=db_id, db_type=db_type, schema_name=schema_name
@@ -178,12 +180,13 @@ def handle_chat_query():
         ):
             try:
                 from api.routes.notifications.store import create_notification
-                conv_title = conv["title"] if conv else (query[:60] + "…" if len(query) > 60 else query)
+                _words = query.split()
+                prompt_preview = (" ".join(_words[:5]) + "…") if len(_words) > 5 else query
                 create_notification(
                     org_id=org_id,
                     user_id=user_id,
                     type="chat_completed",
-                    message=f'Query completed: "{conv_title}"',
+                    message=f'Query completed: "{prompt_preview}"',
                     metadata={"conversation_id": conversation_id, "db_id": db_id},
                 )
             except Exception as _ne:
@@ -259,6 +262,8 @@ def handle_chat_query_stream():
             conversation_id = None
 
     # --- Hydrate conversation history ---
+    # Always evict any stale in-memory session so history is reloaded fresh from DB.
+    reset_session(session_id)
     mem = get_or_create_session(
         session_id=session_id, user_id=user_id, org_id=org_id,
         db_id=db_id, db_type=db_type, schema_name=schema_name
@@ -351,12 +356,13 @@ def handle_chat_query_stream():
             ):
                 try:
                     from api.routes.notifications.store import create_notification
-                    conv_title = conv["title"] if conv else (query[:60] + "…" if len(query) > 60 else query)
+                    _words = query.split()
+                    prompt_preview = (" ".join(_words[:5]) + "…") if len(_words) > 5 else query
                     create_notification(
                         org_id=org_id,
                         user_id=user_id,
                         type="chat_completed",
-                        message=f'Query completed: "{conv_title}"',
+                        message=f'Query completed: "{prompt_preview}"',
                         metadata={"conversation_id": conversation_id, "db_id": db_id},
                     )
                 except Exception as _ne:

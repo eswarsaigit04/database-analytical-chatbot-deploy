@@ -54,8 +54,14 @@ _pools: Dict[str, object] = {}
 # Lock to prevent race conditions during pool initialization
 _pool_lock = threading.Lock()
 
-# Track fallback connection IDs so we can close them properly
-_fallback_connection_ids = set()
+# db_id → db_type, stored at pool creation so close_pool never
+# depends on get_db_config (which can fail if the registry was already evicted).
+_pool_meta: Dict[str, str] = {}
+
+# Tracks direct fallback connections (opened when pool is exhausted).
+# Stored as actual objects — not id() — so there is no risk of id reuse after GC.
+# psycopg2 connection objects are C extensions and don't support arbitrary attrs.
+_fallback_connections: set = set()
 
 
 def register_db(
@@ -100,10 +106,34 @@ def register_db(
 
 
 def get_db_config(db_id: str) -> dict:
-    """Returns the config dict for a registered db_id."""
-    if db_id not in _db_registry:
-        raise KeyError(f"db_id '{db_id}' is not registered. Call register_db() first.")
-    return _db_registry[db_id]
+    """
+    Returns the config dict for a registered db_id.
+    Falls back to registered_databases table if not in memory (e.g. after server restart).
+    """
+    if db_id in _db_registry:
+        return _db_registry[db_id]
+
+    try:
+        from pipeline.db_registry import DBRegistry
+        row = DBRegistry().get_db_config(db_id)
+        if row:
+            _db_registry[db_id] = {
+                "db_type":     row["db_type"],
+                "host":        row["host"],
+                "port":        row["port"],
+                "database":    row["database_name"],
+                "schema_name": row.get("schema_name", "public"),
+                "username":    row["username"],
+                "password":    row["password"],
+                "ssl_mode":    row.get("ssl_mode", True),
+                "org_id":      row.get("org_id", ""),
+            }
+            logger.info(f"ConnectionManager: Restored db_id='{db_id}' config from DB")
+            return _db_registry[db_id]
+    except Exception as e:
+        logger.warning(f"ConnectionManager: DB fallback for db_id='{db_id}' failed — {e}")
+
+    raise KeyError(f"db_id '{db_id}' is not registered and could not be loaded from DB.")
 
 
 def _build_postgres_pool(cfg: dict, db_id: str):
@@ -112,7 +142,8 @@ def _build_postgres_pool(cfg: dict, db_id: str):
     ssl = "require" if cfg["ssl_mode"] else "disable"
     conn_str = (
         f"host={cfg['host']} port={cfg['port']} dbname={cfg['database']} "
-        f"user={cfg['username']} password={cfg['password']} sslmode={ssl}"
+        f"user={cfg['username']} password={cfg['password']} sslmode={ssl} "
+        f"connect_timeout=10"
     )
     # min=0, max=5 — balanced for shared/managed databases (DigitalOcean reserves slots for SUPERUSER)
     # Supports concurrent user queries + background metadata extraction
@@ -170,6 +201,7 @@ def _init_pool(db_id: str) -> None:
             for attempt in range(1, _POOL_INIT_RETRY_ATTEMPTS + 1):
                 try:
                     _pools[db_id] = _build_postgres_pool(cfg, db_id)
+                    _pool_meta[db_id] = "postgresql"
                     logger.info(f"ConnectionManager: Pool initialized for db_id='{db_id}' (postgresql) on attempt {attempt}")
                     return
                 except Exception as e:
@@ -199,6 +231,7 @@ def _init_pool(db_id: str) -> None:
                 _pools[db_id] = cfg["database"]  # SQLite uses file path as "pool"
             else:
                 raise ValueError(f"Unsupported db_type: '{db_type}'")
+            _pool_meta[db_id] = db_type
             logger.info(f"ConnectionManager: Pool initialized for db_id='{db_id}' ({db_type})")
         except Exception as e:
             logger.error(f"ConnectionManager: Failed to init pool for db_id='{db_id}': {e}")
@@ -228,6 +261,13 @@ def get_connection(db_id: str):
         for attempt in range(1, _POOL_RETRY_ATTEMPTS + 1):
             try:
                 conn = pool.getconn()
+                if getattr(conn, 'closed', 0):
+                    logger.warning(f"ConnectionManager: stale connection for db_id='{db_id}' — discarding")
+                    try:
+                        pool.putconn(conn, close=True)
+                    except Exception:
+                        pass
+                    conn = pool.getconn()
                 return conn
             except pg_pool.PoolError as e:
                 # Only catch actual pool exhaustion errors
@@ -263,7 +303,7 @@ def get_connection(db_id: str):
                     user=cfg["username"], password=cfg["password"],
                     sslmode=ssl
                 )
-            _fallback_connection_ids.add(id(conn))
+            _fallback_connections.add(conn)
             return conn
         except Exception as fallback_err:
             logger.error(
@@ -295,14 +335,23 @@ def release_connection(db_id: str, conn) -> None:
         db_type = cfg["db_type"]
 
         if db_type == "postgresql":
-            if id(conn) in _fallback_connection_ids:
-                # Direct fallback — just close, don't return to pool
-                _fallback_connection_ids.remove(id(conn))
+            if conn in _fallback_connections:
+                # Direct fallback — close instead of returning to pool
+                _fallback_connections.discard(conn)
                 try:
                     conn.close()
                 except Exception:
                     pass
             else:
+                # Reset any open/errored transaction before returning to pool
+                # so the next caller never gets a dirty connection.
+                try:
+                    from psycopg2.extensions import TRANSACTION_STATUS_INERROR, TRANSACTION_STATUS_UNKNOWN
+                    tstatus = conn.get_transaction_status()
+                    if tstatus in (TRANSACTION_STATUS_INERROR, TRANSACTION_STATUS_UNKNOWN):
+                        conn.rollback()
+                except Exception:
+                    pass
                 _pools[db_id].putconn(conn)
         elif db_type == "mysql":
             conn.close()
@@ -326,8 +375,7 @@ def close_pool(db_id: str, evict_registry: bool = True) -> None:
     """
     try:
         if db_id in _pools:
-            cfg = get_db_config(db_id)
-            db_type = cfg["db_type"]
+            db_type = _pool_meta.pop(db_id, "postgresql")
             if db_type == "postgresql":
                 _pools[db_id].closeall()
             elif db_type == "oracledb":

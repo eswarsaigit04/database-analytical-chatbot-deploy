@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Database, RefreshCw, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -86,7 +86,7 @@ function SyncingState({ dbName }: { dbName: string }) {
 
 // ── DashboardView ─────────────────────────────────────────────────────────────
 
-export default function DashboardView({ onAskAI, onGetStarted }: { onAskAI: () => void; onGetStarted?: () => void }) {
+export default function DashboardView({ onAskAI, onGetStarted, isVisible = true }: { onAskAI: () => void; onGetStarted?: () => void; isVisible?: boolean }) {
   const router = useRouter();
   const { user }  = useAuth();
   const { orgId, setActiveDb } = useApp();
@@ -95,24 +95,49 @@ export default function DashboardView({ onAskAI, onGetStarted }: { onAskAI: () =
   const [selectedDb, setSelectedDb] = useState<DatabaseRecord | null>(null);
   const [dbsLoaded,  setDbsLoaded]  = useState(false);
 
+  // Single unified effect: loads DB list when visible.
+  // Fires on initial mount (isVisible=true) and on every reveal after being hidden.
+  // Skips entirely while hidden — prevents background loads when display:none.
   useEffect(() => {
-    if (!orgId) return;
+    if (!orgId || !isVisible) return;
+    let cancelled = false;
+
     listDatabases(orgId)
       .catch(() => ({ success: false, databases: [] as DatabaseRecord[] }))
       .then(r => {
-      const combined: DatabaseRecord[] = r.success ? [...r.databases] : [];
+        if (cancelled || !r.success) return;
+        const dbs: DatabaseRecord[] = r.databases;
+        setAllDbs(dbs);
 
-      setAllDbs(combined);
-      // Default selection: is_default → first synced → null
-      const picked =
-        combined.find(d => d.is_default) ??
-        combined.find(d => isSyncedDb(d)) ??
-        combined[0] ??
-        null;
-      setSelectedDb(picked);
-      if (picked) setActiveDb(picked);
-    }).finally(() => setDbsLoaded(true));
-  }, [orgId]);
+        if (!dbsLoaded) {
+          // First load — pick default/synced/first
+          const picked =
+            dbs.find(d => d.is_default) ??
+            dbs.find(d => isSyncedDb(d)) ??
+            dbs[0] ??
+            null;
+          setSelectedDb(picked);
+          if (picked) setActiveDb(picked);
+        } else {
+          // Revisit — only update selectedDb if something meaningful changed
+          const current = dbs.find(d => d.db_id === selectedDb?.db_id);
+          if (current) {
+            const changed =
+              current.sync_status  !== selectedDb?.sync_status  ||
+              current.display_name !== selectedDb?.display_name ||
+              current.is_default   !== selectedDb?.is_default;
+            if (changed) { setSelectedDb(current); setActiveDb(current); }
+          } else {
+            const pick = dbs.find(d => d.is_default) ?? dbs.find(d => isSyncedDb(d)) ?? dbs[0] ?? null;
+            setSelectedDb(pick);
+            if (pick) setActiveDb(pick);
+          }
+        }
+      })
+      .finally(() => { if (!cancelled) setDbsLoaded(true); });
+
+    return () => { cancelled = true; };
+  }, [orgId, isVisible]); // eslint-disable-line
 
   // Poll sync status if the currently selected DB is syncing
   useEffect(() => {

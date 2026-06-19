@@ -187,7 +187,8 @@ function WelcomeScreen({
 
 // ── Module-level message cache ────────────────────────────────────────────────
 
-const _msgCache = new Map<string, Message[]>();
+const _msgCache         = new Map<string, Message[]>();
+const _streamingConvIds = new Set<string>();
 
 // ── ChatInterface ─────────────────────────────────────────────────────────────
 
@@ -249,47 +250,80 @@ export default function ChatInterface({
     setProgress([]);
 
     let cancelled = false;
+    let pollIntervalId: ReturnType<typeof setInterval> | null = null;
     if (!conversationId) { setMessages([WELCOME_MESSAGE]); return; }
 
     const cached = _msgCache.get(conversationId);
     if (cached) { setMessages(cached); return; }
+
+    const mapMessages = (raw: any[]): Message[] =>
+      raw.map((m: any) => ({
+        id: m.message_id,
+        role: m.role === "system" ? "assistant" : m.role,
+        content: m.content ?? "",
+        sql: m.sql ?? undefined,
+        data: Array.isArray(m.data) ? m.data : undefined,
+        understanding: m.understanding ?? undefined,
+        query_type: m.query_type ?? undefined,
+        markdown_type: m.markdown_type ?? undefined,
+        charts: (m.charts as string[] | undefined) ?? undefined,
+        isError: m.is_error,
+      }));
 
     setHistoryLoading(true);
     getChat(conversationId)
       .then(r => {
         if (cancelled) return;
         if (r.success && r.messages) {
-          const mapped: Message[] = r.messages.map((m: any) => ({
-            id: m.message_id,
-            role: m.role === "system" ? "assistant" : m.role,
-            content: m.content ?? "",
-            sql: m.sql ?? undefined,
-            data: Array.isArray(m.data) ? m.data : undefined,
-            understanding: m.understanding ?? undefined,
-            query_type: m.query_type ?? undefined,
-            markdown_type: m.markdown_type ?? undefined,
-            charts: (m.charts as string[] | undefined) ?? undefined,
-            isError: m.is_error,
-          }));
+          const mapped = mapMessages(r.messages);
           const toShow = mapped.length ? mapped : [WELCOME_MESSAGE];
           setMessages(toShow);
           if (mapped.length) _msgCache.set(conversationId, mapped);
 
-          // Auto-resume unanswered user message (only when no stream is in flight)
           if (mapped.length > 0 && mapped[mapped.length - 1].role === "user") {
             const lastQ = mapped[mapped.length - 1].content;
-            setTimeout(() => {
-              if (!cancelled && streamTokenRef.current === tokenAtLoad) {
-                send(lastQ, conversationId);
-              }
-            }, 100);
+
+            if (_streamingConvIds.has(conversationId)) {
+              // A stream is live in the background for this conversation.
+              // Poll until the assistant response is saved — no duplicate submit.
+              setLoading(true);
+              const pollConvId = conversationId;
+              pollIntervalId = setInterval(async () => {
+                if (cancelled) { clearInterval(pollIntervalId!); pollIntervalId = null; return; }
+                try {
+                  const pr = await getChat(pollConvId);
+                  if (!pr.success || !pr.messages) return;
+                  const pMapped = mapMessages(pr.messages);
+                  if (pMapped.length > 0 && pMapped[pMapped.length - 1].role !== "user") {
+                    clearInterval(pollIntervalId!);
+                    pollIntervalId = null;
+                    if (!cancelled) {
+                      setMessages(pMapped);
+                      _msgCache.set(pollConvId, pMapped);
+                      setLoading(false);
+                      setProgress([]);
+                    }
+                  }
+                } catch {}
+              }, 2500);
+            } else {
+              // No active stream — auto-resume only for page-refresh recovery.
+              setTimeout(() => {
+                if (!cancelled && streamTokenRef.current === tokenAtLoad) {
+                  send(lastQ, conversationId);
+                }
+              }, 100);
+            }
           }
         }
       })
       .catch(() => { if (!cancelled) setMessages([WELCOME_MESSAGE]); })
       .finally(() => { if (!cancelled) setHistoryLoading(false); });
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      if (pollIntervalId) { clearInterval(pollIntervalId); pollIntervalId = null; }
+    };
   }, [conversationId]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, progress]);
@@ -346,6 +380,10 @@ export default function ChatInterface({
       } catch {}
     }
 
+    // Register the active stream so other component instances can detect it
+    // and poll instead of auto-resuming (prevents duplicate submissions).
+    if (capturedConvId) _streamingConvIds.add(capturedConvId);
+
     const onEvent = (evt: StreamEvent) => {
       if (evt.type !== "progress") return;
       if (streamTokenRef.current !== myToken) return;
@@ -397,9 +435,15 @@ export default function ChatInterface({
             if (convId) _msgCache.set(convId, next);
             return next;
           });
+        } else {
+          // Stream finished while the user was on a different conversation.
+          // Evict the stale cache entry so the next visit fetches fresh data from the API.
+          if (capturedConvId) _msgCache.delete(capturedConvId);
         }
       } else if (isSameConversation) {
         throw new Error(data.message ?? "Request failed");
+      } else {
+        if (capturedConvId) _msgCache.delete(capturedConvId);
       }
     } catch (err: unknown) {
       if (conversationIdRef.current === capturedConvId) {
@@ -408,7 +452,11 @@ export default function ChatInterface({
           content: `⚠️ ${err instanceof Error ? err.message : "Unknown error"}`,
           isError: true,
         }]);
+      } else if (capturedConvId) {
+        _msgCache.delete(capturedConvId);
       }
+    } finally {
+      if (capturedConvId) _streamingConvIds.delete(capturedConvId);
     }
 
     if (streamTokenRef.current === myToken) {

@@ -56,8 +56,8 @@ def init_upload_routes(blueprint, db_registry) -> None:
             if not database_name:
                 return jsonify({"success": False, "error": "Database name is required."}), 400
 
-            # Reject duplicate display names across all connections for this org
-            if db_registry.display_name_exists(org_id, display_name):
+            # Reject duplicate display names for this user+org (case-insensitive)
+            if db_registry.display_name_exists(org_id, user_id, display_name):
                 return jsonify({
                     "success": False,
                     "error": f"A connection named \"{display_name}\" already exists. Please choose a different name."
@@ -297,6 +297,7 @@ def init_upload_routes(blueprint, db_registry) -> None:
             # ── Step 9: Register as a virtual DB in the registry ──────────────
             db_config = {
                 "org_id":        org_id,
+                "user_id":       user_id,
                 "display_name":  display_name,
                 "db_type":       "postgresql",
                 "host":          ds_host,

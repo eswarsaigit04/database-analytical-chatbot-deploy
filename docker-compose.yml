@@ -40,11 +40,6 @@ services:
       - "5000:5000"
     env_file:
       - ./backend/.env
-    environment:
-      SUPERTOKENS_CONNECTION_URI: "http://supertokens:3567"
-      SUPERTOKENS_API_DOMAIN: "http://168.144.180.32:5000"
-      SUPERTOKENS_WEBSITE_DOMAIN: "http://168.144.180.32:3000"
-      CORS_ORIGINS: "http://168.144.180.32:3000"
     volumes:
       - chroma_data:/app/storage/chroma_db
       - dataset_storage:/app/dataset_storage

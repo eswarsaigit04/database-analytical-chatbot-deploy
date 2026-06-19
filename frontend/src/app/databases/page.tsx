@@ -20,6 +20,7 @@ import {
 import { useApp } from "@/context/AppContext";
 
 import { Button, Badge, SyncBadge, ToastContainer, useToast, PageSpinner } from "@/components/ui";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { ConfirmDialog, CONFIRM_CLOSED, type ConfirmDialogState } from "@/components/ui/ConfirmDialog";
 import { inferProvider } from "@/lib/dbUtils";
 
@@ -50,6 +51,7 @@ function SchemaView({
   db: DatabaseRecord; orgId: string; onBack: () => void;
   showToast: (type: "success" | "error" | "warning" | "info", msg: string) => void;
 }) {
+  const { user } = useAuth();
   const [tables, setTables] = useState<TableMeta[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -158,7 +160,7 @@ function SchemaView({
             {loading ? "Loading…" : `${tables.length} tables indexed`}
           </span>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <Button
             variant="danger"
             size="sm"
@@ -177,6 +179,7 @@ function SchemaView({
           >
             {syncing ? "Syncing…" : "Sync Schema"}
           </Button>
+          <NotificationBell orgId={orgId} userId={user?.user_id ?? ""} />
         </div>
       </div>
 
@@ -475,7 +478,7 @@ function DBCard({
 }
 
 /* ── Page ─────────────────────────────────────────────────────────────── */
-export function DatabasesPageContent({ dbId, schemaName }: { dbId?: string | null; schemaName?: string | null }) {
+export function DatabasesPageContent({ dbId, schemaName, embedded = false }: { dbId?: string | null; schemaName?: string | null; embedded?: boolean }) {
   const { orgId, activeDb, setActiveDb } = useApp();
   const { user } = useAuth();
   const router = useRouter();
@@ -635,11 +638,11 @@ export function DatabasesPageContent({ dbId, schemaName }: { dbId?: string | nul
     }
   };
 
-  return (
-    <AuthGuard>
+  const inner = (
+    <>
       <ConfirmDialog {...confirmState} onCancel={() => setConfirmState(CONFIRM_CLOSED)} />
       <ToastContainer toasts={toasts} onClose={dismiss} />
-      <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} />
+      {!embedded && <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} />}
       <main style={{ flex: 1, display: "flex", flexDirection: "column", height: "100vh", background: "var(--bg)" }}>
 
         {schemaDb ? (
@@ -662,13 +665,14 @@ export function DatabasesPageContent({ dbId, schemaName }: { dbId?: string | nul
                   </p>
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <Button variant="outline" size="sm" icon={<RefreshCw size={13} />} onClick={() => load()}>
                   Refresh
                 </Button>
                 <Button variant="primary" size="sm" icon={<Plus size={13} />} onClick={() => { setWizKey(k => k + 1); setShowWiz(true); }}>
                   Add Database
                 </Button>
+                <NotificationBell orgId={orgId} userId={user?.user_id ?? ""} />
               </div>
             </div>
 
@@ -838,8 +842,11 @@ export function DatabasesPageContent({ dbId, schemaName }: { dbId?: string | nul
           </motion.div>
         </div>
       )}
-    </AuthGuard>
+    </>
   );
+
+  if (embedded) return inner;
+  return <AuthGuard>{inner}</AuthGuard>;
 }
 
 export default function DatabasesPage() {

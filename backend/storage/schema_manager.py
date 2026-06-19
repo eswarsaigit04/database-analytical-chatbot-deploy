@@ -173,6 +173,17 @@ def release_db_connection(conn):
             except Exception:
                 pass
 
+        # Reset search_path so upload/schema operations can't poison the pool.
+        # RESET rolls back to the server default (public) for the next caller.
+        if not is_dead:
+            try:
+                cur = conn.cursor()
+                cur.execute("RESET search_path")
+                cur.close()
+                conn.commit()
+            except Exception:
+                is_dead = True
+
         if db_pool:
             db_pool.putconn(conn, close=is_dead)
         else:

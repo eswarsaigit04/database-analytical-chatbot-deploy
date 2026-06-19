@@ -82,21 +82,13 @@ class DBRegistry:
     Stores credentials and metadata for every user-connected database.
     """
 
-    # Class-level cache: org_id → list of db rows
-    # Avoids a DB round-trip (and pool-wait) on every /api/db/list call.
-    # Invalidated on any write (register, delete, sync status update, set default).
-    _list_cache: Dict[str, List[Dict]] = {}
-
     def __init__(self):
         self._ensure_registry_table()
-
-    def _invalidate_cache(self, org_id: str) -> None:
-        DBRegistry._list_cache.pop(org_id, None)
 
     def _ensure_registry_table(self):
         """Creates the registered_databases table if it doesn't exist."""
         query = """
-        CREATE TABLE IF NOT EXISTS registered_databases (
+        CREATE TABLE IF NOT EXISTS public.registered_databases (
             db_id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
             org_id        TEXT NOT NULL,
             display_name  TEXT NOT NULL,
@@ -115,21 +107,31 @@ class DBRegistry:
         );
         """
         alter_query = """
-        ALTER TABLE registered_databases
+        ALTER TABLE public.registered_databases
             ADD COLUMN IF NOT EXISTS is_default BOOLEAN DEFAULT FALSE;
         """
         backfill_query = """
-        UPDATE registered_databases
+        UPDATE public.registered_databases
         SET is_default = FALSE
         WHERE is_default IS NULL;
         """
         alter_mode_query = """
-        ALTER TABLE registered_databases
+        ALTER TABLE public.registered_databases
             ADD COLUMN IF NOT EXISTS dashboard_mode TEXT DEFAULT 'static';
         """
         alter_provider_query = """
-        ALTER TABLE registered_databases
+        ALTER TABLE public.registered_databases
             ADD COLUMN IF NOT EXISTS provider TEXT DEFAULT 'Self-hosted';
+        """
+        alter_user_id_query = """
+        ALTER TABLE public.registered_databases
+            ADD COLUMN IF NOT EXISTS user_id TEXT NOT NULL DEFAULT '';
+        """
+        # Case-insensitive unique constraint per (user_id, org_id, display_name).
+        # Uses a functional index because UNIQUE constraints don't support LOWER().
+        unique_index_query = """
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_registered_databases_user_org_name
+            ON public.registered_databases (user_id, org_id, LOWER(display_name));
         """
         conn = None
         try:
@@ -140,6 +142,8 @@ class DBRegistry:
             cur.execute(backfill_query)
             cur.execute(alter_mode_query)
             cur.execute(alter_provider_query)
+            cur.execute(alter_user_id_query)
+            cur.execute(unique_index_query)
             conn.commit()
             cur.close()
             logger.info("DBRegistry: 'registered_databases' table ensured.")
@@ -167,11 +171,11 @@ class DBRegistry:
             The new db_id (UUID string).
         """
         query = """
-        INSERT INTO registered_databases
-            (org_id, display_name, db_type, host, port, database_name,
+        INSERT INTO public.registered_databases
+            (org_id, user_id, display_name, db_type, host, port, database_name,
              schema_name, username, password, ssl_mode, provider)
         VALUES
-            (%(org_id)s, %(display_name)s, %(db_type)s, %(host)s, %(port)s,
+            (%(org_id)s, %(user_id)s, %(display_name)s, %(db_type)s, %(host)s, %(port)s,
              %(database_name)s, %(schema_name)s, %(username)s, %(password)s,
              %(ssl_mode)s, %(provider)s)
         RETURNING db_id;
@@ -182,32 +186,38 @@ class DBRegistry:
             config["password"] = encrypt_secret(config["password"])
 
         conn = None
-        try:
-            conn = get_db_connection()
-            cur = conn.cursor()
-            cur.execute(query, config)
-            db_id = str(cur.fetchone()[0])
-            conn.commit()
-            cur.close()
-            logger.info(f"DBRegistry: Registered db_id='{db_id}' for org='{config.get('org_id')}'")
-            self._invalidate_cache(config.get("org_id", ""))
-            return db_id
-        except Exception as e:
-            logger.error(f"DBRegistry: register_db failed — {e}")
-            logger.error(traceback.format_exc())
-            if conn:
-                try:
-                    conn.rollback()
-                except Exception:
-                    pass
-            raise
-        finally:
-            if conn:
-                release_db_connection(conn)
+        for attempt in range(1, 3):
+            try:
+                conn = get_db_connection()
+                cur = conn.cursor()
+                cur.execute(query, config)
+                db_id = str(cur.fetchone()[0])
+                conn.commit()
+                cur.close()
+                logger.info(f"DBRegistry: Registered db_id='{db_id}' for org='{config.get('org_id')}'")
+                return db_id
+            except Exception as e:
+                if conn:
+                    try: conn.rollback()
+                    except Exception: pass
+                    release_db_connection(conn)
+                    conn = None
+                import psycopg2.errors
+                if attempt == 1 and isinstance(e, psycopg2.errors.UndefinedTable):
+                    logger.warning("DBRegistry: registered_databases missing — recreating and retrying")
+                    self._ensure_registry_table()
+                    continue
+                logger.error(f"DBRegistry: register_db failed — {e}")
+                logger.error(traceback.format_exc())
+                raise
+            finally:
+                if conn:
+                    release_db_connection(conn)
+                    conn = None
 
     def get_db_config(self, db_id: str) -> Optional[Dict]:
         """Fetches the full config for a specific db_id."""
-        query = "SELECT * FROM registered_databases WHERE db_id = %s"
+        query = "SELECT * FROM public.registered_databases WHERE db_id = %s"
         conn = None
         try:
             conn = get_db_connection()
@@ -233,40 +243,24 @@ class DBRegistry:
                 release_db_connection(conn)
 
     def list_databases(self, org_id: str) -> List[Dict]:
-        """Lists all databases for an organization.
-        Returns from in-memory cache when available — zero DB connection needed.
-        Cache is invalidated on any write (register, delete, sync update, set default).
-        """
-        import time as _time
-
-        # Fast path — serve from memory, no DB connection needed
-        if org_id in DBRegistry._list_cache:
-            logger.info(f"[DBRegistry.list_databases] cache hit for org={org_id} rows={len(DBRegistry._list_cache[org_id])}")
-            return DBRegistry._list_cache[org_id]
-
+        """Lists all databases for an organization. Always reads from PostgreSQL."""
         query = """
         SELECT db_id, org_id, display_name, db_type, host, port, database_name,
                schema_name, status, is_default, dashboard_mode, provider,
                last_synced_at, created_at
-        FROM registered_databases
+        FROM public.registered_databases
         WHERE org_id = %s
         ORDER BY created_at DESC
         """
         conn = None
-        t0 = _time.perf_counter()
         try:
             conn = get_db_connection()
-            t_conn = _time.perf_counter()
             cur = conn.cursor()
             cur.execute(query, (org_id,))
             cols = [desc[0] for desc in cur.description]
             rows = cur.fetchall()
             cur.close()
-            t_query = _time.perf_counter()
-            logger.info(f"[DBRegistry.list_databases] t_pool_wait={t_conn - t0:.3f}s t_query={t_query - t_conn:.3f}s rows={len(rows)}")
-            result = [dict(zip(cols, row)) for row in rows]
-            DBRegistry._list_cache[org_id] = result
-            return result
+            return [dict(zip(cols, row)) for row in rows]
         except Exception as e:
             logger.error(f"DBRegistry: list_databases failed for org='{org_id}' — {e}")
             return []
@@ -277,7 +271,7 @@ class DBRegistry:
     def update_sync_status(self, db_id: str, status: str) -> None:
         """Updates the sync status and timestamp for a db_id."""
         query = """
-        UPDATE registered_databases
+        UPDATE public.registered_databases
         SET status = %s, last_synced_at = now()
         WHERE db_id = %s
         """
@@ -289,8 +283,6 @@ class DBRegistry:
             conn.commit()
             cur.close()
             logger.info(f"DBRegistry: db_id='{db_id}' status → '{status}'")
-            # Invalidate all org caches since we don't store org_id→db_id mapping here
-            DBRegistry._list_cache.clear()
         except Exception as e:
             logger.error(f"DBRegistry: update_sync_status failed — {e}")
             if conn:
@@ -302,18 +294,18 @@ class DBRegistry:
             if conn:
                 release_db_connection(conn)
 
-    def display_name_exists(self, org_id: str, display_name: str) -> bool:
-        """Returns True if display_name is already taken in this org (case-insensitive)."""
+    def display_name_exists(self, org_id: str, user_id: str, display_name: str) -> bool:
+        """Returns True if display_name is already taken for this user+org (case-insensitive)."""
         query = """
-        SELECT 1 FROM registered_databases
-        WHERE org_id = %s AND LOWER(display_name) = LOWER(%s)
+        SELECT 1 FROM public.registered_databases
+        WHERE org_id = %s AND user_id = %s AND LOWER(display_name) = LOWER(%s)
         LIMIT 1
         """
         conn = None
         try:
             conn = get_db_connection()
             cur = conn.cursor()
-            cur.execute(query, (org_id, display_name))
+            cur.execute(query, (org_id, user_id, display_name))
             exists = cur.fetchone() is not None
             cur.close()
             return exists
@@ -326,7 +318,7 @@ class DBRegistry:
 
     def delete_db(self, db_id: str, org_id: str) -> bool:
         """Deletes a registered database record."""
-        query = "DELETE FROM registered_databases WHERE db_id = %s AND org_id = %s"
+        query = "DELETE FROM public.registered_databases WHERE db_id = %s AND org_id = %s"
         conn = None
         try:
             conn = get_db_connection()
@@ -337,7 +329,6 @@ class DBRegistry:
             cur.close()
             if deleted:
                 logger.info(f"DBRegistry: Deleted db_id='{db_id}'")
-                self._invalidate_cache(org_id)
             return deleted
         except Exception as e:
             logger.error(f"DBRegistry: delete_db failed — {e}")
@@ -358,17 +349,16 @@ class DBRegistry:
             conn = get_db_connection()
             cur = conn.cursor()
             cur.execute(
-                "UPDATE registered_databases SET is_default = FALSE WHERE org_id = %s",
+                "UPDATE public.registered_databases SET is_default = FALSE WHERE org_id = %s",
                 (org_id,),
             )
             cur.execute(
-                "UPDATE registered_databases SET is_default = TRUE WHERE db_id = %s AND org_id = %s",
+                "UPDATE public.registered_databases SET is_default = TRUE WHERE db_id = %s AND org_id = %s",
                 (db_id, org_id),
             )
             conn.commit()
             cur.close()
             logger.info(f"DBRegistry: db_id='{db_id}' set as default for org='{org_id}'")
-            self._invalidate_cache(org_id)
         except Exception as e:
             logger.error(f"DBRegistry: set_default_db failed — {e}")
             if conn:
@@ -388,7 +378,7 @@ class DBRegistry:
             conn = get_db_connection()
             cur = conn.cursor()
             cur.execute(
-                "UPDATE registered_databases SET is_default = FALSE WHERE org_id = %s",
+                "UPDATE public.registered_databases SET is_default = FALSE WHERE org_id = %s",
                 (org_id,),
             )
             conn.commit()
@@ -414,13 +404,12 @@ class DBRegistry:
             conn = get_db_connection()
             cur = conn.cursor()
             cur.execute(
-                "UPDATE registered_databases SET dashboard_mode = %s WHERE db_id = %s AND org_id = %s",
+                "UPDATE public.registered_databases SET dashboard_mode = %s WHERE db_id = %s AND org_id = %s",
                 (mode, db_id, org_id),
             )
             conn.commit()
             cur.close()
             logger.info(f"DBRegistry: db_id='{db_id}' dashboard_mode → '{mode}'")
-            self._invalidate_cache(org_id)
         except Exception as e:
             logger.error(f"DBRegistry: update_dashboard_mode failed — {e}")
             if conn:
@@ -435,7 +424,7 @@ class DBRegistry:
 
     def update_display_name(self, db_id: str, org_id: str, display_name: str) -> None:
         """Updates the display name of a registered database."""
-        query = "UPDATE registered_databases SET display_name = %s WHERE db_id = %s AND org_id = %s"
+        query = "UPDATE public.registered_databases SET display_name = %s WHERE db_id = %s AND org_id = %s"
         conn = None
         try:
             conn = get_db_connection()
@@ -444,7 +433,6 @@ class DBRegistry:
             conn.commit()
             cur.close()
             logger.info(f"DBRegistry: db_id='{db_id}' display_name → '{display_name}'")
-            self._invalidate_cache(org_id)
         except Exception as e:
             logger.error(f"DBRegistry: update_display_name failed — {e}")
             if conn:
@@ -459,7 +447,7 @@ class DBRegistry:
 
     def get_all_databases(self) -> list:
         """Returns all registered database rows (all orgs)."""
-        query = "SELECT * FROM registered_databases ORDER BY created_at"
+        query = "SELECT * FROM public.registered_databases ORDER BY created_at"
         conn = None
         try:
             conn = get_db_connection()

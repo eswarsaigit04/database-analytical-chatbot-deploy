@@ -19,6 +19,8 @@ import { DatabasesPageContent } from "@/app/databases/page";
 import { SchemaPageContent }    from "@/app/schema/page";
 import { SettingsPageContent }  from "@/app/settings/page";
 
+const AUX_FEATURES = new Set(["databases", "schema", "settings"]);
+
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
 const injectChartAnimation = (html: string) => {
@@ -151,6 +153,20 @@ function SlugPageContent({ slug }: SlugPageContentProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [expandedChart, setExpandedChart] = useState<{ html: string; title: string } | null>(null);
 
+  // Lazy-mount aux pages (databases / schema / settings) on first visit.
+  // Once mounted they stay alive and are shown/hidden with CSS only.
+  const [visitedFeatures, setVisitedFeatures] = useState<Set<string>>(
+    () => new Set([resolved.feature || "dashboard"])
+  );
+  useEffect(() => {
+    const f = resolved.feature || "dashboard";
+    setVisitedFeatures(prev => prev.has(f) ? prev : new Set([...prev, f]));
+  }, [resolved.feature]);
+
+  const activeFeature   = resolved.feature || "dashboard";
+  const isAuxFeature    = AUX_FEATURES.has(activeFeature);
+  const isDashboardVisible = !isAuxFeature && view === "dashboard";
+
   // ── Redirect root / un-scoped paths once user is loaded ─────────────────────
   useEffect(() => {
     if (loading) return; // wait for auth to resolve
@@ -261,12 +277,6 @@ function SlugPageContent({ slug }: SlugPageContentProps) {
   // While auth is loading or we are about to redirect from root, show spinner
   if (resolved.isRoot) return <PageSpinner />;
 
-  // Feature pages that own their own AuthGuard + Sidebar — render directly
-  // so we don't get a double-sidebar from wrapping in the shared layout below.
-  if (resolved.feature === "databases") return <DatabasesPageContent dbId={resolved.dbId} schemaName={resolved.schemaName} />;
-  if (resolved.feature === "schema")    return <SchemaPageContent />;
-  if (resolved.feature === "settings")  return <SettingsPageContent />;
-
   return (
     <AuthGuard>
       <Sidebar
@@ -312,13 +322,13 @@ function SlugPageContent({ slug }: SlugPageContentProps) {
           </div>
         ) : (
           <>
-            {/* Dashboard — always mounted, hidden when in chat */}
-            <div style={{ display: view === "dashboard" ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
-              <DashboardView onAskAI={handleAskAI} onGetStarted={handleAskAI} />
+            {/* Dashboard — always mounted, hidden when aux page or chat is active */}
+            <div style={{ display: isDashboardVisible ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
+              <DashboardView isVisible={isDashboardVisible} onAskAI={handleAskAI} onGetStarted={handleAskAI} />
             </div>
 
-            {/* Chat — always mounted, hidden when on dashboard */}
-            <div style={{ display: view === "chat" ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%" }}>
+            {/* Chat — always mounted, hidden when aux page or dashboard is active */}
+            <div style={{ display: (!isAuxFeature && view === "chat") ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%" }}>
               <ChatHeader orgId={orgId} userId={userId} />
               <ChatInterface
                 conversationId={conversationId}
@@ -327,6 +337,27 @@ function SlugPageContent({ slug }: SlugPageContentProps) {
                 onExpandChart={toggleExpand}
               />
             </div>
+
+            {/* Databases — lazy mounted on first visit, CSS-toggled thereafter */}
+            {visitedFeatures.has("databases") && (
+              <div style={{ display: activeFeature === "databases" ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
+                <DatabasesPageContent embedded dbId={resolved.dbId} schemaName={resolved.schemaName} />
+              </div>
+            )}
+
+            {/* Schema — lazy mounted on first visit */}
+            {visitedFeatures.has("schema") && (
+              <div style={{ display: activeFeature === "schema" ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
+                <SchemaPageContent embedded />
+              </div>
+            )}
+
+            {/* Settings — lazy mounted on first visit */}
+            {visitedFeatures.has("settings") && (
+              <div style={{ display: activeFeature === "settings" ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
+                <SettingsPageContent embedded />
+              </div>
+            )}
           </>
         )}
       </main>

@@ -11,6 +11,7 @@ import AuthGuard from "@/components/shared/AuthGuard";
 import { inspectSchema, syncSchema, resetSchema } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { ConfirmDialog, CONFIRM_CLOSED, type ConfirmDialogState } from "@/components/ui/ConfirmDialog";
 import { ToastContainer, useToast } from "@/components/ui";
 
@@ -42,7 +43,7 @@ function normaliseColumns(raw: ColMeta[] | Record<string, ColMeta> | undefined):
   });
 }
 
-export function SchemaPageContent() {
+export function SchemaPageContent({ embedded = false }: { embedded?: boolean } = {}) {
   const { orgId, activeDb } = useApp();
   const dbId = activeDb?.db_id ?? "default";
 
@@ -104,11 +105,11 @@ export function SchemaPageContent() {
 
   const filtered = tables.filter(t => t.table_name.toLowerCase().includes(search.toLowerCase()));
 
-  return (
-    <AuthGuard>
+  const inner = (
+    <>
       <ConfirmDialog {...confirmState} onCancel={() => setConfirmState(CONFIRM_CLOSED)} />
       <ToastContainer toasts={toasts} onClose={dismiss} />
-      <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} />
+      {!embedded && <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} />}
       <main>
         <div className="page-header">
           <div>
@@ -117,7 +118,7 @@ export function SchemaPageContent() {
               {activeDb ? `${activeDb.display_name} · ${tables.length} tables indexed` : "No database selected"}
             </p>
           </div>
-          <div style={{ display: "flex", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <button className="btn btn-danger" onClick={handleReset} disabled={syncing || !activeDb}
               style={{ fontSize: "0.8rem", padding: "7px 13px" }}>
               <RotateCcw size={13} /> Reset
@@ -126,6 +127,7 @@ export function SchemaPageContent() {
               style={{ fontSize: "0.8rem", padding: "7px 16px" }}>
               {syncing ? <><Loader2 size={13} className="spin" /> Syncing…</> : <><RefreshCw size={13} /> Sync Schema</>}
             </button>
+            <NotificationBell orgId={user?.org_id ?? ""} userId={user?.user_id ?? ""} />
           </div>
         </div>
 
@@ -226,8 +228,11 @@ export function SchemaPageContent() {
           )}
         </div>
       </main>
-    </AuthGuard>
+    </>
   );
+
+  if (embedded) return inner;
+  return <AuthGuard>{inner}</AuthGuard>;
 }
 
 export default SchemaPageContent;

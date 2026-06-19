@@ -50,9 +50,38 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from utils.logger import logger
+from storage.schema_manager import get_db_connection, release_db_connection
 
 
+# Filesystem path kept only for one-time migration reads of pre-existing configs.
 _CONFIG_DIR = Path("storage") / "cleaning_configs"
+
+
+def _ensure_table() -> None:
+    """Create cleaning_configs table if it doesn't exist."""
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS cleaning_configs (
+                org_id     TEXT NOT NULL,
+                db_id      TEXT NOT NULL,
+                config     JSONB NOT NULL DEFAULT '{}',
+                updated_at TIMESTAMPTZ DEFAULT now(),
+                PRIMARY KEY (org_id, db_id)
+            )
+        """)
+        conn.commit()
+        cur.close()
+    except Exception as e:
+        logger.warning(f"[schema_config_builder] Could not ensure table: {e}")
+        if conn:
+            try: conn.rollback()
+            except Exception: pass
+    finally:
+        if conn:
+            release_db_connection(conn)
 
 
 # ---------------------------------------------------------------------------
@@ -153,40 +182,94 @@ def write_cleaning_config(
     org_id: str,
     db_id: str,
 ) -> None:
-    """Build and persist the cleaning config for one org+db pair."""
+    """Build and persist the cleaning config for one org+db pair (PostgreSQL)."""
+    config = schema_to_cleaning_config(table_schemas)
+    conn = None
     try:
-        config  = schema_to_cleaning_config(table_schemas)
-        out_dir = _CONFIG_DIR / org_id
-        out_dir.mkdir(parents=True, exist_ok=True)
-        out_path = out_dir / f"{db_id}.json"
-        out_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
+        _ensure_table()
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("""
+            INSERT INTO cleaning_configs (org_id, db_id, config, updated_at)
+            VALUES (%s, %s, %s, now())
+            ON CONFLICT (org_id, db_id) DO UPDATE
+                SET config = EXCLUDED.config, updated_at = now()
+        """, (org_id, db_id, json.dumps(config)))
+        conn.commit()
+        cur.close()
         logger.info(
-            f"[schema_config_builder] Saved cleaning config → {out_path} "
-            f"({len(config['custom_rules'])} rules, "
-            f"{len(config['columns'])} col overrides)"
+            f"[schema_config_builder] Saved cleaning config to DB "
+            f"org={org_id} db={db_id} "
+            f"({len(config['custom_rules'])} rules, {len(config['columns'])} col overrides)"
         )
     except Exception as e:
-        logger.warning(
-            f"[schema_config_builder] Failed to write config "
-            f"org={org_id} db={db_id}: {e}"
-        )
+        logger.warning(f"[schema_config_builder] Failed to write config org={org_id} db={db_id}: {e}")
+        if conn:
+            try: conn.rollback()
+            except Exception: pass
+    finally:
+        if conn:
+            release_db_connection(conn)
 
 
 def load_cleaning_config(org_id: str, db_id: str) -> Dict[str, Any]:
     """
-    Load cached cleaning config from disk.
-    Returns {} if the file doesn't exist (pre-first-sync or write failed).
-    In that case the preprocessor falls back to its defaults — same
-    behaviour as before this feature was added.
+    Load cleaning config from PostgreSQL.
+    Falls back to legacy filesystem path for one-time migration of pre-existing configs.
+    Returns {} if neither source has a config — preprocessor falls back to its defaults.
     """
-    path = _CONFIG_DIR / org_id / f"{db_id}.json"
-    if not path.exists():
-        return {}
+    conn = None
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except Exception as e:
-        logger.warning(
-            f"[schema_config_builder] Failed to load config "
-            f"org={org_id} db={db_id}: {e}"
+        _ensure_table()
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT config FROM cleaning_configs WHERE org_id = %s AND db_id = %s",
+            (org_id, db_id),
         )
-        return {}
+        row = cur.fetchone()
+        cur.close()
+        if row:
+            return row[0] if isinstance(row[0], dict) else json.loads(row[0])
+    except Exception as e:
+        logger.warning(f"[schema_config_builder] DB load failed org={org_id} db={db_id}: {e}")
+    finally:
+        if conn:
+            release_db_connection(conn)
+
+    # Filesystem fallback — migrate existing config to DB on first read
+    path = _CONFIG_DIR / org_id / f"{db_id}.json"
+    if path.exists():
+        try:
+            config = json.loads(path.read_text(encoding="utf-8"))
+            logger.info(f"[schema_config_builder] Migrating filesystem config to DB org={org_id} db={db_id}")
+            _write_config_to_db(org_id, db_id, config)
+            return config
+        except Exception as e:
+            logger.warning(f"[schema_config_builder] Filesystem fallback failed org={org_id} db={db_id}: {e}")
+
+    return {}
+
+
+def _write_config_to_db(org_id: str, db_id: str, config: Dict[str, Any]) -> None:
+    """Internal helper — write a pre-built config dict directly to DB (used for migration)."""
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("""
+            INSERT INTO cleaning_configs (org_id, db_id, config, updated_at)
+            VALUES (%s, %s, %s, now())
+            ON CONFLICT (org_id, db_id) DO UPDATE
+                SET config = EXCLUDED.config, updated_at = now()
+        """, (org_id, db_id, json.dumps(config)))
+        conn.commit()
+        cur.close()
+    except Exception as e:
+        logger.warning(f"[schema_config_builder] Migration write failed org={org_id} db={db_id}: {e}")
+        if conn:
+            try: conn.rollback()
+            except Exception: pass
+    finally:
+        if conn:
+            release_db_connection(conn)

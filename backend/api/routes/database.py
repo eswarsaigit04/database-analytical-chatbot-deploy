@@ -128,9 +128,10 @@ def register_database():
         schema_name = d.get("schema_name", "public")
         db_type     = d["db_type"]
         org_id      = d["org_id"]
+        user_id     = getattr(g, "user_id", "")
 
-        # 1. Reject duplicate display names within the org (case-insensitive)
-        if db_registry.display_name_exists(org_id, d["display_name"]):
+        # 1. Reject duplicate display names for this user+org (case-insensitive)
+        if db_registry.display_name_exists(org_id, user_id, d["display_name"]):
             return jsonify({
                 "success": False,
                 "error": f"A connection named \"{d['display_name']}\" already exists. Please choose a different name."
@@ -153,6 +154,7 @@ def register_database():
         # 2. Save to registry
         config = {
             "org_id":        org_id,
+            "user_id":       user_id,
             "display_name":  d["display_name"],
             "db_type":       db_type,
             "host":          d["host"],

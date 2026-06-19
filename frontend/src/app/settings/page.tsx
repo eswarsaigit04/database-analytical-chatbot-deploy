@@ -5,6 +5,8 @@ import { getOrgSettings, updateOrgSettings, OrgSettings } from "@/lib/api";
 import { Settings, Save, RotateCcw, AlertCircle } from "lucide-react";
 import Sidebar from "@/components/layout/Sidebar";
 import AuthGuard from "@/components/shared/AuthGuard";
+import { useAuth } from "@/context/AuthContext";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ToastContainer, useToast } from "@/components/ui";
@@ -17,7 +19,8 @@ const FORMAT_OPTIONS = [
   { value: "table",     label: "Table",           desc: "Structured data will be shown in a markdown table." },
 ];
 
-export function SettingsPageContent() {
+export function SettingsPageContent({ embedded = false }: { embedded?: boolean } = {}) {
+  const { user } = useAuth();
   const [loading,   setLoading]   = useState(true);
   const [saving,    setSaving]    = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -74,10 +77,10 @@ export function SettingsPageContent() {
     });
   };
 
-  return (
-    <AuthGuard>
+  const inner = (
+    <>
       <ConfirmDialog {...confirmState} onCancel={() => setConfirmState(CONFIRM_CLOSED)} />
-      <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} />
+      {!embedded && <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(v => !v)} />}
 
       <main style={{ flex: 1, display: "flex", flexDirection: "column", height: "100vh", background: "var(--bg)" }}>
 
@@ -101,6 +104,7 @@ export function SettingsPageContent() {
               </p>
             </div>
           </div>
+          <NotificationBell orgId={user?.org_id ?? ""} userId={user?.user_id ?? ""} />
         </div>
 
         <ToastContainer toasts={toasts} onClose={dismiss} />
@@ -208,8 +212,11 @@ export function SettingsPageContent() {
           </div>
         </div>
       </main>
-    </AuthGuard>
+    </>
   );
+
+  if (embedded) return inner;
+  return <AuthGuard>{inner}</AuthGuard>;
 }
 
 export default SettingsPageContent;
