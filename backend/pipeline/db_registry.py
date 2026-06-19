@@ -86,65 +86,70 @@ class DBRegistry:
         self._ensure_registry_table()
 
     def _ensure_registry_table(self):
-        """Creates the registered_databases table if it doesn't exist."""
-        query = """
-        CREATE TABLE IF NOT EXISTS public.registered_databases (
-            db_id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            org_id        TEXT NOT NULL,
-            display_name  TEXT NOT NULL,
-            db_type       TEXT NOT NULL,
-            host          TEXT,
-            port          INTEGER,
-            database_name TEXT,
-            schema_name   TEXT,
-            username      TEXT,
-            password      TEXT,
-            ssl_mode      BOOLEAN DEFAULT TRUE,
-            status        TEXT DEFAULT 'pending',
-            is_default    BOOLEAN DEFAULT FALSE,
-            last_synced_at TIMESTAMPTZ,
-            created_at    TIMESTAMPTZ DEFAULT now()
-        );
-        """
-        alter_query = """
-        ALTER TABLE public.registered_databases
-            ADD COLUMN IF NOT EXISTS is_default BOOLEAN DEFAULT FALSE;
-        """
-        backfill_query = """
-        UPDATE public.registered_databases
-        SET is_default = FALSE
-        WHERE is_default IS NULL;
-        """
-        alter_mode_query = """
-        ALTER TABLE public.registered_databases
-            ADD COLUMN IF NOT EXISTS dashboard_mode TEXT DEFAULT 'static';
-        """
-        alter_provider_query = """
-        ALTER TABLE public.registered_databases
-            ADD COLUMN IF NOT EXISTS provider TEXT DEFAULT 'Self-hosted';
-        """
-        alter_user_id_query = """
-        ALTER TABLE public.registered_databases
-            ADD COLUMN IF NOT EXISTS user_id TEXT NOT NULL DEFAULT '';
-        """
-        # Case-insensitive unique constraint per (user_id, org_id, display_name).
-        # Uses a functional index because UNIQUE constraints don't support LOWER().
-        unique_index_query = """
-        CREATE UNIQUE INDEX IF NOT EXISTS uq_registered_databases_user_org_name
-            ON public.registered_databases (user_id, org_id, LOWER(display_name));
-        """
+        """Creates the registered_databases table and applies all column migrations."""
         conn = None
         try:
             conn = get_db_connection()
             cur = conn.cursor()
-            cur.execute(query)
-            cur.execute(alter_query)
-            cur.execute(backfill_query)
-            cur.execute(alter_mode_query)
-            cur.execute(alter_provider_query)
-            cur.execute(alter_user_id_query)
-            cur.execute(unique_index_query)
+
+            # ── Step 1: Create table + safe column additions (single commit) ──
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS public.registered_databases (
+                    db_id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                    org_id        TEXT NOT NULL,
+                    display_name  TEXT NOT NULL,
+                    db_type       TEXT NOT NULL,
+                    host          TEXT,
+                    port          INTEGER,
+                    database_name TEXT,
+                    schema_name   TEXT,
+                    username      TEXT,
+                    password      TEXT,
+                    ssl_mode      BOOLEAN DEFAULT TRUE,
+                    status        TEXT DEFAULT 'pending',
+                    is_default    BOOLEAN DEFAULT FALSE,
+                    last_synced_at TIMESTAMPTZ,
+                    created_at    TIMESTAMPTZ DEFAULT now()
+                );
+            """)
+            cur.execute("""
+                ALTER TABLE public.registered_databases
+                    ADD COLUMN IF NOT EXISTS is_default BOOLEAN DEFAULT FALSE;
+            """)
+            cur.execute("""
+                UPDATE public.registered_databases SET is_default = FALSE
+                WHERE is_default IS NULL;
+            """)
+            cur.execute("""
+                ALTER TABLE public.registered_databases
+                    ADD COLUMN IF NOT EXISTS dashboard_mode TEXT DEFAULT 'static';
+            """)
+            cur.execute("""
+                ALTER TABLE public.registered_databases
+                    ADD COLUMN IF NOT EXISTS provider TEXT DEFAULT 'Self-hosted';
+            """)
+            cur.execute("""
+                ALTER TABLE public.registered_databases
+                    ADD COLUMN IF NOT EXISTS user_id TEXT NOT NULL DEFAULT '';
+            """)
             conn.commit()
+            logger.info("DBRegistry: 'registered_databases' schema migrations applied.")
+
+            # ── Step 2: Unique index — separate commit so column additions survive ──
+            # If existing rows have duplicate (user_id='', org_id, display_name) from
+            # before user_id was added, skip index creation rather than blocking inserts.
+            try:
+                cur.execute("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS uq_registered_databases_user_org_name
+                        ON public.registered_databases (user_id, org_id, LOWER(display_name));
+                """)
+                conn.commit()
+            except Exception as idx_err:
+                conn.rollback()
+                logger.warning(
+                    f"DBRegistry: skipped unique index (duplicate legacy rows detected): {idx_err}"
+                )
+
             cur.close()
             logger.info("DBRegistry: 'registered_databases' table ensured.")
         except Exception as e:
@@ -203,8 +208,8 @@ class DBRegistry:
                     release_db_connection(conn)
                     conn = None
                 import psycopg2.errors
-                if attempt == 1 and isinstance(e, psycopg2.errors.UndefinedTable):
-                    logger.warning("DBRegistry: registered_databases missing — recreating and retrying")
+                if attempt == 1 and isinstance(e, (psycopg2.errors.UndefinedTable, psycopg2.errors.UndefinedColumn)):
+                    logger.warning(f"DBRegistry: table or column missing — recreating and retrying. Error: {e}")
                     self._ensure_registry_table()
                     continue
                 logger.error(f"DBRegistry: register_db failed — {e}")
