@@ -456,15 +456,13 @@ export default function MessageBubble({
         </div>
       ) : (
         <div style={{ width: "100%" }}>
-          {/* AI text — type6 is a chart caption rendered inside the chart card, not here */}
-          {m.markdown_type !== "type6_minimal_narrative" && (
-            <MarkdownRenderer
-              content={m.content}
-              markdownType={m.markdown_type}
-              isError={m.isError}
-              hasData={!!m.data && m.data.length > 0}
-            />
-          )}
+          {/* AI text — always rendered above charts and tables */}
+          <MarkdownRenderer
+            content={m.content}
+            markdownType={m.markdown_type}
+            isError={m.isError}
+            hasData={!!m.data && m.data.length > 0}
+          />
 
           {/* Raw LLM output debug panel */}
           {!m.streaming && (
@@ -540,7 +538,6 @@ export default function MessageBubble({
           {m.charts && m.charts.length > 0 && (() => {
             const valid = m.charts.filter(isValidChartHtml);
             if (valid.length === 0) return null;
-            const isCaption = m.markdown_type === "type6_minimal_narrative";
             return (
               <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 14 }}>
                 {valid.map((html, idx) => {
@@ -578,20 +575,6 @@ export default function MessageBubble({
                           <Maximize2 size={12} />Full View
                         </button>
                       </div>
-
-                      {/* type6 caption — rendered inside the card, above the iframe */}
-                      {isCaption && idx === 0 && (
-                        <div style={{
-                          padding: "8px 16px",
-                          borderBottom: "1px solid var(--card-border)",
-                          background: "rgba(46,125,50,0.03)",
-                        }}>
-                          <MarkdownRenderer
-                            content={m.content}
-                            markdownType="type6_minimal_narrative"
-                          />
-                        </div>
-                      )}
 
                       {/* Chart iframe */}
                       <div style={{ padding: 12 }}>

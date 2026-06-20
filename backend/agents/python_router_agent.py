@@ -8,7 +8,7 @@ import traceback
 import json
 
 
-SYSTEM_PROMPT = load("agent_prompts/query/route_python.txt")
+SYSTEM_PROMPT = load("agents/query/analysis_router.txt")
 
 
 class PythonRouterAgent:

@@ -8,7 +8,7 @@ import traceback
 import json
 
 
-SYSTEM_PROMPT = load("agent_prompts/query/db_classify.txt")
+SYSTEM_PROMPT = load("agents/query/complexity_classifier.txt")
 
 
 class DBQueryClassifierAgent:

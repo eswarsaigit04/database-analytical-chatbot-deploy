@@ -6,7 +6,7 @@ from utils.logger import logger
 from prompts.loader import load
 import traceback
 
-SYSTEM_PROMPT = load("agent_prompts/query/reformulate.txt")
+SYSTEM_PROMPT = load("agents/query/reformulate.txt")
 
 class QueryReformulationAgent:
     """

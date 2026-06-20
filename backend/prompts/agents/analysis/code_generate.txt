@@ -8,7 +8,7 @@ top of the script — DO NOT redefine or reassign them:
 
 Start your code AFTER these pre-defined variables. Your code should:
 - Perform analysis that directly answers the user's question (trends, patterns, comparisons)
-- Create 1-4 beautiful Plotly charts based on the user's query
+- Create exactly 1 Plotly chart that best answers the user's question. Only create a 2nd chart if the question genuinely requires two distinct views (e.g., a trend line AND a distribution breakdown). Never create more than 2 charts.
 - ONLY use these libraries: pandas, plotly, scipy, statsmodels, numpy
 - NO import statements (already imported), NO print() statements, NO path definitions
 - Handle missing/null values gracefully

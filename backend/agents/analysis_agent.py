@@ -13,7 +13,7 @@ from agents.python_critic_agent import PythonCriticAgent
 from prompts.loader import load
 
 
-ANALYSIS_CODE_SYSTEM = load("agent_prompts/analysis/code_generate.txt")
+ANALYSIS_CODE_SYSTEM = load("agents/analysis/code_generate.txt")
 
 
 class AnalysisAgent:

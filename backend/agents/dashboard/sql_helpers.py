@@ -168,7 +168,7 @@ def repair_sql(
     intent = comp.get("intent", "")
 
     from prompts.loader import load
-    system_prompt = load("dashboard_prompts/sql_repair.txt")
+    system_prompt = load("agents/dashboard/sql_repair.txt")
     human_prompt = (
         f"Component type : {comp_type}\n"
         f"Component title: {comp_title}\n"

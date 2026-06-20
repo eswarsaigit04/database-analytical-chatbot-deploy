@@ -162,9 +162,9 @@ def get_dashboard(org_id: str, db_id: str) -> Optional[Dict[str, Any]]:
                 return None
         
         logger.info(f"Dashboard for {org_id} and {db_id} found in cache.")
-        logger.info(f"Dashboard title: {title}")
-        logger.info(f"Dashboard components: {components}")
-        logger.info(f"Dashboard generated at: {generated_at}")
+        # logger.info(f"Dashboard title: {title}")
+        # logger.info(f"Dashboard components: {components}")
+        # logger.info(f"Dashboard generated at: {generated_at}")
 
         return {
             "title": title or "Database Dashboard",

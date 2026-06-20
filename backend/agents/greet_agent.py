@@ -7,7 +7,7 @@ from prompts.loader import load
 import traceback
 
 
-SYSTEM_PROMPT = load("agent_prompts/routing/greet.txt")
+SYSTEM_PROMPT = load("agents/classification/greeting.txt")
 
 
 class GreetAgent:

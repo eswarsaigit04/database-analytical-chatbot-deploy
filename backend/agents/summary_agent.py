@@ -9,17 +9,17 @@ import traceback
 
 
 # ── Base prompt (contains {FORMAT_STYLE} and {PERSONALISATION} placeholders) ──
-_BASE_PROMPT = load("agent_prompts/analysis/summarize.txt")
+_BASE_PROMPT = load("agents/analysis/summarize.txt")
 
 # ── Pre-load all 7 markdown style files at import time (avoid repeated I/O) ──
 _MARKDOWN_STYLES: dict[str, str] = {
-    "type1_plain":            load("agent_prompts/analysis/markdown/type1_plain.txt"),
-    "type2_bold_metric":      load("agent_prompts/analysis/markdown/type2_bold_metric.txt"),
-    "type3_bold_bullets":     load("agent_prompts/analysis/markdown/type3_bold_bullets.txt"),
-    "type4_numbered_ranking": load("agent_prompts/analysis/markdown/type4_numbered_ranking.txt"),
-    "type5_table":            load("agent_prompts/analysis/markdown/type5_table.txt"),
-    "type6_minimal_narrative":load("agent_prompts/analysis/markdown/type6_minimal_narrative.txt"),
-    "type7_sectioned":        load("agent_prompts/analysis/markdown/type7_sectioned.txt"),
+    "type1_plain":            load("agents/analysis/response_formats/plain.txt"),
+    "type2_bold_metric":      load("agents/analysis/response_formats/bold_metric.txt"),
+    "type3_bold_bullets":     load("agents/analysis/response_formats/bold_bullets.txt"),
+    "type4_numbered_ranking": load("agents/analysis/response_formats/numbered_ranking.txt"),
+    "type5_table":            load("agents/analysis/response_formats/table.txt"),
+    "type6_minimal_narrative":load("agents/analysis/response_formats/minimal_narrative.txt"),
+    "type7_sectioned":        load("agents/analysis/response_formats/sectioned.txt"),
 }
 
 

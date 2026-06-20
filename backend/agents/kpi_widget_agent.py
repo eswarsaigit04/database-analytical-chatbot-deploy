@@ -24,7 +24,7 @@ class KPIWidgetAgent:
 
     def run(self, prompt: str, db_type: str, schema_name: str, schema_context: list) -> dict:
         icons_list = ", ".join(self.KPI_CARD_ICONS)
-        system_prompt = load("agent_prompts/kpi/widget_run.txt").format(
+        system_prompt = load("agents/kpi/widget_runner.txt").format(
             db_type=db_type,
             schema_name=schema_name,
             icons_list=icons_list,
@@ -142,7 +142,7 @@ Schema Context: {json.dumps(schema_context, indent=2)}
             )
 
         icons_list = ", ".join(self.KPI_CARD_ICONS)
-        system_prompt = load("agent_prompts/kpi/widget_build.txt").format(
+        system_prompt = load("agents/kpi/widget_builder.txt").format(
             db_type=db_type,
             widget_type=widget_type,
             schema_name=schema_name,

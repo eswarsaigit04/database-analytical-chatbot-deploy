@@ -10,7 +10,7 @@ import re
 import pandas as pd
 
 
-SYSTEM_PROMPT = load("agent_prompts/analysis/code_critic.txt")
+SYSTEM_PROMPT = load("agents/analysis/code_critic.txt")
 
 
 def _parse_critic_response(raw: str) -> dict:

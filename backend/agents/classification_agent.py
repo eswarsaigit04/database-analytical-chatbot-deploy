@@ -1,6 +1,4 @@
 import os
-import json
-from typing import Dict, Any
 
 from agents.llm_calls.llm_config import CLASSIFICATION_AGENT_MODEL
 from agents.llm_calls.global_llm_call import call_global_llm
@@ -9,7 +7,7 @@ from prompts.loader import load
 import traceback
 
 
-SYSTEM_PROMPT = load("agent_prompts/routing/classify.txt")
+SYSTEM_PROMPT = load("agents/classification/intent_classifier.txt")
 
 
 class ClassificationAgent:
@@ -105,93 +103,9 @@ class ClassificationAgent:
             return "DB_QUERY"  # safe fallback
 
 
-# ---------------------------------------------------------------------------
-# Classification system prompt for document/KB queries
-# ---------------------------------------------------------------------------
-
-_DOC_CLASSIFICATION_SYSTEM_PROMPT = load("agent_prompts/routing/classify_doc.txt").strip()
-
-
-class DocQueryClassifierAgent:
-    """
-    Classifies a document-attached or KB pool query into type and complexity.
-    Falls back to keyword heuristics if the LLM call fails.
-    Returns: {"type": str, "complexity": str, "requires_broad": bool}
-    """
-
-    _VALID_TYPES = {"summary", "search", "analysis", "extraction", "explanation", "qa", "general"}
-    _VALID_CX    = {"simple", "medium", "complex"}
-
-    def run(self, query: str) -> Dict[str, Any]:
-        try:
-            # pyrefly: ignore [missing-import]
-            from agents.llm_calls.rag_llm_call import call_llm
-        
-            raw = call_llm(
-                system_prompt=_DOC_CLASSIFICATION_SYSTEM_PROMPT,
-                human_prompt=f"Query: {query}",
-                step_name="DocQueryClassifier",
-                max_tokens=64,
-            ).strip()
-        
-            # Strip any accidental markdown fences
-            if raw.startswith("```"):
-                raw = raw.split("```")[1].strip()
-                if raw.startswith("json"):
-                    raw = raw[4:].strip()
-        
-            parsed     = json.loads(raw)
-            qtype      = str(parsed.get("type",       "general")).lower()
-            complexity = str(parsed.get("complexity", "simple")).lower()
-            qtype      = qtype      if qtype      in self._VALID_TYPES else "general"
-            complexity = complexity if complexity in self._VALID_CX    else "simple"
-            logger.info(f"DocQueryClassifierAgent: type={qtype} complexity={complexity}")
-        
-        except Exception as e:
-            logger.warning(f"DocQueryClassifierAgent LLM failed ({e}), using keyword fallback")
-            qtype, complexity = self._keyword_fallback(query)
-
-
-        return {
-            "type":           qtype,
-            "complexity":     complexity,
-            "requires_broad": qtype in ("search", "extraction"),
-        }
-
-    @staticmethod
-    def _keyword_fallback(query: str) -> tuple:
-        """Simple keyword-based fallback when the LLM is unavailable."""
-        q = query.lower()
-
-        if any(w in q for w in ("summary", "summarize", "overview", "about")):
-            qtype = "summary"
-        elif any(w in q for w in ("find", "search", "locate", "where")):
-            qtype = "search"
-        elif any(w in q for w in ("analyze", "analysis", "compare", "contrast")):
-            qtype = "analysis"
-        elif any(w in q for w in ("extract", "list", "identify", "what are")):
-            qtype = "extraction"
-        elif any(w in q for w in ("explain", "how", "why", "describe")):
-            qtype = "explanation"
-        else:
-            qtype = "general"
-
-        if len(query.split()) > 10:
-            complexity = "complex"
-        elif any(w in q for w in ("and", "or", "but", "however", "also", "additionally")):
-            complexity = "medium"
-        else:
-            complexity = "simple"
-
-        return qtype, complexity
-
 
 # Example Usage:
 if __name__ == "__main__":
     agent = ClassificationAgent()
     result = agent.run("Hello, how are you?", [])
     logger.info(f"ClassificationAgent: '{result}'")
-
-    doc_agent = DocQueryClassifierAgent()
-    doc_result = doc_agent.run("Can you summarize the attached report?")
-    logger.info(f"DocQueryClassifierAgent: {doc_result}")

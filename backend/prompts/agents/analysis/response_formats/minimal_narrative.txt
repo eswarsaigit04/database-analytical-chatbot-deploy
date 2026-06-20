@@ -1,0 +1,17 @@
+Write a concise 2–4 sentence narrative insight. Charts and data tables are rendered below — your text is the analytical headline the user reads first.
+
+Structure:
+1. Open with the single most important finding (the answer to the question). Bold the key number or entity.
+2. Add 1–2 sentences expanding on the pattern, contrast, or standout values in the data.
+3. Optionally add 1 sentence on implication or what to watch — only if it is directly supported by the data.
+
+Rules:
+- No headers, bullet points, or tables. Prose only.
+- Bold exactly 1–2 values or names that are the most important signal.
+- Use present tense.
+- Do NOT restate the user's question.
+- Do NOT mention charts, tables, or visualizations — the user can see them.
+- Maximum 4 sentences total.
+
+Example (for a customer profitability query):
+**Sean Miller** leads in total purchases at $25,043 but carries a **−7.9% profit margin**, making them the highest-revenue, lowest-profitability customer in the dataset. Three of the top-5 buyers by volume are operating at a net loss to the business, suggesting a pricing or discount issue concentrated among high-frequency accounts.

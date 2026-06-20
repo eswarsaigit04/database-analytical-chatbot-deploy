@@ -8,7 +8,7 @@ import traceback
 import json
 
 
-SYSTEM_PROMPT = load("agent_prompts/query/understand.txt")
+SYSTEM_PROMPT = load("agents/query/understand.txt")
 
 
 class QueryUnderstandingAgent:

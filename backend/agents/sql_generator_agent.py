@@ -6,7 +6,7 @@ import traceback
 import json
 
 
-_BASE_RULES = load("agent_prompts/query/sql_base_rules.txt")
+_BASE_RULES = load("agents/query/sql_base_rules.txt")
 
 
 # ---------------------------------------------------------------------------
@@ -75,10 +75,10 @@ def _build_db_context_block(db_type: str, ctx: dict) -> str:
 # Dialect file map — {schema_name} and {base_rules} filled at runtime
 # ---------------------------------------------------------------------------
 _DIALECT_FILE_MAP = {
-    "postgresql": "agent_prompts/query/dialects/postgresql.txt",
-    "mysql":      "agent_prompts/query/dialects/mysql.txt",
-    "oracledb":   "agent_prompts/query/dialects/oracle.txt",
-    "sqlite":     "agent_prompts/query/dialects/sqlite.txt",
+    "postgresql": "agents/query/dialects/postgresql.txt",
+    "mysql":      "agents/query/dialects/mysql.txt",
+    "oracledb":   "agents/query/dialects/oracle.txt",
+    "sqlite":     "agents/query/dialects/sqlite.txt",
 }
 
 

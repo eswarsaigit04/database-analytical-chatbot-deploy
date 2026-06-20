@@ -8,7 +8,7 @@ import traceback
 import json
 
 
-SYSTEM_PROMPT = load("agent_prompts/query/split.txt")
+SYSTEM_PROMPT = load("agents/query/decompose.txt")
 
 
 class QuerySplitterAgent:

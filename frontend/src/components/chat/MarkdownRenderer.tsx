@@ -28,26 +28,26 @@ export default function MarkdownRenderer({
     );
   }
 
-  // type6_minimal_narrative — 1-sentence chart caption, rendered above the chart
+  // type6_minimal_narrative — analytical narrative rendered above charts/tables
   if (markdownType === "type6_minimal_narrative") {
     return (
-      <div style={{ marginBottom: 10 }}>
+      <div style={{ marginBottom: 12 }}>
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
             p: ({ children }) => (
               <p style={{
-                margin: 0,
-                fontSize: "0.88rem",
-                fontStyle: "italic",
-                color: "var(--muted)",
-                lineHeight: 1.6,
+                margin: "0 0 6px",
+                fontSize: "0.92rem",
+                fontStyle: "normal",
+                color: "var(--foreground)",
+                lineHeight: 1.7,
               }}>
                 {children}
               </p>
             ),
             strong: ({ children }) => (
-              <strong style={{ fontWeight: 700, color: "var(--foreground)", fontStyle: "normal" }}>
+              <strong style={{ fontWeight: 700, color: "var(--foreground)" }}>
                 {children}
               </strong>
             ),

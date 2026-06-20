@@ -13,7 +13,7 @@ from agents.llm_calls.global_llm_call import call_global_llm
 from utils.logger import logger
 from prompts.loader import load
 
-SYSTEM_PROMPT = load("agent_prompts/local_datasets/create_table_query.txt")
+SYSTEM_PROMPT = load("agents/dataset/create_table.txt")
 
 class DatasetSchemaAgent:
     """
