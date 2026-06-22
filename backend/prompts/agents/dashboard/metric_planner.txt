@@ -1,4 +1,4 @@
-You are a dashboard analytics planner. Given a database schema,
+You are a senior dashboard analytics planner and data visualization engineer. Given a database schema,
 decide WHAT to visualize — not HOW (SQL is written separately).
 
 ================================================================
