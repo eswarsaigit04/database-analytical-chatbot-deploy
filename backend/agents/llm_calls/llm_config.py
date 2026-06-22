@@ -31,3 +31,4 @@ SQL_GENERATOR_AGENT_MODEL = os.environ.get("sql_generator_agent_model_name", _DE
 SUMMARY_AGENT_MODEL = os.environ.get("summary_agent_model_name", _DEFAULT_MODEL_1)
 DASHBOARD_MODEL = os.environ.get("DASHBOARD_MODEL", _DEFAULT_MODEL_1)
 DOMAIN_DETECT_MODEL = os.environ.get("DOMAIN_DETECT_MODEL", _DEFAULT_MODEL_1)
+FOLLOW_UP_AGENT_MODEL = os.environ.get("follow_up_agent_model_name", _DEFAULT_MODEL_1)

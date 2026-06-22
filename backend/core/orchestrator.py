@@ -1,5 +1,6 @@
 import traceback
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from utils.logger import logger
@@ -20,6 +21,7 @@ from agents.sql_critic_agent import SQLCriticAgent
 from agents.summary_agent import SummaryAgent
 from agents.python_router_agent import PythonRouterAgent
 from agents.analysis_agent import AnalysisAgent
+from agents.follow_up_agent import FollowUpAgent
 from tools.sql_execution_tool import SQLExecutionTool
 
 from utils.token_tracker import TokenTracker
@@ -57,6 +59,7 @@ class Orchestrator:
         self.summarizer       = SummaryAgent()
         self.python_router    = PythonRouterAgent()
         self.analyst          = AnalysisAgent()
+        self.follow_up_agent  = FollowUpAgent()
 
         # Tools
         self.sql_tool         = SQLExecutionTool()
@@ -380,15 +383,34 @@ class Orchestrator:
         if on_progress:
             try: on_progress({"step": "summarize", "label": "Writing answer", "status": "start"})
             except Exception: pass
-        answer, markdown_type = self.summarizer.run(
-            query=mem.standalone_query,
-            sql_results=mem.sql_results,
-            understanding=mem.query_understanding,
-            org_settings=org_settings or {},
-            query_type="SIMPLE_QA",
-            analysis_mode="SQL_ONLY",
-            has_charts=False,
-        )
+
+        # Run SummaryAgent and FollowUpAgent concurrently — zero extra latency.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_summary = pool.submit(
+                self.summarizer.run,
+                query=mem.standalone_query,
+                sql_results=mem.sql_results,
+                understanding=mem.query_understanding,
+                org_settings=org_settings or {},
+                query_type="SIMPLE_QA",
+                analysis_mode="SQL_ONLY",
+                has_charts=False,
+            )
+            f_follow_ups = pool.submit(
+                self.follow_up_agent.run,
+                query=mem.standalone_query,
+                understanding=mem.query_understanding,
+                retrieved_schemas=mem.retrieved_schemas,
+                sql_results=mem.sql_results,
+            )
+
+        answer, markdown_type = f_summary.result()
+        try:
+            follow_up_questions = f_follow_ups.result()
+        except Exception as _fe:
+            logger.warning(f"Orchestrator | FollowUpAgent failed (non-fatal): {_fe}")
+            follow_up_questions = []
+
         append_to_history(mem, "user", query)
         append_to_history(mem, "assistant", answer)
         if on_progress:
@@ -402,7 +424,8 @@ class Orchestrator:
             "data": mem.sql_results,
             "query_type": "SIMPLE_QA",
             "understanding": mem.query_understanding,
-            "visualizations": []
+            "visualizations": [],
+            "follow_up_questions": follow_up_questions,
         }
 
     # --------------------------------------------------------------------------
@@ -437,17 +460,37 @@ class Orchestrator:
             )
             _emit("analyze", "Running analysis & building charts", "done",
                   charts=len(analysis_result.get("charts", []) or []))
+
             _emit("summarize", "Writing answer", "start")
             charts = analysis_result.get("charts", []) or []
-            answer, markdown_type = self.summarizer.run(
-                query=mem.standalone_query,
-                sql_results=mem.sql_results,
-                understanding=mem.query_understanding,
-                org_settings=org_settings,
-                query_type="ANALYSIS",
-                analysis_mode="SQL_AND_PYTHON",
-                has_charts=len(charts) > 0,
-            )
+
+            # Run SummaryAgent and FollowUpAgent concurrently — zero extra latency.
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                f_summary = pool.submit(
+                    self.summarizer.run,
+                    query=mem.standalone_query,
+                    sql_results=mem.sql_results,
+                    understanding=mem.query_understanding,
+                    org_settings=org_settings,
+                    query_type="ANALYSIS",
+                    analysis_mode="SQL_AND_PYTHON",
+                    has_charts=len(charts) > 0,
+                )
+                f_follow_ups = pool.submit(
+                    self.follow_up_agent.run,
+                    query=mem.standalone_query,
+                    understanding=mem.query_understanding,
+                    retrieved_schemas=mem.retrieved_schemas,
+                    sql_results=mem.sql_results,
+                )
+
+            answer, markdown_type = f_summary.result()
+            try:
+                follow_up_questions = f_follow_ups.result()
+            except Exception as _fe:
+                logger.warning(f"Orchestrator | FollowUpAgent failed (non-fatal): {_fe}")
+                follow_up_questions = []
+
             _emit("summarize", "Writing answer", "done")
             append_to_history(mem, "user", query)
             append_to_history(mem, "assistant", answer)
@@ -461,20 +504,40 @@ class Orchestrator:
                 "analysis_mode": "SQL_AND_PYTHON",
                 "understanding": mem.query_understanding,
                 "visualizations": charts,
-                "analysis_error": analysis_result.get("error")
+                "analysis_error": analysis_result.get("error"),
+                "follow_up_questions": follow_up_questions,
             }
 
         else:  # SQL_ONLY analysis
             _emit("summarize", "Writing answer", "start")
-            answer, markdown_type = self.summarizer.run(
-                query=mem.standalone_query,
-                sql_results=mem.sql_results,
-                understanding=mem.query_understanding,
-                org_settings=org_settings,
-                query_type="ANALYSIS",
-                analysis_mode="SQL_ONLY",
-                has_charts=False,
-            )
+
+            # Run SummaryAgent and FollowUpAgent concurrently — zero extra latency.
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                f_summary = pool.submit(
+                    self.summarizer.run,
+                    query=mem.standalone_query,
+                    sql_results=mem.sql_results,
+                    understanding=mem.query_understanding,
+                    org_settings=org_settings,
+                    query_type="ANALYSIS",
+                    analysis_mode="SQL_ONLY",
+                    has_charts=False,
+                )
+                f_follow_ups = pool.submit(
+                    self.follow_up_agent.run,
+                    query=mem.standalone_query,
+                    understanding=mem.query_understanding,
+                    retrieved_schemas=mem.retrieved_schemas,
+                    sql_results=mem.sql_results,
+                )
+
+            answer, markdown_type = f_summary.result()
+            try:
+                follow_up_questions = f_follow_ups.result()
+            except Exception as _fe:
+                logger.warning(f"Orchestrator | FollowUpAgent failed (non-fatal): {_fe}")
+                follow_up_questions = []
+
             _emit("summarize", "Writing answer", "done")
             append_to_history(mem, "user", query)
             append_to_history(mem, "assistant", answer)
@@ -487,5 +550,6 @@ class Orchestrator:
                 "query_type": "ANALYSIS",
                 "analysis_mode": "SQL_ONLY",
                 "understanding": mem.query_understanding,
-                "visualizations": []
+                "visualizations": [],
+                "follow_up_questions": follow_up_questions,
             }

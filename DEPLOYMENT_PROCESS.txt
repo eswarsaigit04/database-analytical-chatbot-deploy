@@ -1,0 +1,177 @@
+--------------------------------------------------------------------
+DEPLOY  (GitHub + PuTTY + Docker Compose)
+--------------------------------------------------------------------
+
+This is a fresh deployment walkthrough from start to finish.
+The server is a DigitalOcean Droplet running Ubuntu.
+
+====================================================================
+STEP 1 — Push your code to GitHub
+====================================================================
+
+On your local machine, make sure everything is committed and pushed.
+
+   git add .
+   git commit -m "ready for deploy"
+   git push origin main
+
+Verify on GitHub that your latest code is on the main branch
+before moving on.
+
+
+====================================================================
+STEP 2 — Connect to the Droplet using PuTTY
+====================================================================
+
+1. Open PuTTY on your machine.
+
+2. In the "Host Name" field enter your Droplet IP address.
+   Example: 168.144.180.32
+
+3. Port should be 22. Connection type should be SSH.
+
+4. Click Open.
+
+5. When prompted, log in as:
+   Username: root
+   Password: your droplet root password
+
+You are now inside the server.
+
+
+====================================================================
+STEP 3 — Install Docker on the Droplet (first time only)
+====================================================================
+
+Run these commands one by one:
+
+   apt update
+   apt install -y docker.io docker-compose-plugin
+   systemctl enable docker
+   systemctl start docker
+
+Verify Docker is running:
+   docker --version
+
+
+====================================================================
+STEP 4 — Clone the repo from GitHub (first time only)
+====================================================================
+
+   git clone https://github.com/<your-username>/<repo-name>.git
+   cd database_analytics_chatbot
+
+
+====================================================================
+STEP 5 — Create the env files on the server
+====================================================================
+
+-- Backend --
+
+   cd backend
+   cp .env.local .env
+   nano .env
+
+Update these values for the server environment:
+
+   CORS_ORIGINS                -- http://<your-droplet-ip>:3000
+   SUPERTOKENS_CONNECTION_URI  -- http://supertokens:3567
+   SUPERTOKENS_API_DOMAIN      -- http://<your-droplet-ip>:5000
+   SUPERTOKENS_WEBSITE_DOMAIN  -- http://<your-droplet-ip>:3000
+   SUPERTOKENS_COOKIE_SECURE   -- false
+
+All other values (DATABASE_URL, LLM_API_KEY, model names) stay
+the same as your local .env.
+
+Save and exit nano: Ctrl+O, Enter, Ctrl+X
+
+
+-- Frontend --
+
+   cd ../frontend
+   nano .env.production
+
+Add this single line:
+
+   NEXT_PUBLIC_API_URL=http://<your-droplet-ip>:5000
+
+Save and exit nano: Ctrl+O, Enter, Ctrl+X
+
+Go back to the project root:
+   cd ..
+
+
+====================================================================
+STEP 6 — Build Docker images and start all containers
+====================================================================
+
+The project has a Dockerfile inside both backend/ and frontend/.
+Docker Compose uses those to build the images before starting.
+
+Run this from the project root:
+   docker compose up --build -d
+
+What happens:
+   - Reads backend/Dockerfile  -->  builds the Flask API image
+   - Reads frontend/Dockerfile -->  builds the Next.js image
+   - Pulls the SuperTokens image from Docker registry
+   - Starts all three containers: supertokens, backend, frontend
+
+Wait about a minute then check everything is healthy:
+   docker compose ps
+
+All three should show "healthy" in the Status column.
+
+
+====================================================================
+STEP 7 — Access the app
+====================================================================
+
+Open a browser and go to:
+
+   App:            http://<your-droplet-ip>:3000
+   Backend API:    http://<your-droplet-ip>:5000
+   SuperTokens:    http://<your-droplet-ip>:3567
+
+
+====================================================================
+DEPLOYING UPDATES (after the first setup)
+====================================================================
+
+Whenever you make changes and want to deploy them:
+
+1. On your local machine, push to GitHub:
+   git add .
+   git commit -m "your update message"
+   git push origin main
+
+2. Open PuTTY and connect to the Droplet (same as Step 2).
+
+3. On the server, pull the latest code and rebuild:
+   cd database_analytics_chatbot
+   git pull origin main
+   docker compose up --build -d
+
+   The --build flag re-runs the Dockerfiles in backend/ and
+   frontend/ so the new code gets baked into fresh images.
+   Docker only rebuilds layers that changed, so it is fast.
+
+
+====================================================================
+USEFUL COMMANDS ON THE SERVER
+====================================================================
+
+View live logs:
+   docker compose logs -f backend
+   docker compose logs -f frontend
+
+Restart a single container:
+   docker compose restart backend
+
+Stop everything:
+   docker compose down
+
+Stop and remove all data volumes (full wipe):
+   docker compose down -v
+
+====================================================================

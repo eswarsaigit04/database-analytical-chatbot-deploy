@@ -428,6 +428,7 @@ export default function ChatInterface({
             query_type: data.query_type,
             markdown_type: data.markdown_type,
             charts: data.visualizations,
+            follow_up_questions: data.follow_up_questions,
           };
           setMessages(prev => {
             const next = [...prev, newMsg];
@@ -601,6 +602,13 @@ export default function ChatInterface({
                     m={m}
                     isLast={idx === arr.length - 1 && m.role === "assistant"}
                     onExpandChart={onExpandChart}
+                    onFollowUpSelect={(q) => {
+                      setMessages(prev => [
+                        ...prev.filter(m => m.id !== "welcome"),
+                        { id: Date.now().toString(), role: "user", content: q },
+                      ]);
+                      send(q);
+                    }}
                   />
                 ))}
               </AnimatePresence>

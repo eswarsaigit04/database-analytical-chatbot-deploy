@@ -35,6 +35,7 @@ export interface QueryResponse {
   query_type?: string;
   markdown_type?: string;
   visualizations?: string[];
+  follow_up_questions?: string[];
   conversation_id?: string;
   message?: string;
 }

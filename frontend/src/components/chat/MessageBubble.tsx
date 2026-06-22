@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import {
   Loader2, Table, BarChart2, Code,
   Check, ThumbsUp, ThumbsDown, Copy, RotateCcw, Maximize2, Database, FileText,
+  Lightbulb, ArrowRight,
 } from "lucide-react";
 import type { Message } from "./types";
 import MarkdownRenderer from "./MarkdownRenderer";
@@ -415,11 +416,13 @@ export default function MessageBubble({
   isLast,
   onRegenerate,
   onExpandChart,
+  onFollowUpSelect,
 }: {
   m: Message;
   isLast?: boolean;
   onRegenerate?: () => void;
   onExpandChart?: (html: string, title: string) => void;
+  onFollowUpSelect?: (question: string) => void;
 }) {
   const [showSql, setShowSql] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
@@ -599,6 +602,51 @@ export default function MessageBubble({
               />
             );
           })()}
+
+          {/* Follow-up question chips — only on the latest response; old responses show action bar only */}
+          {!m.streaming && isLast && m.follow_up_questions && m.follow_up_questions.length > 0 && (
+            <div style={{ marginTop: 14 }}>
+              <div style={{
+                display: "flex", alignItems: "center", gap: 6,
+                marginBottom: 8,
+              }}>
+                <Lightbulb size={12} color="var(--muted)" />
+                <span style={{ fontSize: "0.72rem", color: "var(--muted)", fontWeight: 600, letterSpacing: "0.03em" }}>
+                  Related questions
+                </span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {m.follow_up_questions.map((q, i) => (
+                  <button
+                    key={i}
+                    onClick={() => onFollowUpSelect?.(q)}
+                    style={{
+                      display: "flex", alignItems: "center", justifyContent: "space-between",
+                      gap: 10, width: "100%", textAlign: "left",
+                      padding: "8px 12px", borderRadius: 10,
+                      border: "1px solid var(--card-border)",
+                      background: "#fafafa", cursor: "pointer",
+                      fontSize: "0.82rem", color: "var(--foreground)",
+                      lineHeight: 1.4, transition: "all 0.15s ease",
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.borderColor = "var(--primary)";
+                      e.currentTarget.style.background = "rgba(46,125,50,0.04)";
+                      e.currentTarget.style.color = "var(--primary)";
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.borderColor = "var(--card-border)";
+                      e.currentTarget.style.background = "#fafafa";
+                      e.currentTarget.style.color = "var(--foreground)";
+                    }}
+                  >
+                    <span>{q}</span>
+                    <ArrowRight size={13} style={{ flexShrink: 0, opacity: 0.5 }} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </motion.div>

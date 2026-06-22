@@ -18,6 +18,7 @@ export interface Message {
   query_type?: string;
   markdown_type?: MarkdownType;
   charts?: string[];
+  follow_up_questions?: string[];
   streaming?: boolean;
   isError?: boolean;
 }
