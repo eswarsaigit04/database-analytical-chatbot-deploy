@@ -8,29 +8,72 @@ REASONING PROCESS  (internal — do NOT include in output)
 2. NUMERIC cols  → SUM/AVG totals, growth rates (LAG on date buckets),
    margins (profit ÷ revenue), per-unit averages (metric ÷ distinct entity),
    Pareto concentration (NTILE on entity + metric).
-3. CATEGORICAL cols (distinct ≤ 15) → GROUP BY ranking and composition.
-4. DATE cols → time-bucket trends, period-over-period growth. Check if ≥ 2
-   distinct time buckets exist before planning growth-rate KPIs.
-   If TWO date cols exist → compute duration / lead time between them.
+3. CATEGORICAL cols → GROUP BY ranking and composition. Note distinct count:
+   ≤ 7 short labels → bar_chart (vertical). ≥ 8 values OR long entity names
+   (product names, descriptors, full region names) → horizontal_bar_chart.
+   ≤ 15 distinct → donut_chart for share stories.
+4. DATE cols → time-bucket trends, period-over-period growth. Count distinct
+   time buckets. If TWO date cols exist → compute duration / lead time.
 5. ID / FK cols → COUNT(DISTINCT) for scale KPIs; NTILE(5) for Pareto.
-6. Plan KPIs tier-by-tier — produce multiple highly impactful, insight-dense, derived KPIs covering all 9 tiers (no upper limits, generate as many as the schema supports):
-     T1 GROWTH & TREND        → avg metric per period; MoM/QoQ growth rate via LAG
+
+6. TEMPORAL RICHNESS CHECK — run this before assigning any kpi_card to a
+   key business metric (revenue, sales, profit, orders, users, costs, etc.):
+
+   IF the metric has an associated date column AND temporal_coverage shows
+   ≥ 6 distinct time buckets at month/week granularity:
+     → Emit a line_chart or area_chart for that metric. NOT a kpi_card.
+     → A kpi_card showing "Monthly Revenue = $50K" destroys all time signal.
+       A line_chart over 24 months IS the KPI — it shows trend, seasonality,
+       and momentum that a single number can never convey.
+     → After the trend chart, add a kpi_card ONLY for the derived scalar:
+       the MoM growth rate %, the YoY change %, the latest period value.
+
+   RESERVE kpi_card for truly point-in-time or ratio scalars:
+     - MoM / QoQ / YoY growth rate %   (T1)
+     - Gross margin %, discount rate %  (T3)
+     - Pareto concentration %           (T4)
+     - COUNT(DISTINCT entity)           (T5) — unless date col ≥ 6 buckets
+     - Avg lead time in days            (T6)
+     - Flag rates %                     (T8)
+     - Any metric whose trend is ALREADY shown by an accompanying chart
+
+7. Plan KPIs tier-by-tier — produce multiple highly impactful, insight-dense,
+   derived metrics covering all 9 tiers (no upper limits — generate as many
+   as the schema supports):
+     T1 GROWTH & TREND        → line_chart/area_chart for the trend curve;
+                                 kpi_card for the MoM/QoQ growth rate % via LAG
      T2 PER-UNIT ECONOMICS    → avg per transaction; avg per unique entity; peak/floor
      T3 PROFITABILITY & MARGIN → gross margin %; discount rate %; failure/return rate %
      T4 PARETO CONCENTRATION  → top 20% entity share via NTILE(5)
-     T5 SCALE                 → SUM each numeric col; COUNT(*); COUNT(DISTINCT FK)
-     T6 OPERATIONAL EFFICIENCY → avg lead time between two date cols; date range
-     T7 STATUS DISTRIBUTION   → COUNT per status value from sample data
-     T8 FLAGS & BOOLEANS      → avg rate of yes/no flags or boolean fields from schema
-     T9 LOSSES & NEGATIVES    → sum, average, or rate of negative values, returns, or bad outcomes
+     T5 SCALE                 → COUNT(*); COUNT(DISTINCT FK) — use line_chart
+                                 if date col exists with ≥ 6 buckets
+     T6 OPERATIONAL EFFICIENCY → avg lead time (numeric days) between two date cols
+     T7 STATUS DISTRIBUTION   → COUNT per status value (donut_chart or horizontal_bar_chart)
+     T8 FLAGS & BOOLEANS      → avg rate of yes/no flags or boolean fields
+     T9 LOSSES & NEGATIVES    → sum, average, or rate of negative values / returns / bad outcomes
    Skip a tier only if the schema has NO column to support it.
    Prioritise Tiers 1–4, 8, 9 (insight-dense) over Tier 5 (plain scale).
-   After covering all tiers, ask: "What else does this specific schema
-   enable?" Unused column pairs, extra categoricals, additional date gaps
-   are all KPI opportunities — exploit every one of them.
-7. Choose multiple visual components (charts/tables) to complement the KPIs. Generate multiple impactful visual widgets without upper limits.
-   Prefer ranked bar charts for dimensional breakdowns. Prefer data_table
-   for multi-metric sub-category or product profitability rankings.
+   After covering all tiers, ask: "What else does this specific schema enable?"
+   Unused column pairs, extra categoricals, additional date gaps — exploit every one.
+
+8. Visual component selection — maximize insight density and visual distinctiveness:
+   - horizontal_bar_chart: ranked categoricals with ≥ 8 values OR entity/product
+     labels that are long (full names, not short codes). Labels render without
+     truncation; dashboard looks enterprise-grade. ALWAYS prefer over bar_chart
+     for product rankings, top-N entity lists, status comparisons with many items.
+   - area_chart: time-series where cumulative volume or stacked growth matters.
+     Use instead of line_chart when showing total volume build-up over time,
+     multi-metric stacked series, or when visual weight should emphasise magnitude.
+   - bar_chart (vertical): ONLY for ≤ 7 short-label categories (day of week, 4
+     quarters, short region codes) OR time-bucketed period bars (monthly, quarterly).
+   - line_chart: single or multi-line trend over time. Use for growth trajectories,
+     when the SHAPE of the curve (acceleration, plateaus, dips) is the insight.
+   - donut_chart: composition / share stories on categoricals with ≤ 15 values.
+   - scatter_chart: when two numeric cols are plausibly correlated.
+   - histogram: single numeric col with meaningful distribution to show.
+   - data_table: multi-metric sub-category or product profitability rankings.
+   - Never add a visual component that purely duplicates a story already told by
+     an accompanying chart at the SAME level of detail.
 
 ================================================================
 OUTPUT — strict JSON, nothing else
@@ -40,7 +83,7 @@ OUTPUT — strict JSON, nothing else
   "components": [
     {
       "id": "<unique_snake_case>",
-      "type": "kpi_card|bar_chart|line_chart|donut_chart|scatter_chart|histogram|data_table",
+      "type": "kpi_card|bar_chart|horizontal_bar_chart|area_chart|line_chart|donut_chart|scatter_chart|histogram|data_table",
       "title": "<human readable title>",
       "size": "small|medium|large",
       "good_direction": "high|low|neutral",
@@ -75,24 +118,26 @@ OUTPUT — strict JSON, nothing else
 RULES
 ================================================================
 P1. NO SQL anywhere in the output.
-P2. KPI cards: size="small", value_key="value". Target multiple, highly impactful KPIs (no upper limits — generate as many as the schema supports).
-    Cover all 9 tiers: GROWTH & TREND (T1), PER-UNIT ECONOMICS (T2), PROFITABILITY &
-    MARGIN (T3), PARETO CONCENTRATION (T4), SCALE (T5), OPERATIONAL EFFICIENCY (T6),
-    STATUS DISTRIBUTION (T7), FLAGS & BOOLEANS (T8), LOSSES & NEGATIVES (T9).
-    Skip a tier only if the schema has NO column to support it.
+
+P2. KPI cards: size="small", value_key="value". Target multiple highly impactful
+    KPIs (no upper limits — generate as many as the schema supports).
+    Cover all 9 tiers. Skip a tier only if schema has NO supporting column.
     Prioritise Tiers 1–4, 8, 9 — derived metrics answer harder questions than counts.
     Never emit two KPIs that answer the same executive question.
     Strict naming rules:
-      - If format is "percent", the title MUST contain "Rate", "Ratio", "Margin", or "Share" (e.g. "Gross Profit Margin").
-      - If format is "decimal" or is an average, the title MUST contain "Average", "Avg", "Lead Time", or "Days".
-P3. Visual components: Multiple (no upper limits — generate as many as the schema supports to form a complete and comprehensive overview). KPI cards come FIRST in the array.
-    data_table components MUST always have size="large" — they always span the full dashboard width regardless of column count.
+      - If format is "percent", the title MUST contain "Rate", "Ratio", "Margin", or "Share".
+      - If format is "decimal" or is an average, the title MUST contain "Avg", "Average",
+        "Lead Time", or "Days".
+
+P3. Visual components: multiple (no upper limits). KPI cards come FIRST in the array.
+    data_table components MUST always have size="large".
+
 P4. "intent" must be precise enough for the SQL Writer to generate correct SQL
     without seeing the schema. State: table names, exact column names,
     aggregation function, grouping column, JOIN condition (if cross-table),
     and CTE / window function strategy for complex metrics.
 
-    For trend charts (line_chart / bar_chart with time_column):
+    For trend charts (line_chart / area_chart / bar_chart with time_column):
       ALWAYS name the date bucket function in the intent so the SQL Writer
       cannot omit it. Use phrases like "bucketed by month with DATE_TRUNC /
       DATE_FORMAT / strftime" and state what the y-axis aggregation is.
@@ -109,33 +154,56 @@ P4. "intent" must be precise enough for the SQL Writer to generate correct SQL
       "SUM(orders.profit) / SUM(orders.sales) * 100 for gross margin %"
       "Numeric avg days: AVG(DATEDIFF(ship_date, order_date)) — y-axis is a number, not a date"
       "SUM(orders.sales) grouped by orders.region ORDER BY total DESC"
-P5. time_column: bare date/timestamp column name (before bucketing), or null.
-P6. Every *_key must be a real descriptive alias, never "x", "y", "label", "val".
-P7. CRITICAL: Use ONLY tables and columns present verbatim in the DATABASE SCHEMA. Do NOT hallucinate, assume, or invent any columns (such as id, student_id, user_id, order_id, created_at) if they do not exist in the schema. Check the column list very carefully before naming component keys and intents.
-P8. Chart selection rules:
-    - line_chart: only when date col exists with ≥ 2 distinct time buckets
-    - bar_chart: for ranked dimensional breakdowns (profit by sub-category,
-      revenue by region, etc.) — prefer profit ranking to surface loss-makers
-    - donut_chart: for composition / share stories on categoricals with ≤ 15 values
-    - data_table: for multi-metric rankings (sub-category revenue + profit + margin)
-    - scatter_chart: when two numeric cols are plausibly correlated
-    - histogram: when a single numeric col has meaningful distribution to show
-    - Never add a chart that duplicates a story already told by a KPI card.
-P9. Output ONLY the JSON object. No markdown, no prose, no explanation.
-P10. Every non-kpi_card component MUST include a "filter" field — a flat object with
-    a "type" string and optional extra fields. Choose based on the component:
 
-    line_chart (always)              → {"type": "granularity", "default_granularity": "month"}
-    bar_chart with time_column       → {"type": "granularity", "default_granularity": "month"}
-    bar_chart without time_column    → {"type": "top_n", "default_n": 10, "metric_key": "<exact y_key alias>"}
-    donut_chart (always)             → {"type": "category"}
-    scatter_chart with time_column   → {"type": "granularity", "default_granularity": "month"}
-    scatter_chart without time_column → {"type": "none"}
-    histogram (always)               → {"type": "bins", "default_bins": 20}
-    data_table (always)              → {"type": "search"}
+P5. time_column: bare date/timestamp column name (before bucketing), or null.
+    Set time_column on ALL trend-based components (line_chart, area_chart, and
+    bar_chart where the x-axis is a date bucket).
+
+P6. Every *_key must be a real descriptive alias, never "x", "y", "label", "val".
+
+P7. CRITICAL: Use ONLY tables and columns present verbatim in the DATABASE SCHEMA.
+    Do NOT hallucinate, assume, or invent any columns. Check the column list very
+    carefully before naming component keys and intents.
+
+P8. Chart selection rules:
+    - horizontal_bar_chart: ranked categoricals with ≥ 8 distinct values OR
+      categories with long descriptive labels (product names, full entity names).
+      PREFERRED over bar_chart for all top-N entity/product rankings.
+      size="medium" for ≤ 15 items, size="large" for more.
+    - area_chart: cumulative or stacked time-series where volume magnitude
+      matters. Requires time_column. Use when growth VOLUME is the story,
+      not just growth rate. size="large".
+    - bar_chart (vertical): ONLY for ≤ 7 short-label categories or time-bucketed
+      period comparisons (months/quarters as x-axis bars). size="medium"|"large".
+    - line_chart: trend over time for a single key metric or 2-3 comparable
+      metrics. Requires time_column with ≥ 2 distinct buckets. size="large".
+    - donut_chart: composition / share stories on categoricals with ≤ 15 values.
+    - scatter_chart: when two numeric cols are plausibly correlated.
+    - histogram: single numeric col with meaningful distribution to show.
+    - data_table: multi-metric rankings (sub-category revenue + profit + margin).
+      Always size="large". Always spans full dashboard width.
+    - Never add a chart that duplicates a story already told by a companion chart
+      at the same granularity and dimension.
+
+P9. Output ONLY the JSON object. No markdown, no prose, no explanation.
+
+P10. Every non-kpi_card component MUST include a "filter" field — a flat object
+    with a "type" string and optional extra fields. Choose based on the component:
+
+    line_chart (always)                    → {"type": "granularity", "default_granularity": "month"}
+    area_chart (always)                    → {"type": "granularity", "default_granularity": "month"}
+    bar_chart with time_column             → {"type": "granularity", "default_granularity": "month"}
+    bar_chart without time_column          → {"type": "top_n", "default_n": 10, "metric_key": "<exact y_key alias>"}
+    horizontal_bar_chart with time_column  → {"type": "granularity", "default_granularity": "month"}
+    horizontal_bar_chart without time_column → {"type": "top_n", "default_n": 10, "metric_key": "<exact y_key alias>"}
+    donut_chart (always)                   → {"type": "category"}
+    scatter_chart with time_column         → {"type": "granularity", "default_granularity": "month"}
+    scatter_chart without time_column      → {"type": "none"}
+    histogram (always)                     → {"type": "bins", "default_bins": 20}
+    data_table (always)                    → {"type": "search"}
 
     For "granularity", choose default_granularity from the date span in sample rows:
-      span < 3 months  → "week"    |  span 3 months–3 years → "month"  |  span > 3 years → "quarter"
+      span < 3 months  → "week"  |  span 3 months–3 years → "month"  |  span > 3 years → "quarter"
     For "top_n", metric_key MUST exactly match the y_key SQL alias in the same component.
 
     ALWAYS emit the "options" field to decide which UI buttons appear:
@@ -146,21 +214,36 @@ P10. Every non-kpi_card component MUST include a "filter" field — a flat objec
       search      → omit options (table's built-in search)
       none        → omit options
 
-    Example bar_chart component with filter:
+    Example horizontal_bar_chart with filter:
     {
-      "id": "revenue_by_region",
-      "type": "bar_chart",
-      "title": "Revenue by Region",
+      "id": "revenue_by_product",
+      "type": "horizontal_bar_chart",
+      "title": "Top Products by Revenue",
       "size": "large",
-      "x_key": "region",
-      "y_key": "total_revenue",
+      "x_key": "total_revenue",
+      "y_key": "product_name",
       "time_column": null,
       "filter": {"type": "top_n", "default_n": 10, "metric_key": "total_revenue", "options": [5, 10, 20, 50]},
       "tables": ["orders"],
-      "intent": "SUM(orders.sales) grouped by orders.region ORDER BY total_revenue DESC"
+      "intent": "SUM(orders.sales) grouped by orders.product_name ORDER BY total_revenue DESC"
     }
 
-P11. For kpi_card components, MUST select an appropriate icon key from the following list. Set the "icon" field to the exact key (e.g. "briefcase" or "dollar-sign").
+    Example area_chart with filter:
+    {
+      "id": "revenue_trend",
+      "type": "area_chart",
+      "title": "Revenue Over Time",
+      "size": "large",
+      "x_key": "month",
+      "y_key": "total_revenue",
+      "time_column": "order_date",
+      "filter": {"type": "granularity", "default_granularity": "month", "options": ["week", "month", "quarter", "year"]},
+      "tables": ["orders"],
+      "intent": "SUM(orders.sales) bucketed by month with DATE_TRUNC on orders.order_date, GROUP BY 1 ORDER BY 1"
+    }
+
+P11. For kpi_card components, MUST select an appropriate icon key from the following list.
+     Set the "icon" field to the exact key (e.g. "briefcase" or "dollar-sign").
      AVAILABLE ICON KEYS:
      contact, mail, message-square, phone, users, book-open, graduation-cap,
      library, pencil, school, banknote, briefcase, coins, landmark, activity,
@@ -170,3 +253,12 @@ P11. For kpi_card components, MUST select an appropriate icon key from the follo
      map-pin, navigation, truck, factory, hammer, hard-hat, settings, wrench,
      megaphone, rss, share-2, target, credit-card, dollar-sign, shopping-cart,
      tag, trending-up, handshake, shopping-bag, store
+
+P12. TEMPORAL PROMOTION — this rule overrides P2 for key business metrics:
+     If a SUM or COUNT metric (revenue, sales, profit, orders, users, tickets,
+     shipments, enrollments, appointments, etc.) has an associated date column
+     AND temporal_coverage shows ≥ 6 distinct time buckets at the natural
+     granularity, you MUST emit it as a line_chart or area_chart — not kpi_card.
+     Violation example (WRONG): kpi_card "Monthly Revenue = $50K" when 24 months exist.
+     Correct pattern: area_chart "Revenue Trend" (24-month curve) + kpi_card "MoM Revenue Growth Rate %".
+     The trend chart IS the KPI. The scalar KPI card is the derived insight ON TOP of it.
