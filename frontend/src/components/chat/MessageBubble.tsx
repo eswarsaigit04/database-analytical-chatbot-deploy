@@ -397,7 +397,7 @@ export function ReasoningDropdown({
         <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--muted)" }}>
           <Brain size={15} color="var(--primary)" style={{ flexShrink: 0 }} />
           <span style={{ fontWeight: 600, fontSize: "0.82rem", color: "var(--foreground)" }}>
-            {active ? "Thinking" : `Thought for ${duration ? duration.toFixed(1) : "0.0"}s`}
+            {active ? "Thinking" : `Thought for ${duration ? Number(duration).toFixed(1) : "0.0"}s`}
           </span>
           {active && (
             <Loader2 size={12} className="spin" style={{ color: "var(--primary)", marginLeft: 2 }} />
@@ -462,7 +462,7 @@ export function ReasoningDropdown({
                       </div>
                       {s.elapsed !== undefined && (
                         <div style={{ fontSize: "0.72rem", color: "var(--muted)", flexShrink: 0 }}>
-                          +{s.elapsed.toFixed(1)}s
+                          +{Number(s.elapsed).toFixed(1)}s
                         </div>
                       )}
                     </div>
