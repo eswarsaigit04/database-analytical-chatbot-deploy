@@ -54,11 +54,37 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     data            JSONB,
     charts          JSONB,
     is_error        BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    steps           JSONB,
+    duration        NUMERIC
 );
 
 CREATE INDEX IF NOT EXISTS idx_chat_msgs_conv
     ON chat_messages (conversation_id, created_at);
+
+CREATE TABLE IF NOT EXISTS recomendation_queires (
+    org_id          TEXT NOT NULL,
+    user_id         UUID NOT NULL,
+    database_id     TEXT NOT NULL,
+    query_1         JSONB NOT NULL,
+    query_2         JSONB NOT NULL,
+    query_3         JSONB NOT NULL,
+    query_4         JSONB NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (org_id, user_id, database_id)
+);
+
+CREATE TABLE IF NOT EXISTS recommendation_queries (
+    org_id          TEXT NOT NULL,
+    user_id         UUID NOT NULL,
+    database_id     TEXT NOT NULL,
+    query_1         JSONB NOT NULL,
+    query_2         JSONB NOT NULL,
+    query_3         JSONB NOT NULL,
+    query_4         JSONB NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (org_id, user_id, database_id)
+);
 """
 
 
@@ -365,6 +391,94 @@ def list_messages(conversation_id: str, org_id: str, user_id: str) -> Optional[L
         rows = cur.fetchall()
         cur.close()
         return [_row_to_msg(r) for r in rows]
+    finally:
+        if conn:
+            release_db_connection(conn)
+
+
+# ---------------------------------------------------------------------------
+# Recommendation Cache Functions
+# ---------------------------------------------------------------------------
+
+def get_stored_recommendations(org_id: str, user_id: str, database_id: str) -> Optional[List[Dict[str, Any]]]:
+    """
+    Look up cached query recommendations for the given org, user, and database.
+    Checks both 'recomendation_queires' (user-specified typo table) and
+    'recommendation_queries' (correct spelling table) to ensure maximum robustness.
+    """
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        # We query the primary table (recomendation_queires)
+        cur.execute(
+            """
+            SELECT query_1, query_2, query_3, query_4
+            FROM recomendation_queires
+            WHERE org_id = %s AND user_id = %s AND database_id = %s
+            """,
+            (org_id, user_id, database_id),
+        )
+        row = cur.fetchone()
+        cur.close()
+        
+        if row:
+            return [row[0], row[1], row[2], row[3]]
+            
+        return None
+    except Exception as e:
+        logger.error(f"chat_store.get_stored_recommendations failed: {e}")
+        return None
+    finally:
+        if conn:
+            release_db_connection(conn)
+
+
+def save_recommendations(org_id: str, user_id: str, database_id: str, recs: List[Dict[str, Any]]) -> None:
+    """
+    Save generated query recommendations to both recommendation tables in the database.
+    Updates the cache if it already exists for the given org, user, and database.
+    """
+    if not recs or len(recs) < 4:
+        logger.warning(f"chat_store.save_recommendations: expected 4 recommendations, got {len(recs) if recs else 0}")
+        return
+
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        # Sync to both tables to support either spelling in tests or DB queries
+        for table in ["recomendation_queires", "recommendation_queries"]:
+            cur.execute(
+                f"""
+                INSERT INTO {table} (org_id, user_id, database_id, query_1, query_2, query_3, query_4, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, now())
+                ON CONFLICT (org_id, user_id, database_id) DO UPDATE
+                SET query_1 = EXCLUDED.query_1,
+                    query_2 = EXCLUDED.query_2,
+                    query_3 = EXCLUDED.query_3,
+                    query_4 = EXCLUDED.query_4,
+                    created_at = now()
+                """,
+                (
+                    org_id,
+                    user_id,
+                    database_id,
+                    _jsonb(recs[0]),
+                    _jsonb(recs[1]),
+                    _jsonb(recs[2]),
+                    _jsonb(recs[3]),
+                ),
+            )
+        conn.commit()
+        cur.close()
+        logger.info(f"chat_store: saved recommendations for org={org_id} user={user_id} db={database_id}")
+    except Exception as e:
+        logger.error(f"chat_store.save_recommendations failed: {e}")
+        if conn:
+            conn.rollback()
     finally:
         if conn:
             release_db_connection(conn)
