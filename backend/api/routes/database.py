@@ -603,4 +603,93 @@ def set_default_database():
         return jsonify({"success": False, "error": str(e)}), 500
 
 
+@db_blueprint.route("/table-data", methods=["POST"])
+@require_auth
+def get_table_data():
+    """
+    Fetch up to 10 sample rows for a given table from a database connection.
+    Body: { db_id, org_id, table_name }
+    """
+    try:
+        from pipeline.connection_manager import get_connection, release_connection
+        import datetime
+        from decimal import Decimal
+
+        d = request.get_json() or {}
+        db_id = d.get("db_id")
+        org_id = getattr(g, "org_id", None) or d.get("org_id")
+        table_name = d.get("table_name")
+
+        if not db_id or not org_id or not table_name:
+            return jsonify({"success": False, "error": "db_id, org_id, and table_name are required"}), 400
+
+        cfg = db_registry.get_db_config(str(db_id))
+        if not cfg:
+            return jsonify({"success": False, "error": "Database connection not found"}), 404
+
+        db_type = cfg.get("db_type")
+        schema_name = cfg.get("schema_name", "public")
+
+        # Build SELECT query safely
+        if db_type == "postgresql":
+            if schema_name:
+                query = f'SELECT * FROM "{schema_name}"."{table_name}" LIMIT 10'
+            else:
+                query = f'SELECT * FROM "{table_name}" LIMIT 10'
+        elif db_type == "mysql":
+            query = f'SELECT * FROM `{table_name}` LIMIT 10'
+        elif db_type in ("oracle", "oracledb"):
+            query = f'SELECT * FROM "{table_name}" FETCH FIRST 10 ROWS ONLY'
+        else:  # sqlite or fallback
+            query = f'SELECT * FROM "{table_name}" LIMIT 10'
+
+        conn = None
+        columns_info = []
+        sample_rows = []
+
+        try:
+            conn = get_connection(str(db_id))
+            cur = conn.cursor()
+            
+            logger.info(f"get_table_data: Executing sample query: {query}")
+            cur.execute(query)
+            
+            if cur.description:
+                cols = [desc[0] for desc in cur.description]
+                rows = cur.fetchall()
+                
+                # Fetch row values and serialize
+                def serialize_val(val):
+                    if isinstance(val, (datetime.datetime, datetime.date, datetime.time)):
+                        return val.isoformat()
+                    if isinstance(val, Decimal):
+                        return float(val)
+                    if isinstance(val, bytes):
+                        return val.decode('utf-8', errors='ignore')
+                    return val
+                    
+                for row in rows:
+                    sample_rows.append({cols[i]: serialize_val(row[i]) for i in range(len(cols))})
+                    
+                columns_info = [{"name": name} for name in cols]
+            
+            cur.close()
+            
+        finally:
+            if conn:
+                release_connection(str(db_id), conn)
+
+        return jsonify({
+            "success": True,
+            "columns": columns_info,
+            "rows": sample_rows
+        }), 200
+
+    except Exception as e:
+        logger.error(f"get_table_data error: {e}")
+        logger.error(traceback.format_exc())
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+
 

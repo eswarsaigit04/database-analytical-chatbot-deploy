@@ -5,7 +5,7 @@
     "db_id": "e95bff41-4136-47aa-a447-4ca926a5f3fa",
     "db_type": "mysql",
     "schema_name": "defaultdb",
-    "description": "Stores individual retail sales transactions for the US supply chain in 2015\u20112016, including order details, customer, product, and financial information.",
+    "description": "Stores individual retail sales transactions and their details within a supply chain context.",
     "sample_rows": [],
     "columns": [
       {
@@ -15,7 +15,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A unique numeric identifier for each record in the table.",
+        "description": "An auto\u2011incremented identifier for each row.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -35,7 +35,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The alphanumeric ID that identifies the customer\u2019s purchase order.",
+        "description": "A unique identifier for each customer order.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -74,7 +74,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The date and time the order was shipped to the customer.",
+        "description": "The date and time the order was shipped.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -94,7 +94,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The shipping service used for delivery, such as Second Class, Standard Class, First Class, or Same Day.",
+        "description": "The shipping service selected for delivery.",
         "is_categorical": true,
         "unique_values": [
           "Second Class",
@@ -118,7 +118,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A unique identifier for the customer placing the order.",
+        "description": "An identifier for the customer placing the order.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -156,7 +156,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The target market segment of the customer: Consumer, Corporate, or Home Office.",
+        "description": "The business segment category of the customer (Consumer, Corporate, Home Office).",
         "is_categorical": true,
         "unique_values": [
           "Consumer",
@@ -179,7 +179,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The country where the purchase was made; all records are United States.",
+        "description": "The country where the order was placed; always United States in this data set.",
         "is_categorical": true,
         "unique_values": [
           "United States"
@@ -200,7 +200,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The city of the customer\u2019s shipping address.",
+        "description": "The city of the customer\u2019s location.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -219,7 +219,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The U.S. state of the customer\u2019s shipping address such as Kentucky, California, or Florida.",
+        "description": "The U.S. state of the customer\u2019s location.",
         "is_categorical": true,
         "unique_values": [
           "Kentucky",
@@ -288,7 +288,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The numeric postal code of the shipping address.",
+        "description": "The ZIP code of the customer\u2019s address.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -308,7 +308,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The broad geographic region of the sale such as South, West, Central, or East.",
+        "description": "The sales region for the order (South, West, Central, East).",
         "is_categorical": true,
         "unique_values": [
           "South",
@@ -332,7 +332,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The name of the sales representative who handled the transaction.",
+        "description": "The name of the sales representative handling the transaction.",
         "is_categorical": true,
         "unique_values": [
           "Cassandra Brandow",
@@ -356,7 +356,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The alphanumeric code identifying the sold product.",
+        "description": "The product SKU or identifier.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -375,7 +375,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The high\u2011level product category: Furniture, Office Supplies, or Technology.",
+        "description": "The high-level category of the product (Furniture, Office Supplies, Technology).",
         "is_categorical": true,
         "unique_values": [
           "Furniture",
@@ -398,7 +398,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The more specific product sub\u2011category such as Bookcases, Chairs, Labels, Tables, or Storage.",
+        "description": "The product\u2019s subcategory (e.g., Bookcases, Chairs).",
         "is_categorical": true,
         "unique_values": [
           "Bookcases",
@@ -435,7 +435,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The human\u2011readable name of the product sold.",
+        "description": "The full descriptive name of the product sold.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -454,7 +454,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Indicates whether the item was returned; values are Not or Yes.",
+        "description": "Indicates whether the order was returned (Yes or Not).",
         "is_categorical": true,
         "unique_values": [
           "Not",
@@ -476,7 +476,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The revenue generated from the sale in U.S. dollars.",
+        "description": "Total sales amount in dollars for the transaction.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -496,7 +496,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The number of units sold in the transaction.",
+        "description": "Number of product units sold in the order.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -516,7 +516,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The discount applied to the item as a decimal fraction of the list price.",
+        "description": "Fractional discount applied to the sale (0.0 to 1.0).",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -536,7 +536,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The net profit from the sale after accounting for cost and discount, in U.S. dollars.",
+        "description": "Net profit in dollars for the transaction.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [

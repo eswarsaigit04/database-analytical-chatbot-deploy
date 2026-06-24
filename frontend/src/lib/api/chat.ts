@@ -38,6 +38,8 @@ export interface QueryResponse {
   follow_up_questions?: string[];
   conversation_id?: string;
   message?: string;
+  steps?: any[];
+  duration?: number;
 }
 
 export const chatQuery = (body: QueryRequest): Promise<QueryResponse> =>

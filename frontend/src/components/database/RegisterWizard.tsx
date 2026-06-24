@@ -175,15 +175,13 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
     setUploadStatus("uploading");
     setUploadMessage("");
     try {
-      const res = await uploadDatasets(selectedFiles, form.display_name, form.database_name);
+      const res = await uploadDatasets(selectedFiles, form.display_name);
       if (res.success) {
         const uploadedName  = form.display_name;
         const uploadedOrgId = form.org_id || orgId;
-        setUploadStatus("success");
-        setUploadMessage(res.message || "Files uploaded successfully!");
         setSelectedFiles([]);
         set("display_name", "");
-        set("database_name", "");
+        setUploadStatus("idle");
         onSuccess(uploadedName, uploadedOrgId);
       } else {
         throw new Error(res.message || "Upload failed");
@@ -292,146 +290,124 @@ export default function RegisterWizard({ orgId, onClose, onSuccess }: WizardProp
     </div>
   );
 
-  const renderUpload = () => (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {uploadStatus === "success" ? (
-        <div style={{ textAlign: "center", padding: "20px 10px" }}>
-          <div style={{
-            width: 50, height: 50, borderRadius: "50%", background: "rgba(34, 197, 94, 0.1)",
-            display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px",
-          }}>
-            <CheckCircle2 size={24} color="#22c55e" />
-          </div>
-          <h3 style={{ fontSize: "1.02rem", fontWeight: 700, marginBottom: 6, color: "var(--foreground)" }}>Upload Successful!</h3>
-          <p style={{ fontSize: "0.8rem", color: "var(--muted)", lineHeight: 1.5, marginBottom: 16 }}>
-            {uploadMessage}
-          </p>
-          <button className="btn btn-primary" onClick={() => { setUploadStatus("idle"); setUploadMessage(""); }} style={{ margin: "0 auto" }}>
-            Upload More Files
-          </button>
+  const renderUpload = () => {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div className="field">
+          <label>Display Name *</label>
+          <input
+            value={form.display_name}
+            onChange={e => set("display_name", e.target.value)}
+            placeholder="e.g. Sales Q1 Dataset"
+            disabled={uploadStatus === "uploading"}
+          />
         </div>
-      ) : (
-        <>
-          <div className="field">
-            <label>Display Name *</label>
-            <input
-              value={form.display_name}
-              onChange={e => set("display_name", e.target.value)}
-              placeholder="e.g. Sales Q1 Dataset"
-            />
-          </div>
 
-          <div className="field">
-            <label>Database Name *</label>
-            <input
-              value={form.database_name}
-              onChange={e => set("database_name", e.target.value)}
-              placeholder="e.g. sales_q1"
-            />
-          </div>
-
-          <div
-            onDragEnter={handleDrag}
-            onDragOver={handleDrag}
-            onDragLeave={handleDrag}
-            onDrop={handleDrop}
-            onClick={() => document.getElementById("file-input-select")?.click()}
-            style={{
-              border: `2px dashed ${dragActive ? "var(--primary)" : "var(--card-border)"}`,
-              borderRadius: 12,
-              padding: "32px 16px",
-              textAlign: "center",
-              background: dragActive ? "var(--sidebar-hover)" : "rgba(22, 151, 160, 0.01)",
-              cursor: "pointer",
-              transition: "all 0.15s ease-in-out",
-            }}
-          >
-            <input
-              id="file-input-select"
-              type="file"
-              multiple
-              accept=".csv,.xlsx,.xls"
-              onChange={handleFileChange}
-              style={{ display: "none" }}
-            />
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-              <UploadCloud size={28} color="var(--primary)" style={{ opacity: 0.8 }} />
-              <div>
-                <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--foreground)" }}>
-                  Drag & drop files here or <span style={{ color: "var(--primary)" }}>browse</span>
-                </p>
-                <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: 3 }}>
-                  CSV, XLSX up to 50MB (multiple files allowed)
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {selectedFiles.length > 0 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <p style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--muted)" }}>
-                Selected Files ({selectedFiles.length})
+        <div
+          onDragEnter={handleDrag}
+          onDragOver={handleDrag}
+          onDragLeave={handleDrag}
+          onDrop={handleDrop}
+          onClick={() => { if (uploadStatus !== "uploading") document.getElementById("file-input-select")?.click(); }}
+          style={{
+            border: `2px dashed ${dragActive ? "var(--primary)" : "var(--card-border)"}`,
+            borderRadius: 12,
+            padding: "32px 16px",
+            textAlign: "center",
+            background: dragActive ? "var(--sidebar-hover)" : "rgba(22, 151, 160, 0.01)",
+            cursor: uploadStatus === "uploading" ? "not-allowed" : "pointer",
+            transition: "all 0.15s ease-in-out",
+            opacity: uploadStatus === "uploading" ? 0.6 : 1,
+          }}
+        >
+          <input
+            id="file-input-select"
+            type="file"
+            multiple
+            accept=".csv,.xlsx,.xls"
+            onChange={handleFileChange}
+            disabled={uploadStatus === "uploading"}
+            style={{ display: "none" }}
+          />
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+            <UploadCloud size={28} color="var(--primary)" style={{ opacity: 0.8 }} />
+            <div>
+              <p style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--foreground)" }}>
+                Drag & drop files here or <span style={{ color: "var(--primary)" }}>browse</span>
               </p>
-              <div style={{
-                maxHeight: 120, overflowY: "auto", display: "flex", flexDirection: "column", gap: 5,
-                paddingRight: 4,
-              }}>
-                {selectedFiles.map((file, idx) => (
-                  <div key={idx} style={{
-                    display: "flex", alignItems: "center", justifyContent: "space-between",
-                    padding: "6px 10px", borderRadius: 8, background: "var(--input-bg)",
-                    border: "1px solid var(--card-border)", fontSize: "0.78rem",
-                  }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                      <FileUp size={13} color="var(--primary)" style={{ flexShrink: 0 }} />
-                      <span style={{
-                        overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                        fontWeight: 500, color: "var(--foreground)"
-                      }}>
-                        {file.name}
-                      </span>
-                      <span style={{ fontSize: "0.68rem", color: "var(--muted-light)", flexShrink: 0 }}>
-                        ({(file.size / 1024).toFixed(1)} KB)
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); removeFile(idx); }}
-                      style={{
-                        background: "none", border: "none", cursor: "pointer",
-                        color: "var(--danger)", display: "flex", padding: 2,
-                      }}
-                    >
-                      <X size={13} />
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <p style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: 3 }}>
+                CSV, XLSX up to 50MB (multiple files allowed)
+              </p>
             </div>
-          )}
+          </div>
+        </div>
 
-          <button
-            className="btn btn-primary"
-            onClick={handleUploadSubmit}
-            disabled={selectedFiles.length === 0 || uploadStatus === "uploading" || !form.org_id.trim() || !form.display_name.trim() || !form.database_name.trim()}
-            style={{ width: "100%", justifyContent: "center", marginTop: 6 }}
-          >
-            {uploadStatus === "uploading" ? (
-              <>
-                <Loader2 size={14} className="spin" />
-                Uploading…
-              </>
-            ) : (
-              <>
-                <UploadCloud size={14} />
-                Upload Dataset
-              </>
-            )}
-          </button>
-        </>
-      )}
-    </div>
-  );
+        {selectedFiles.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <p style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--muted)" }}>
+              Selected Files ({selectedFiles.length})
+            </p>
+            <div style={{
+              maxHeight: 120, overflowY: "auto", display: "flex", flexDirection: "column", gap: 5,
+              paddingRight: 4,
+            }}>
+              {selectedFiles.map((file, idx) => (
+                <div key={idx} style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                  padding: "6px 10px", borderRadius: 8, background: "var(--input-bg)",
+                  border: "1px solid var(--card-border)", fontSize: "0.78rem",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                    <FileUp size={13} color="var(--primary)" style={{ flexShrink: 0 }} />
+                    <span style={{
+                      overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                      fontWeight: 500, color: "var(--foreground)"
+                    }}>
+                      {file.name}
+                    </span>
+                    <span style={{ fontSize: "0.68rem", color: "var(--muted-light)", flexShrink: 0 }}>
+                      ({(file.size / 1024).toFixed(1)} KB)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); removeFile(idx); }}
+                    disabled={uploadStatus === "uploading"}
+                    style={{
+                      background: "none", border: "none", cursor: uploadStatus === "uploading" ? "not-allowed" : "pointer",
+                      color: "var(--danger)", display: "flex", padding: 2,
+                      opacity: uploadStatus === "uploading" ? 0.5 : 1,
+                    }}
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <button
+          className="btn btn-primary"
+          onClick={handleUploadSubmit}
+          disabled={selectedFiles.length === 0 || uploadStatus === "uploading" || !form.org_id.trim() || !form.display_name.trim()}
+          style={{ width: "100%", justifyContent: "center", marginTop: 6 }}
+        >
+          {uploadStatus === "uploading" ? (
+            <>
+              <Loader2 size={14} className="spin" />
+              Uploading…
+            </>
+          ) : (
+            <>
+              <UploadCloud size={14} />
+              Upload Dataset
+            </>
+          )}
+        </button>
+      </div>
+    );
+  };
 
   /* ── Step 1: pick type + org ── */
   const renderType = () => (

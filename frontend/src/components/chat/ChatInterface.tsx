@@ -13,7 +13,7 @@ import {
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import type { Message } from "./types";
-import MessageBubble from "./MessageBubble";
+import MessageBubble, { ReasoningDropdown } from "./MessageBubble";
 
 // ── DB selector ───────────────────────────────────────────────────────────────
 
@@ -117,19 +117,41 @@ function ThinkingIndicator() {
 
 // ── Welcome screen ────────────────────────────────────────────────────────────
 
+// ── Welcome screen ────────────────────────────────────────────────────────────
+
 function WelcomeScreen({
   onSelectPrompt,
   inputElement,
+  recommendations = [],
+  loading = false,
 }: {
   onSelectPrompt: (p: string) => void;
   inputElement: React.ReactNode;
+  recommendations?: any[];
+  loading?: boolean;
 }) {
-  const examples = [
-    { title: "Analyze database trends",    desc: "Show me a summary of records in the active database",  prompt: "Show me a summary of records in the active database.",    icon: <Database size={16} /> },
-    { title: "Visualize query results",    desc: "Compare active vs churned users this month",           prompt: "Show me a chart comparing active vs churned users this month.", icon: <BarChart2 size={16} /> },
-    { title: "Top performing records",     desc: "List the top 10 records by the most common metric",    prompt: "List the top 10 records by the most commonly tracked metric.", icon: <Table size={16} /> },
-    { title: "Data quality check",         desc: "Find any null or missing values in the main tables",   prompt: "Check for null or missing values in the main tables.",     icon: <Sparkles size={16} /> },
+  const staticExamples = [
+    { title: "Analyze database trends",    desc: "Show me a summary of records in the active database",  prompt: "Show me a summary of records in the active database.",    icon: "database" },
+    { title: "Visualize query results",    desc: "Compare active vs churned users this month",           prompt: "Show me a chart comparing active vs churned users this month.", icon: "bar-chart" },
+    { title: "Top performing records",     desc: "List the top 10 records by the most common metric",    prompt: "List the top 10 records by the most commonly tracked metric.", icon: "table" },
+    { title: "Data quality check",         desc: "Find any null or missing values in the main tables",   prompt: "Check for null or missing values in the main tables.",     icon: "sparkles" },
   ];
+
+  const getIcon = (name: string) => {
+    switch (name) {
+      case "database":
+        return <Database size={16} />;
+      case "bar-chart":
+        return <BarChart2 size={16} />;
+      case "table":
+        return <Table size={16} />;
+      case "sparkles":
+      default:
+        return <Sparkles size={16} />;
+    }
+  };
+
+  const items = recommendations.length > 0 ? recommendations : staticExamples;
 
   return (
     <div style={{
@@ -157,30 +179,53 @@ function WelcomeScreen({
 
       <div style={{ width: "100%", maxWidth: 760 }}>{inputElement}</div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14, width: "100%", maxWidth: 680 }}>
-        {examples.map((ex, i) => (
-          <div
-            key={i}
-            onClick={() => onSelectPrompt(ex.prompt)}
-            style={{
-              padding: 16, borderRadius: 14, background: "#fff",
-              border: "1px solid var(--card-border)", boxShadow: "0 2px 8px rgba(0,0,0,0.02)",
-              cursor: "pointer", transition: "all 0.2s cubic-bezier(0.4,0,0.2,1)",
-              display: "flex", alignItems: "flex-start", gap: 12,
-            }}
-            onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.borderColor = "var(--primary)"; e.currentTarget.style.boxShadow = "0 6px 20px rgba(46,125,50,0.06)"; e.currentTarget.style.background = "rgba(46,125,50,0.01)"; }}
-            onMouseLeave={e => { e.currentTarget.style.transform = "none"; e.currentTarget.style.borderColor = "var(--card-border)"; e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.02)"; e.currentTarget.style.background = "#fff"; }}
-          >
-            <div style={{ width: 32, height: 32, borderRadius: 8, background: "rgba(46,125,50,0.08)", color: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              {ex.icon}
+      {loading ? (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14, width: "100%", maxWidth: 680 }}>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <motion.div
+              key={i}
+              animate={{ opacity: [0.4, 0.8, 0.4] }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              style={{
+                padding: 16, borderRadius: 14, background: "#fff",
+                border: "1px solid var(--card-border)", boxShadow: "0 2px 8px rgba(0,0,0,0.02)",
+                display: "flex", alignItems: "flex-start", gap: 12, height: 80,
+              }}
+            >
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: "rgba(0,0,0,0.05)", flexShrink: 0 }} />
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
+                <div style={{ height: 14, borderRadius: 4, background: "rgba(0,0,0,0.06)", width: "60%" }} />
+                <div style={{ height: 10, borderRadius: 4, background: "rgba(0,0,0,0.04)", width: "90%" }} />
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14, width: "100%", maxWidth: 680 }}>
+          {items.map((ex, i) => (
+            <div
+              key={i}
+              onClick={() => onSelectPrompt(ex.prompt)}
+              style={{
+                padding: 16, borderRadius: 14, background: "#fff",
+                border: "1px solid var(--card-border)", boxShadow: "0 2px 8px rgba(0,0,0,0.02)",
+                cursor: "pointer", transition: "all 0.2s cubic-bezier(0.4,0,0.2,1)",
+                display: "flex", alignItems: "flex-start", gap: 12,
+              }}
+              onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.borderColor = "var(--primary)"; e.currentTarget.style.boxShadow = "0 6px 20px rgba(46,125,50,0.06)"; e.currentTarget.style.background = "rgba(46,125,50,0.01)"; }}
+              onMouseLeave={e => { e.currentTarget.style.transform = "none"; e.currentTarget.style.borderColor = "var(--card-border)"; e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.02)"; e.currentTarget.style.background = "#fff"; }}
+            >
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: "rgba(46,125,50,0.08)", color: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                {getIcon(ex.icon)}
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 3, textAlign: "left" }}>
+                <h3 style={{ fontSize: "0.86rem", fontWeight: 700, color: "var(--foreground)", margin: 0 }}>{ex.title}</h3>
+                <p style={{ fontSize: "0.76rem", color: "var(--muted)", margin: 0, lineHeight: 1.4 }}>{ex.desc}</p>
+              </div>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 3, textAlign: "left" }}>
-              <h3 style={{ fontSize: "0.86rem", fontWeight: 700, color: "var(--foreground)", margin: 0 }}>{ex.title}</h3>
-              <p style={{ fontSize: "0.76rem", color: "var(--muted)", margin: 0, lineHeight: 1.4 }}>{ex.desc}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -221,6 +266,8 @@ export default function ChatInterface({
   const [loading, setLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [progress, setProgress] = useState<{ step: string; label: string; status: "start" | "done" | "retry" }[]>([]);
+  const [recommendations, setRecommendations] = useState<any[]>([]);
+  const [recsLoading, setRecsLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -231,6 +278,41 @@ export default function ChatInterface({
   const conversationIdRef = useRef<string | null>(conversationId);
   const streamTokenRef = useRef(0);
   const skipNextLoadRef = useRef(false);
+
+  // ── Fetch dynamic query recommendations based on selected database schema ──
+  useEffect(() => {
+    if (!orgId || !activeDb) {
+      setRecommendations([]);
+      return;
+    }
+
+    let cancelled = false;
+    setRecsLoading(true);
+
+    const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+    const url = `${API_BASE}/recommend-queries?org_id=${encodeURIComponent(orgId)}&db_id=${encodeURIComponent(activeDb.db_id)}`;
+
+    fetch(url, { credentials: "include" })
+      .then(res => {
+        if (!res.ok) throw new Error("Failed to fetch");
+        return res.json();
+      })
+      .then(data => {
+        if (!cancelled && data.success && Array.isArray(data.recommendations)) {
+          setRecommendations(data.recommendations);
+        }
+      })
+      .catch(err => {
+        console.error("Error fetching recommended queries:", err);
+      })
+      .finally(() => {
+        if (!cancelled) setRecsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [orgId, activeDb?.db_id]);
 
   useEffect(() => { conversationIdRef.current = conversationId; }, [conversationId]);
 
@@ -268,6 +350,8 @@ export default function ChatInterface({
         markdown_type: m.markdown_type ?? undefined,
         charts: (m.charts as string[] | undefined) ?? undefined,
         isError: m.is_error,
+        steps: m.steps ?? undefined,
+        duration: m.duration ?? undefined,
       }));
 
     setHistoryLoading(true);
@@ -389,9 +473,9 @@ export default function ChatInterface({
       if (streamTokenRef.current !== myToken) return;
       setProgress(prev => {
         const idx = prev.findIndex(p => p.step === evt.step);
-        if (idx === -1) return [...prev, { step: evt.step, label: evt.label, status: evt.status }];
+        if (idx === -1) return [...prev, { ...evt }];
         const next = prev.slice();
-        next[idx] = { step: evt.step, label: evt.label, status: evt.status };
+        next[idx] = { ...evt };
         return next;
       });
     };
@@ -429,6 +513,8 @@ export default function ChatInterface({
             markdown_type: data.markdown_type,
             charts: data.visualizations,
             follow_up_questions: data.follow_up_questions,
+            steps: data.steps,
+            duration: data.duration,
           };
           setMessages(prev => {
             const next = [...prev, newMsg];
@@ -587,6 +673,8 @@ export default function ChatInterface({
               }
             }}
             inputElement={inputBox}
+            recommendations={recommendations}
+            loading={recsLoading}
           />
         ) : (
           <div style={{ flex: 1, overflowY: "auto", padding: compact ? "16px 0" : "28px 0", display: "flex", flexDirection: "column", gap: 20 }}>
@@ -615,7 +703,7 @@ export default function ChatInterface({
 
               {loading && (
                 <div style={{ padding: "2px 0" }}>
-                  <ThinkingIndicator />
+                  <ReasoningDropdown steps={progress} active={true} />
                 </div>
               )}
               <div ref={endRef} />

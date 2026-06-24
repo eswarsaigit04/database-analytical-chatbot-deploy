@@ -1,0 +1,701 @@
+[
+  {
+    "table_name": "data",
+    "org_id": "arvya-e0c771",
+    "db_id": "56d069a9-0a8e-448f-8983-db052b989c76",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_retail_insights_db",
+    "description": "This table records retail customer orders, storing details about the order, customer, product, pricing, and shipping for each transaction.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "order_no",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A unique identifier for the order that includes a hyphen suffix.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "4293-1",
+          "5001-1",
+          "5004-1",
+          "5009-1",
+          "5010-1"
+        ],
+        "distinct_count": 1435
+      },
+      {
+        "name": "order_date",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The date on which the order was placed.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2014-02-09",
+          "2015-10-24",
+          "2014-03-13",
+          "2013-02-18",
+          "2014-09-13"
+        ],
+        "first_date": "2013-01-05",
+        "last_date": "2017-10-01"
+      },
+      {
+        "name": "customer_name",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The name of the customer who placed the order.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Vivek Sundaresam",
+          "Shahid Hopkins",
+          "Dennis Pardue",
+          "Sean Wendt",
+          "Christina Vanderzanden"
+        ],
+        "distinct_count": 788
+      },
+      {
+        "name": "address",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The street address of the customer.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "152 Bunnerong Road,Eastgardens",
+          "438 Victoria Avenue,Chatswood",
+          "412 Brunswick St,Fitzroy",
+          "145 Ramsay St,Haberfield",
+          "188 Pitt Street,Sydney"
+        ],
+        "distinct_count": 195
+      },
+      {
+        "name": "city",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The city where the customer is located.",
+        "is_categorical": true,
+        "unique_values": [
+          "Sydney",
+          "Melbourne"
+        ],
+        "sample_values": [
+          "Sydney",
+          "Sydney",
+          "Melbourne",
+          "Sydney",
+          "Sydney"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "state",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The state abbreviation for the customer's location.",
+        "is_categorical": true,
+        "unique_values": [
+          "VIC",
+          "NSW"
+        ],
+        "sample_values": [
+          "NSW",
+          "NSW",
+          "VIC",
+          "NSW",
+          "NSW"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "customer_type",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The category of customer, such as Consumer, Corporate, Small Business, or Home Office.",
+        "is_categorical": true,
+        "unique_values": [
+          "Consumer",
+          "Corporate",
+          "Small Business",
+          "Home Office"
+        ],
+        "sample_values": [
+          "Small Business",
+          "Corporate",
+          "Consumer",
+          "Small Business",
+          "Small Business"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "account_manager",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The employee who manages the relationship with the customer, though sample values differ from the listed unique values.",
+        "is_categorical": true,
+        "unique_values": [
+          "Oanya Zhang",
+          "Mihael Khan",
+          "Eanya Zhang",
+          "Simantha Chairs",
+          "Charlie Bui",
+          "Nicholas Fernandes",
+          "Natasha Song",
+          "Yvette Biti",
+          "Radhya Staples",
+          "Tina Carlton",
+          "Preston Senome",
+          "Aanya Zhang",
+          "Connor Betts",
+          "Samantha Chairs",
+          "Stevie Bacata",
+          "Phoebe Gour",
+          "Charlie Buo",
+          "Leighton Forrest",
+          "Wicholas Fernandes"
+        ],
+        "sample_values": [
+          "Tina Carlton",
+          "Natasha Song",
+          "Connor Betts",
+          "Phoebe Gour",
+          "Tina Carlton"
+        ],
+        "distinct_count": 19
+      },
+      {
+        "name": "order_priority",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The urgency level assigned to the order, ranging from Not Specified to Critical.",
+        "is_categorical": true,
+        "unique_values": [
+          "Not Specified",
+          "Medium",
+          "High",
+          "Critical",
+          "Low"
+        ],
+        "sample_values": [
+          "Critical",
+          "Medium",
+          "Not Specified",
+          "Critical",
+          "Not Specified"
+        ],
+        "distinct_count": 5
+      },
+      {
+        "name": "product_name",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The full name of the product sold in the order.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "UGen Ultra Professional Cordless Optical Suite",
+          "Bagged Rubber Bands",
+          "TechSavi Cordless Navigator Duo",
+          "Artisan Printable Repositionable Plastic Tabs",
+          "Pizazz Drawing Pencil Set"
+        ],
+        "distinct_count": 257
+      },
+      {
+        "name": "product_category",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The product classification, which in these samples is always Office Supplies.",
+        "is_categorical": true,
+        "unique_values": [
+          "Furniture",
+          "Office Supplies",
+          "Technology"
+        ],
+        "sample_values": [
+          "Office Supplies",
+          "Office Supplies",
+          "Office Supplies",
+          "Office Supplies",
+          "Office Supplies"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "product_container",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The type of packaging used for the product, ranging from Small Box to Wrap Bag.",
+        "is_categorical": true,
+        "unique_values": [
+          "Jumbo Drum",
+          "Small Box",
+          "Large Box",
+          "Medium Box",
+          "Small Pack",
+          "Wrap Bag"
+        ],
+        "sample_values": [
+          "Small Box",
+          "Small Pack",
+          "Small Box",
+          "Wrap Bag",
+          "Wrap Bag"
+        ],
+        "distinct_count": 6
+      },
+      {
+        "name": "ship_mode",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The shipping method selected for the order, such as Regular Air or Express Air.",
+        "is_categorical": true,
+        "unique_values": [
+          "Regular Air",
+          "Delivery Truck",
+          "Express Air"
+        ],
+        "sample_values": [
+          "Regular Air",
+          "Regular Air",
+          "Regular Air",
+          "Regular Air",
+          "Express Air"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "ship_date",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The date the order was shipped.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2014-04-09",
+          "2015-10-26",
+          "2014-03-13",
+          "2013-02-20",
+          "2014-09-17"
+        ],
+        "first_date": "2013-01-05",
+        "last_date": "2017-11-01"
+      },
+      {
+        "name": "cost_price",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The cost price per unit of the product, shown in dollar format.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "$156.50",
+          "$0.24",
+          "$42.11",
+          "$5.33",
+          "$1.53"
+        ],
+        "distinct_count": 149
+      },
+      {
+        "name": "retail_price",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The retail price per unit of the product, shown in dollar format.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "$300.97",
+          "$1.26",
+          "$80.98",
+          "$8.60",
+          "$2.78"
+        ],
+        "distinct_count": 139
+      },
+      {
+        "name": "profit_margin",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The gross profit amount per unit, shown in dollar format.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "$144.47",
+          "$1.02",
+          "$38.87",
+          "$3.27",
+          "$1.25"
+        ],
+        "distinct_count": 149
+      },
+      {
+        "name": "order_quantity",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The number of units ordered for the product.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "23",
+          "8",
+          "45",
+          "16",
+          "49"
+        ],
+        "min_value": "1",
+        "max_value": "50"
+      },
+      {
+        "name": "sub_total",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The total amount before discounts, shown in dollar format.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "$4,533.52",
+          "$45.20",
+          "$873.32",
+          "$73.52",
+          "$138.46"
+        ],
+        "distinct_count": 2973
+      },
+      {
+        "name": "discount_%",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The percentage discount applied to the order, such as 2% or 7%.",
+        "is_categorical": true,
+        "unique_values": [
+          "5%",
+          "9%",
+          "2%",
+          "8%",
+          "10%",
+          "1%",
+          "0%",
+          "7%",
+          "6%",
+          "4%",
+          "3%"
+        ],
+        "sample_values": [
+          "2%",
+          "3%",
+          "4%",
+          "1%",
+          "7%"
+        ],
+        "distinct_count": 11
+      },
+      {
+        "name": "discount_$",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The dollar amount of discount applied, shown in dollar format.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "$194.83",
+          "$0.00",
+          "$72.23",
+          "$4.35",
+          "$5.95"
+        ],
+        "distinct_count": 1738
+      },
+      {
+        "name": "order_total",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The order total after discounts but before shipping, shown in dollar format.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "$4,757.22",
+          "$45.90",
+          "$837.57",
+          "$740.67",
+          "$123.77"
+        ],
+        "distinct_count": 3168
+      },
+      {
+        "name": "shipping_cost",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The cost of shipping the order, shown in dollar format.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "$7.18",
+          "$0.70",
+          "$7.18",
+          "$6.19",
+          "$1.34"
+        ],
+        "distinct_count": 118
+      },
+      {
+        "name": "total",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The final amount the customer pays after adding shipping, shown in dollar format.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "$4,291.55",
+          "$46.91",
+          "$82.58",
+          "$730.92",
+          "$125.97"
+        ],
+        "distinct_count": 3215
+      }
+    ],
+    "column_stats": {
+      "order_no": {
+        "cardinality": 1435,
+        "distinct_values": []
+      },
+      "customer_name": {
+        "cardinality": 788,
+        "distinct_values": []
+      },
+      "address": {
+        "cardinality": 195,
+        "distinct_values": []
+      },
+      "city": {
+        "cardinality": 2,
+        "distinct_values": [
+          "Sydney",
+          "Melbourne"
+        ]
+      },
+      "state": {
+        "cardinality": 2,
+        "distinct_values": [
+          "VIC",
+          "NSW"
+        ]
+      },
+      "customer_type": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Consumer",
+          "Corporate",
+          "Small Business",
+          "Home Office"
+        ]
+      },
+      "account_manager": {
+        "cardinality": 19,
+        "distinct_values": [
+          "Oanya Zhang",
+          "Mihael Khan",
+          "Eanya Zhang",
+          "Simantha Chairs",
+          "Charlie Bui",
+          "Nicholas Fernandes",
+          "Natasha Song",
+          "Yvette Biti",
+          "Radhya Staples",
+          "Tina Carlton",
+          "Preston Senome",
+          "Aanya Zhang",
+          "Connor Betts",
+          "Samantha Chairs",
+          "Stevie Bacata",
+          "Phoebe Gour",
+          "Charlie Buo",
+          "Leighton Forrest",
+          "Wicholas Fernandes"
+        ]
+      },
+      "order_priority": {
+        "cardinality": 5,
+        "distinct_values": [
+          "Not Specified",
+          "Medium",
+          "High",
+          "Critical",
+          "Low"
+        ]
+      },
+      "product_name": {
+        "cardinality": 257,
+        "distinct_values": []
+      },
+      "product_category": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Furniture",
+          "Office Supplies",
+          "Technology"
+        ]
+      },
+      "product_container": {
+        "cardinality": 6,
+        "distinct_values": [
+          "Jumbo Drum",
+          "Small Box",
+          "Large Box",
+          "Medium Box",
+          "Small Pack",
+          "Wrap Bag"
+        ]
+      },
+      "ship_mode": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Regular Air",
+          "Delivery Truck",
+          "Express Air"
+        ]
+      },
+      "cost_price": {
+        "cardinality": 149,
+        "distinct_values": []
+      },
+      "retail_price": {
+        "cardinality": 139,
+        "distinct_values": []
+      },
+      "profit_margin": {
+        "cardinality": 149,
+        "distinct_values": []
+      },
+      "order_quantity": {
+        "min_val": "1",
+        "max_val": "50",
+        "cardinality": null
+      },
+      "sub_total": {
+        "cardinality": 2973,
+        "distinct_values": []
+      },
+      "discount_%": {
+        "cardinality": 11,
+        "distinct_values": [
+          "5%",
+          "9%",
+          "2%",
+          "8%",
+          "10%",
+          "1%",
+          "0%",
+          "7%",
+          "6%",
+          "4%",
+          "3%"
+        ]
+      },
+      "discount_$": {
+        "cardinality": 1738,
+        "distinct_values": []
+      },
+      "order_total": {
+        "cardinality": 3168,
+        "distinct_values": []
+      },
+      "shipping_cost": {
+        "cardinality": 118,
+        "distinct_values": []
+      },
+      "total": {
+        "cardinality": 3215,
+        "distinct_values": []
+      }
+    },
+    "temporal_coverage": {
+      "order_date": {
+        "min_date": "2013-01-05",
+        "max_date": "2017-10-01"
+      },
+      "ship_date": {
+        "min_date": "2013-01-05",
+        "max_date": "2017-11-01"
+      }
+    }
+  }
+]

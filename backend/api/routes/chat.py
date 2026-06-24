@@ -20,6 +20,8 @@ from storage.chat_store import (
     get_conversation    as cs_get_conversation,
     add_message         as cs_add_message,
     list_messages       as cs_list_messages,
+    get_stored_recommendations,
+    save_recommendations,
 )
 from auth.routes import require_auth
 
@@ -152,6 +154,8 @@ def handle_chat_query():
                     data=result.get("data"),
                     charts=result.get("visualizations"),
                     is_error=bool(result.get("is_error")),
+                    steps=result.get("steps"),
+                    duration=result.get("duration"),
                 )
                 if (
                     saved_msg
@@ -328,6 +332,8 @@ def handle_chat_query_stream():
                         data=result.get("data"),
                         charts=result.get("visualizations"),
                         is_error=bool(result.get("is_error")),
+                        steps=result.get("steps"),
+                        duration=result.get("duration"),
                     )
                     if (
                         saved_msg
@@ -586,4 +592,161 @@ def cache_stats():
         return jsonify({"success": True, "org_id": org_id, "db_id": db_id, **stats}), 200
     except Exception as e:
         logger.error(f"cache/stats error: {e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+# ---------------------------------------------------------------------------
+# Route: GET /recommend-queries
+# ---------------------------------------------------------------------------
+@chat_blueprint.route("/recommend-queries", methods=["GET"])
+@require_auth
+def recommend_queries():
+    try:
+        org_id  = getattr(g, "org_id",  None) or request.args.get("org_id") or "default"
+        user_id = getattr(g, "user_id", None) or request.args.get("user_id")
+        db_id   = request.args.get("db_id") or "default"
+
+        logger.info(f"recommend-queries: org_id={org_id}, user_id={user_id}, db_id={db_id}")
+
+        # Check database cache first
+        if user_id:
+            try:
+                cached = get_stored_recommendations(org_id, user_id, db_id)
+                if cached:
+                    logger.info(f"recommend-queries: cache HIT for org_id={org_id}, user_id={user_id}, db_id={db_id}")
+                    return jsonify({"success": True, "recommendations": cached}), 200
+            except Exception as e:
+                logger.warning(f"recommend-queries cache lookup failed: {e}")
+
+        data = _vector_store.get_all_indexed_tables(
+            org_id=org_id, db_id=db_id,
+            limit=20
+        )
+        metadatas = data.get("metadatas", [])
+
+        if not metadatas:
+            # Fallback static recommendations if no tables exist yet
+            fallback = [
+                {
+                    "title": "Analyze database structure",
+                    "desc": "Check what tables and columns are currently indexed.",
+                    "prompt": "Show me the indexed tables in this database.",
+                    "icon": "database"
+                },
+                {
+                    "title": "Visualize query results",
+                    "desc": "Request charts to visualize metrics over time.",
+                    "prompt": "Show me a chart of the top records in the main tables.",
+                    "icon": "bar-chart"
+                },
+                {
+                    "title": "Top performing records",
+                    "desc": "Identify and list the top records by metric.",
+                    "prompt": "List the top 10 records by count or key metrics.",
+                    "icon": "table"
+                },
+                {
+                    "title": "Data quality check",
+                    "desc": "Scan for nulls, duplicates, or data anomalies.",
+                    "prompt": "Check for null or missing values in the main tables.",
+                    "icon": "sparkles"
+                }
+            ]
+            return jsonify({"success": True, "recommendations": fallback}), 200
+
+        schema_parts = []
+        for meta in metadatas:
+            table_name = meta.get("table_name")
+            try:
+                details = json.loads(meta.get("json_data", "{}"))
+            except Exception:
+                details = {}
+            
+            desc = details.get("description") or "No description available."
+            columns = details.get("columns") or []
+            
+            col_strings = []
+            for col in columns:
+                if isinstance(col, dict):
+                     c_name = col.get("name") or col.get("column_name")
+                     c_type = col.get("type") or col.get("data_type") or ""
+                     c_desc = col.get("description") or ""
+                     col_strings.append(f"  - {c_name} ({c_type}): {c_desc}")
+                else:
+                     col_strings.append(f"  - {col}")
+            
+            schema_parts.append(
+                f"Table: {table_name}\n"
+                f"Description: {desc}\n"
+                f"Columns:\n" + "\n".join(col_strings)
+            )
+        
+        schema_summary = "\n\n".join(schema_parts)
+
+        # Prompt setup
+        SYSTEM_PROMPT = """You are an expert business data analyst. Your task is to generate exactly 4 highly relevant, diverse, and interesting natural language query recommendations that a business user might want to ask their database.
+
+You will be given the schema of the database, including the tables, column names, and descriptions.
+
+Your output must be a valid JSON list containing exactly 4 objects. Do not include any markdown formatting (like ```json), explanation, or extra text. Only return the raw JSON array.
+
+Each object in the array must have the following keys:
+- "title": A very short, punchy action title (2-4 words). Keep it descriptive and clean (e.g., "Scholarship Patients", "Monthly Sales").
+- "desc": A 1-sentence description of the query's goal.
+- "prompt": The actual natural language query the user will click to run. This MUST be written in simple, clean, conversational, everyday natural language that a business user would speak.
+  - CRITICAL: Do NOT mention technical details like table names, column names, SQL keywords (like SELECT or WHERE), database conditions, or lists of column names.
+  - CRITICAL: Translate technical table/column names and conditions into simple business concepts.
+  - DO NOT write: "List all records from medical_appointment where scholarship = 1 and age < 18, displaying patientid, age, scholarship..."
+  - DO write: "Show scholarship patients younger than 18." or "Show me a chart of monthly sales by region."
+- "icon": The name of the icon to display. You must choose exactly one of: "database", "bar-chart", "table", "sparkles". Use "bar-chart" for visualization queries, "table" for listing/ranking queries, "database" for overview/structural queries, and "sparkles" for quality checks or advanced insights.
+
+Ensure the 4 queries are diverse in type and cover different tables/features of the database.
+"""
+
+        HUMAN_PROMPT = """Here is the database schema:
+{schema_summary}
+
+Generate exactly 4 recommendations in the requested JSON format. Keep it highly specific to this schema. Do not use placeholder names; refer to actual tables and columns.
+"""
+
+        from agents.llm_calls.global_llm_call import call_global_llm
+        from agents.llm_calls.llm_config import _DEFAULT_MODEL_1
+        
+        output, _ = call_global_llm(
+            model_name=_DEFAULT_MODEL_1,
+            system_prompt=SYSTEM_PROMPT,
+            human_prompt=HUMAN_PROMPT.format(schema_summary=schema_summary[:6000]), # safeguard size
+            step_name="recommend_queries",
+            temperature=0.7,
+            max_tokens=1024,
+        )
+
+        cleaned = output.strip()
+        if cleaned.startswith("```"):
+            lines = cleaned.split("\n")
+            if lines[0].startswith("```"):
+                lines = lines[1:]
+            if lines[-1].strip() == "```":
+                 lines = lines[:-1]
+            cleaned = "\n".join(lines).strip()
+
+        recommendations = json.loads(cleaned)
+        if not isinstance(recommendations, list):
+            raise Exception("LLM did not return a list")
+
+        # Save to database cache
+        if user_id:
+            try:
+                save_recommendations(org_id, user_id, db_id, recommendations[:4])
+            except Exception as e:
+                logger.warning(f"recommend-queries cache save failed: {e}")
+
+        return jsonify({
+            "success": True,
+            "recommendations": recommendations[:4]
+        }), 200
+
+    except Exception as e:
+        logger.error(f"recommend-queries error: {e}")
+        logger.error(traceback.format_exc())
         return jsonify({"success": False, "error": str(e)}), 500

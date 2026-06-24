@@ -5,7 +5,7 @@
     "db_id": "f2083088-a9ac-4592-93b7-b864efeed425",
     "db_type": "postgresql",
     "schema_name": "upl_test_org_retail_supply_standard_up",
-    "description": "Stores entries for a retail supply calendar with each record uniquely identified by a primary key.",
+    "description": "This table stores a scheduling index for retail supply events.",
     "sample_rows": [],
     "columns": [
       {
@@ -15,7 +15,7 @@
         "is_pk": true,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Primary key integer that uniquely identifies each row in the table.",
+        "description": "Primary key integer that uniquely identifies each record, likely an auto-generated index.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -32,7 +32,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Integer column holding numeric data, exemplified by the sample values 3 and 4.",
+        "description": "Integer column holding values such as 3 and 4, with no additional context provided in the sample data.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -63,7 +63,7 @@
     "db_id": "f2083088-a9ac-4592-93b7-b864efeed425",
     "db_type": "postgresql",
     "schema_name": "upl_test_org_retail_supply_standard_up",
-    "description": "Stores retail supply order records with a primary key and a numeric attribute.",
+    "description": "Table stores retail supply order records, each uniquely identified by an integer primary key.",
     "sample_rows": [],
     "columns": [
       {
@@ -73,7 +73,7 @@
         "is_pk": true,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The primary key column used as a unique identifier for each record.",
+        "description": "Primary key integer identifying each order record.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -90,7 +90,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "An integer column containing small numeric values, potentially used to represent a categorical flag or status indicator.",
+        "description": "Integer value associated with an order, such as a status code or sequence number.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [

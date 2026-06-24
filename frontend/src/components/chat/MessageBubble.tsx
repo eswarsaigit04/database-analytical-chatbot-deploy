@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2, Table, BarChart2, Code,
   Check, ThumbsUp, ThumbsDown, Copy, RotateCcw, Maximize2, Database, FileText,
-  Lightbulb, ArrowRight,
+  Lightbulb, ArrowRight, Brain, ChevronDown, ChevronUp, CheckCircle2, AlertCircle,
 } from "lucide-react";
 import type { Message } from "./types";
 import MarkdownRenderer from "./MarkdownRenderer";
@@ -348,6 +348,140 @@ function downloadCsv(){
   );
 }
 
+// ── ReasoningDropdown ─────────────────────────────────────────────────────────
+
+export function ReasoningDropdown({
+  steps = [],
+  duration,
+  active = false,
+}: {
+  steps?: any[];
+  duration?: number;
+  active?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  if (!active && (!steps || steps.length === 0)) return null;
+
+  // Filter steps to show only the latest status for each unique step
+  const stepMap = new Map<string, any>();
+  steps.forEach(s => {
+    if (s && s.step) {
+      stepMap.set(s.step, s);
+    }
+  });
+  const filteredSteps = Array.from(stepMap.values());
+
+  return (
+    <div style={{
+      width: "100%",
+      maxWidth: 680,
+      background: "rgba(0, 0, 0, 0.02)",
+      border: "1px solid var(--card-border)",
+      borderRadius: 12,
+      padding: "10px 14px",
+      fontSize: "0.82rem",
+      marginBottom: 12,
+      transition: "all 0.2s ease",
+    }}>
+      <div
+        onClick={() => setIsOpen(v => !v)}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          cursor: "pointer",
+          userSelect: "none",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--muted)" }}>
+          <Brain size={15} color="var(--primary)" style={{ flexShrink: 0 }} />
+          <span style={{ fontWeight: 600, fontSize: "0.82rem", color: "var(--foreground)" }}>
+            {active ? "Thinking" : `Thought for ${duration ? duration.toFixed(1) : "0.0"}s`}
+          </span>
+          {active && (
+            <Loader2 size={12} className="spin" style={{ color: "var(--primary)", marginLeft: 2 }} />
+          )}
+        </div>
+        <div style={{ color: "var(--muted)", display: "flex", alignItems: "center" }}>
+          {isOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: "easeInOut" }}
+            style={{ overflow: "hidden" }}
+          >
+            <div style={{
+              padding: "12px 4px 4px",
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+              borderTop: "1px solid var(--card-border)",
+              marginTop: 10
+            }}>
+              {filteredSteps.map((s, idx) => {
+                const isStart = s.status === "start";
+                const isRetry = s.status === "retry";
+                const isDone = s.status === "done";
+
+                let extraText = "";
+                if (s.intent) extraText = `Intent: ${s.intent}`;
+                else if (s.count !== undefined) extraText = `Split into ${s.count} sub-question${s.count !== 1 ? "s" : ""}`;
+                else if (s.tables !== undefined) extraText = `Identified ${s.tables} relevant table${s.tables !== 1 ? "s" : ""}`;
+                else if (s.category) extraText = `Category: ${s.category}`;
+                else if (s.rows !== undefined) extraText = `Returned ${s.rows} row${s.rows !== 1 ? "s" : ""}`;
+                else if (s.approved !== undefined) extraText = s.approved ? "Approved by SQL critic" : "Rejected by SQL critic";
+                else if (s.error) extraText = `Error: ${s.error}`;
+
+                return (
+                  <div key={idx} style={{ display: "flex", alignItems: "flex-start", gap: 10, lineHeight: 1.4 }}>
+                    <div style={{ marginTop: 2, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      {isStart && <Loader2 size={13} className="spin" style={{ color: "var(--primary)" }} />}
+                      {isDone && <CheckCircle2 size={13} style={{ color: "#2e7d32" }} />}
+                      {isRetry && <AlertCircle size={13} style={{ color: "#f57c00" }} />}
+                    </div>
+                    <div style={{ flex: 1, display: "flex", justifyContent: "space-between", gap: 12 }}>
+                      <div>
+                        <div style={{ fontWeight: 500, color: "var(--foreground)" }}>{s.label}</div>
+                        {extraText && (
+                          <div style={{
+                            fontSize: "0.72rem",
+                            color: s.error ? "#d32f2f" : "var(--muted)",
+                            marginTop: 2,
+                            fontFamily: s.error ? "monospace" : "inherit"
+                          }}>
+                            {extraText}
+                          </div>
+                        )}
+                      </div>
+                      {s.elapsed !== undefined && (
+                        <div style={{ fontSize: "0.72rem", color: "var(--muted)", flexShrink: 0 }}>
+                          +{s.elapsed.toFixed(1)}s
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              {steps.length === 0 && (
+                <div style={{ fontSize: "0.76rem", color: "var(--muted)", textAlign: "center", padding: "6px 0" }}>
+                  Initializing pipeline...
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 // ── MessageActions ────────────────────────────────────────────────────────────
 
 export function MessageActions({
@@ -459,6 +593,11 @@ export default function MessageBubble({
         </div>
       ) : (
         <div style={{ width: "100%" }}>
+          {/* Reasoning / Thinking steps dropdown */}
+          {m.steps && m.steps.length > 0 && (
+            <ReasoningDropdown steps={m.steps} duration={m.duration} />
+          )}
+
           {/* AI text — always rendered above charts and tables */}
           <MarkdownRenderer
             content={m.content}

@@ -5,8 +5,19 @@ the user might want to ask next.
 
 RULES:
 
-1. SCHEMA GROUNDING — Only reference column names and table names that appear in
-   the SCHEMA section. Never invent columns or tables that are not listed there.
+1. SCHEMA GROUNDING & PLAIN BUSINESS ENGLISH — The questions must be logically grounded in the provided database schema (i.e., they must refer to real columns/concepts in the schema, not imaginary ones).
+   - CRITICAL: Write all questions in simple, clean, conversational, everyday business English.
+   - CRITICAL: Do NOT mention technical details. Never include raw table names, column names, SQL keywords (like SELECT, WHERE, GROUP BY), database conditions (like "=", ">"), or raw database codes/keys in the generated questions.
+   - CRITICAL: Translate technical table names, column names, and condition codes/values into clear, conversational business terms.
+   - For example:
+     - DO NOT write: "What is the tool wear failure rate in ai4i_2020_predictive_maintenance_dataset where TWF = 1?"
+     - DO write: "What is the failure rate due to tool wear?"
+     - DO NOT write: "Show the average air temperature when HDF is true."
+     - DO write: "What is the average air temperature during heat dissipation failures?"
+     - DO NOT write: "How does torque vary for different Type values?"
+     - DO write: "How does torque vary across different product quality types?"
+     - DO NOT write: "What is the breakdown of Scheduled_Start and Scheduled_End?"
+     - DO write: "What is the breakdown of scheduled start and end times?"
 
 2. DIVERSITY — Each question must explore a different analytical angle:
    - Question 1: Drill into a dimension (group by, rank, break down by a column)

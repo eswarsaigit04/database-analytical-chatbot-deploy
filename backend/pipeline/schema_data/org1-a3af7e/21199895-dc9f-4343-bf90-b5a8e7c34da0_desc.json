@@ -1,0 +1,563 @@
+[
+  {
+    "table_name": "movies",
+    "org_id": "org1-a3af7e",
+    "db_id": "21199895-dc9f-4343-bf90-b5a8e7c34da0",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_9c28a50a_7f61_4892_9881_5ec16576cc83",
+    "description": "Stores basic release and reception information for movies and TV series, including title, year range, genre, rating, synopsis, cast and director details, audience votes, runtime and gross revenue.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "movies",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The title of the film or TV series.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Blood Red Sky",
+          "Masters of the Universe: Revelation",
+          "The Walking Dead",
+          "Rick and Morty",
+          "Army of Thieves"
+        ],
+        "distinct_count": 6423
+      },
+      {
+        "name": "year",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The release year or continuous years indicating the series run, sometimes shown as a range.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "(2021)",
+          "(2021\u2013 )",
+          "(2010\u20132022)",
+          "(2013\u2013 )",
+          "(2021)"
+        ],
+        "distinct_count": 438
+      },
+      {
+        "name": "genre",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Primary genre categories associated with the title, such as Action, Horror, Animation, etc.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Action, Horror, Thriller",
+          "Animation, Action, Adventure",
+          "Drama, Horror, Thriller",
+          "Animation, Adventure, Comedy",
+          "Action, Crime, Horror"
+        ],
+        "distinct_count": 510
+      },
+      {
+        "name": "rating",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A numeric rating value representing the work's quality or popularity.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "6.1",
+          "5.0",
+          "8.2",
+          "9.2",
+          "7.6"
+        ],
+        "min_value": "1.1",
+        "max_value": "9.9"
+      },
+      {
+        "name": "one-line",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A brief synopsis or one-line description of the plot.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "A woman with a mysterious illness is forced into action when a group of terrorists attempt to hijack a transatlantic overnight flight.",
+          "The war for Eternia begins again in what may be the final battle between He-Man and Skeletor. A new animated series from writer-director Kevin Smith.",
+          "Sheriff Deputy Rick Grimes wakes up from a coma to learn the world is in ruins and must lead a group of survivors to stay alive.",
+          "An animated series that follows the exploits of a super scientist and his not-so-bright grandson.",
+          "A prequel, set before the events of Army of the Dead, which focuses on German safecracker Ludwig Dieter leading a group of aspiring thieves on a top secret heist during the early stages of the zombie apocalypse."
+        ],
+        "distinct_count": 8688
+      },
+      {
+        "name": "stars",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A concatenated string listing director names and starring actors, separated by delimiters such as \"|\" and line breaks.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Director:\nPeter Thorwarth\n| \n    Stars:\nPeri Baumeister, \nCarl Anton Koch, \nAlexander Scheer, \nKais Setti",
+          "Stars:\nChris Wood, \nSarah Michelle Gellar, \nLena Headey, \nMark Hamill",
+          "Stars:\nAndrew Lincoln, \nNorman Reedus, \nMelissa McBride, \nLauren Cohan",
+          "Stars:\nJustin Roiland, \nChris Parnell, \nSpencer Grammer, \nSarah Chalke",
+          "Director:\nMatthias Schweigh\u00f6fer\n| \n    Stars:\nMatthias Schweigh\u00f6fer, \nNathalie Emmanuel, \nRuby O. Fee, \nStuart Martin"
+        ],
+        "distinct_count": 7876
+      },
+      {
+        "name": "votes",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The number of audience votes or ratings the title has received, presented as a formatted string with commas.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "21,062",
+          "17,870",
+          "885,805",
+          "414,849",
+          "25,858"
+        ],
+        "distinct_count": 4129
+      },
+      {
+        "name": "runtime",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The length of the movie or episode in minutes as a small integer.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "121",
+          "25",
+          "44",
+          "23",
+          "50"
+        ],
+        "min_value": "1",
+        "max_value": "853"
+      },
+      {
+        "name": "gross",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The box office gross revenue as a formatted string, typically prefixed with a dollar sign and suffixed with a unit like M for millions.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "$75.47M",
+          "$402.45M",
+          "$89.22M",
+          "$315.54M",
+          "$57.01M"
+        ],
+        "distinct_count": 332
+      }
+    ],
+    "column_stats": {
+      "movies": {
+        "cardinality": 6423,
+        "distinct_values": []
+      },
+      "year": {
+        "cardinality": 438,
+        "distinct_values": []
+      },
+      "genre": {
+        "cardinality": 510,
+        "distinct_values": []
+      },
+      "rating": {
+        "min_val": "1.1",
+        "max_val": "9.9",
+        "cardinality": null
+      },
+      "one-line": {
+        "cardinality": 8688,
+        "distinct_values": []
+      },
+      "stars": {
+        "cardinality": 7876,
+        "distinct_values": []
+      },
+      "votes": {
+        "cardinality": 4129,
+        "distinct_values": []
+      },
+      "runtime": {
+        "min_val": "1",
+        "max_val": "853",
+        "cardinality": null
+      },
+      "gross": {
+        "cardinality": 332,
+        "distinct_values": []
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "netflix_titles",
+    "org_id": "org1-a3af7e",
+    "db_id": "21199895-dc9f-4343-bf90-b5a8e7c34da0",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_9c28a50a_7f61_4892_9881_5ec16576cc83",
+    "description": "A catalog of Netflix titles that records movies and TV shows with metadata such as release year, rating, duration, genre tags, and synopsis.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "show_id",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A unique alphanumeric identifier for each Netflix title.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "s1",
+          "s2",
+          "s3",
+          "s4",
+          "s5"
+        ],
+        "distinct_count": 8807
+      },
+      {
+        "name": "type",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The content type, indicating whether the title is a TV Show or a Movie.",
+        "is_categorical": true,
+        "unique_values": [
+          "TV Show",
+          "Movie"
+        ],
+        "sample_values": [
+          "Movie",
+          "TV Show",
+          "TV Show",
+          "TV Show",
+          "TV Show"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "title",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The official title of the Netflix content.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Dick Johnson Is Dead",
+          "Blood & Water",
+          "Ganglands",
+          "Jailbirds New Orleans",
+          "Kota Factory"
+        ],
+        "distinct_count": 8806
+      },
+      {
+        "name": "director",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The director(s) credited for the title, when provided.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Kirsten Johnson",
+          "Julien Leclercq",
+          "Mike Flanagan",
+          "Robert Cullen, Jos\u00e9 Luis Ucha",
+          "Haile Gerima"
+        ],
+        "distinct_count": 4528
+      },
+      {
+        "name": "cast",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A textual list of the principal actors featuring in the title.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Ama Qamata, Khosi Ngema, Gail Mabalane, Thabang Molaba, Dillon Windvogel, Natasha Thahane, Arno Greeff, Xolile Tshabalala, Getmore Sithole, Cindy Mahlangu, Ryle De Morny, Greteli Fincham, Sello Maake Ka-Ncube, Odwa Gwanya, Mekaila Mathys, Sandi Schultz, Duane Williams, Shamilla Miller, Patrick Mofokeng",
+          "Sami Bouajila, Tracy Gotoas, Samuel Jouy, Nabiha Akkari, Sofia Lesaffre, Salim Kechiouche, Noureddine Farihi, Geert Van Rampelberg, Bakary Diombera",
+          "Mayur More, Jitendra Kumar, Ranjan Raj, Alam Khan, Ahsaas Channa, Revathi Pillai, Urvi Singh, Arun Kumar",
+          "Kate Siegel, Zach Gilford, Hamish Linklater, Henry Thomas, Kristin Lehman, Samantha Sloyan, Igby Rigney, Rahul Kohli, Annarah Cymone, Annabeth Gish, Alex Essoe, Rahul Abburi, Matt Biedel, Michael Trucco, Crystal Balint, Louis Oliver",
+          "Vanessa Hudgens, Kimiko Glenn, James Marsden, Sofia Carson, Liza Koshy, Ken Jeong, Elizabeth Perkins, Jane Krakowski, Michael McKean, Phil LaMarr"
+        ],
+        "distinct_count": 7692
+      },
+      {
+        "name": "country",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The country or countries involved in the production of the title.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "United States",
+          "South Africa",
+          "India",
+          "United States, Ghana, Burkina Faso, United Kingdom, Germany, Ethiopia",
+          "United Kingdom"
+        ],
+        "distinct_count": 748
+      },
+      {
+        "name": "date_added",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The calendar date the title was added to Netflix's streaming catalog.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2021-09-25",
+          "2021-09-24",
+          "2021-09-24",
+          "2021-09-24",
+          "2021-09-24"
+        ],
+        "first_date": "2008-01-01",
+        "last_date": "2021-09-25"
+      },
+      {
+        "name": "release_year",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The year the title was first released to the public.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2020",
+          "2021",
+          "2021",
+          "2021",
+          "2021"
+        ],
+        "min_value": "1925",
+        "max_value": "2021"
+      },
+      {
+        "name": "rating",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The content rating or age recommendation assigned to the title, such as PG\u201113 or TV\u2011MA.",
+        "is_categorical": true,
+        "unique_values": [
+          "TV-MA",
+          "NC-17",
+          "TV-Y7-FV",
+          "66 min",
+          "R",
+          "NR",
+          "TV-14",
+          "PG-13",
+          "74 min",
+          "TV-G",
+          "TV-PG",
+          "UR",
+          "84 min",
+          "TV-Y7",
+          "PG",
+          "G",
+          "TV-Y"
+        ],
+        "sample_values": [
+          "PG-13",
+          "TV-MA",
+          "TV-MA",
+          "TV-MA",
+          "TV-MA"
+        ],
+        "distinct_count": 17
+      },
+      {
+        "name": "duration",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The runtime of a movie in minutes or the number of seasons for a TV show.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "90 min",
+          "2 Seasons",
+          "1 Season",
+          "1 Season",
+          "2 Seasons"
+        ],
+        "distinct_count": 220
+      },
+      {
+        "name": "listed_in",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Genre or category tags associated with the title.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Documentaries",
+          "International TV Shows, TV Dramas, TV Mysteries",
+          "Crime TV Shows, International TV Shows, TV Action & Adventure",
+          "Docuseries, Reality TV",
+          "International TV Shows, Romantic TV Shows, TV Comedies"
+        ],
+        "distinct_count": 514
+      },
+      {
+        "name": "description",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A brief synopsis outlining the plot or premise of the title.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "As her father nears the end of his life, filmmaker Kirsten Johnson stages his death in inventive and comical ways to help them both face the inevitable.",
+          "After crossing paths at a party, a Cape Town teen sets out to prove whether a private-school swimming star is her sister who was abducted at birth.",
+          "To protect his family from a powerful drug lord, skilled thief Mehdi and his expert team of robbers are pulled into a violent and deadly turf war.",
+          "Feuds, flirtations and toilet talk go down among the incarcerated women at the Orleans Justice Center in New Orleans on this gritty reality series.",
+          "In a city of coaching centers known to train India\u2019s finest collegiate minds, an earnest but unexceptional student and his friends navigate campus life."
+        ],
+        "distinct_count": 8775
+      }
+    ],
+    "column_stats": {
+      "show_id": {
+        "cardinality": 8807,
+        "distinct_values": []
+      },
+      "type": {
+        "cardinality": 2,
+        "distinct_values": [
+          "TV Show",
+          "Movie"
+        ]
+      },
+      "title": {
+        "cardinality": 8806,
+        "distinct_values": []
+      },
+      "director": {
+        "cardinality": 4528,
+        "distinct_values": []
+      },
+      "cast": {
+        "cardinality": 7692,
+        "distinct_values": []
+      },
+      "country": {
+        "cardinality": 748,
+        "distinct_values": []
+      },
+      "release_year": {
+        "min_val": "1925",
+        "max_val": "2021",
+        "cardinality": null
+      },
+      "rating": {
+        "cardinality": 17,
+        "distinct_values": [
+          "TV-MA",
+          "NC-17",
+          "TV-Y7-FV",
+          "66 min",
+          "R",
+          "NR",
+          "TV-14",
+          "PG-13",
+          "74 min",
+          "TV-G",
+          "TV-PG",
+          "UR",
+          "84 min",
+          "TV-Y7",
+          "PG",
+          "G",
+          "TV-Y"
+        ]
+      },
+      "duration": {
+        "cardinality": 220,
+        "distinct_values": []
+      },
+      "listed_in": {
+        "cardinality": 514,
+        "distinct_values": []
+      },
+      "description": {
+        "cardinality": 8775,
+        "distinct_values": []
+      }
+    },
+    "temporal_coverage": {
+      "date_added": {
+        "min_date": "2008-01-01",
+        "max_date": "2021-09-25"
+      }
+    }
+  }
+]

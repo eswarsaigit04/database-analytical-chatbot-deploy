@@ -14,7 +14,7 @@ import RegisterWizard from "@/components/database/RegisterWizard";
 import AuthGuard from "@/components/shared/AuthGuard";
 import {
   listDatabases, smartSync, resetDatabase, deleteDatabase, updateDatabase, setDefaultDatabase,
-  getSyncStatus, inspectSchema, syncSchema, resetSchema,
+  getSyncStatus, inspectSchema, syncSchema, resetSchema, getTableData,
   type DatabaseRecord,
 } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
@@ -56,10 +56,16 @@ function SchemaView({
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmDialogState>(CONFIRM_CLOSED);
   const [numCols, setNumCols] = useState(4);
   const masonryRef = useRef<HTMLDivElement>(null);
+
+  // Popup Modal state
+  const [modalTable, setModalTable] = useState<TableMeta | null>(null);
+  const [sampleRows, setSampleRows] = useState<Record<string, any>[]>([]);
+  const [sampleLoading, setSampleLoading] = useState(false);
+  const [sampleError, setSampleError] = useState<string | null>(null);
+  const [activeModalTab, setActiveModalTab] = useState<"columns" | "sample">("columns");
 
   useEffect(() => {
     if (!masonryRef.current) return;
@@ -123,6 +129,30 @@ function SchemaView({
     });
   };
 
+  const openTableModal = async (table: TableMeta) => {
+    setModalTable(table);
+    setActiveModalTab("columns");
+    setSampleRows([]);
+    setSampleLoading(true);
+    setSampleError(null);
+    try {
+      const res = await getTableData({
+        db_id: table.db_id,
+        org_id: orgId,
+        table_name: table.table_name,
+      });
+      if (res.success) {
+        setSampleRows(res.rows);
+      } else {
+        setSampleError(res.error ?? "Failed to fetch sample rows.");
+      }
+    } catch (err) {
+      setSampleError(err instanceof Error ? err.message : "Failed to fetch sample rows.");
+    } finally {
+      setSampleLoading(false);
+    }
+  };
+
   const filtered = tables.filter(t =>
     t.table_name.toLowerCase().includes(search.toLowerCase())
   );
@@ -183,7 +213,7 @@ function SchemaView({
         </div>
       </div>
 
-      <div className="page-body" style={{ overflowY: "auto" }} onClick={() => setSelected(null)}>
+      <div className="page-body" style={{ overflowY: "auto" }}>
         {/* Search */}
         <div style={{ position: "relative", marginBottom: 16 }}>
           <Search size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--muted)" }} />
@@ -220,7 +250,6 @@ function SchemaView({
                   const cols = normaliseColumns(table.table_details?.columns);
                   const colCount = cols.length;
                   const tableId = `${table.db_id}-${table.table_name}`;
-                  const isSel = selected === tableId;
                   const globalIdx = colIdx + idx * numCols;
                   return (
                     <motion.div
@@ -229,17 +258,17 @@ function SchemaView({
                       initial={{ opacity: 0, scale: 0.96 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: globalIdx * 0.025, duration: 0.2 }}
-                      onClick={(e) => { e.stopPropagation(); setSelected(isSel ? null : tableId); }}
+                      onClick={(e) => { e.stopPropagation(); openTableModal(table); }}
                       style={{
                         cursor: "pointer",
-                        border: `1px solid ${isSel ? "var(--primary)" : "var(--card-border)"}`,
-                        boxShadow: isSel ? "0 0 0 3px var(--primary-glow)" : "var(--shadow-sm)",
+                        border: "1px solid var(--card-border)",
+                        boxShadow: "var(--shadow-sm)",
                         transition: "border-color 0.2s, box-shadow 0.2s", overflow: "hidden",
                       }}
-                      onMouseEnter={e => { if (!isSel) { e.currentTarget.style.borderColor = "var(--primary)"; } }}
-                      onMouseLeave={e => { if (!isSel) { e.currentTarget.style.borderColor = "var(--card-border)"; } }}
+                      onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--primary)"; }}
+                      onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--card-border)"; }}
                     >
-                      <div style={{ padding: "16px 18px", height: isSel ? "auto" : 160, display: "flex", flexDirection: "column" }}>
+                      <div style={{ padding: "16px 18px", height: 160, display: "flex", flexDirection: "column" }}>
                         <div style={{ display: "flex", gap: 11, alignItems: "center", marginBottom: 10 }}>
                           <div style={{ padding: 8, borderRadius: 8, background: "rgba(46,125,50,0.09)", flexShrink: 0 }}>
                             <TableIcon size={17} color="var(--primary)" />
@@ -248,9 +277,7 @@ function SchemaView({
                         </div>
                         <p style={{
                           fontSize: "0.77rem", color: "var(--muted)", lineHeight: 1.5, marginBottom: 10, flex: 1,
-                          ...(!isSel ? {
-                            display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden",
-                          } : {}),
+                          display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden",
                         } as React.CSSProperties}>
                           {table.table_details?.description ?? "No description available."}
                         </p>
@@ -259,40 +286,6 @@ function SchemaView({
                           {colCount > 0 ? `${colCount} columns` : "0 columns (Please contact Admin)"}
                         </div>
                       </div>
-
-                      {/* Column detail */}
-                      <AnimatePresence initial={false}>
-                        {isSel && colCount > 0 && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.25, ease: [0.04, 0.62, 0.23, 0.98] }}
-                            style={{ overflow: "hidden" }}
-                          >
-                            <div style={{ borderTop: "1px solid var(--card-border)", padding: "12px 18px", background: "rgba(46,125,50,0.025)", display: "flex", flexDirection: "column", gap: 5 }}>
-                              {cols.map(col => (
-                                <div key={col.name} style={{ display: "flex", alignItems: "flex-start", gap: 12, fontSize: "0.75rem" }}>
-                                  <span style={{ fontFamily: "monospace", color: "var(--foreground)", flexShrink: 0, paddingTop: 2 }}>
-                                    {col.name}
-                                    {col.is_pk && <span style={{ marginLeft: 5, fontSize: "0.65rem", color: "var(--primary)", fontWeight: 700 }}>PK</span>}
-                                    {col.foreign_key_table && <span style={{ marginLeft: 5, fontSize: "0.65rem", color: "var(--muted)" }}>→ {col.foreign_key_table}</span>}
-                                  </span>
-                                  <span style={{
-                                    marginLeft: "auto",
-                                    color: "var(--muted)", background: "rgba(46,125,50,0.06)",
-                                    padding: "2px 8px", borderRadius: 5,
-                                    width: "max-content", maxWidth: "50%",
-                                    wordBreak: "break-word", textAlign: "right",
-                                  }}>
-                                    {col.type ?? "—"}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
                     </motion.div>
                   );
                 })}
@@ -301,6 +294,195 @@ function SchemaView({
           </div>
         )}
       </div>
+
+      {/* Table details popup modal */}
+      {modalTable && (() => {
+        const cols = normaliseColumns(modalTable.table_details?.columns);
+        return (
+          <div
+            style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.35)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center" }}
+            onClick={e => { if (e.target === e.currentTarget) setModalTable(null); }}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)", borderRadius: 16, boxShadow: "var(--shadow-lg)", width: 850, maxWidth: "94vw", display: "flex", flexDirection: "column", maxHeight: "90vh", overflow: "hidden", fontFamily: "'Inter', system-ui, sans-serif" }}
+            >
+              {/* Header */}
+              <div style={{ padding: "20px 24px 16px", borderBottom: "1px solid var(--card-border)", display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}>
+                <div>
+                  <h3 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, color: "var(--foreground)" }}>{modalTable.table_name}</h3>
+                  <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>Table Schema & Sample Data</span>
+                </div>
+                <button onClick={() => setModalTable(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex", padding: 4, borderRadius: 6, transition: "background 0.15s" }} onMouseEnter={e => e.currentTarget.style.background = "var(--sidebar-hover)"} onMouseLeave={e => e.currentTarget.style.background = "none"}>
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Scrollable Content */}
+              <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: 20, overflowY: "auto", flex: 1 }}>
+                
+                {/* Table Description */}
+                <div style={{
+                  padding: "14px 18px",
+                  background: "rgba(0, 0, 0, 0.02)",
+                  borderRadius: 10,
+                  border: "1px solid var(--card-border)",
+                  fontSize: "0.85rem",
+                  color: "var(--foreground)",
+                  lineHeight: 1.5,
+                }}>
+                  <div style={{ fontWeight: 600, color: "var(--muted)", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 6 }}>
+                    Description
+                  </div>
+                  <p style={{ margin: 0 }}>
+                    {modalTable.table_details?.description || "No description available."}
+                  </p>
+                </div>
+
+                {/* Tab Switcher */}
+                <div style={{ display: "flex", borderBottom: "1px solid var(--card-border)", gap: 8 }}>
+                  <button
+                    onClick={() => setActiveModalTab("columns")}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "10px 16px",
+                      fontSize: "0.85rem",
+                      fontWeight: 600,
+                      background: "none",
+                      border: "none",
+                      borderBottom: activeModalTab === "columns" ? "2px solid var(--primary)" : "2px solid transparent",
+                      color: activeModalTab === "columns" ? "var(--primary)" : "var(--muted)",
+                      cursor: "pointer",
+                      transition: "all 0.15s",
+                      outline: "none",
+                      marginBottom: "-1px"
+                    }}
+                  >
+                    <Columns size={14} />
+                    Column Schema ({cols.length})
+                  </button>
+                  <button
+                    onClick={() => setActiveModalTab("sample")}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "10px 16px",
+                      fontSize: "0.85rem",
+                      fontWeight: 600,
+                      background: "none",
+                      border: "none",
+                      borderBottom: activeModalTab === "sample" ? "2px solid var(--primary)" : "2px solid transparent",
+                      color: activeModalTab === "sample" ? "var(--primary)" : "var(--muted)",
+                      cursor: "pointer",
+                      transition: "all 0.15s",
+                      outline: "none",
+                      marginBottom: "-1px"
+                    }}
+                  >
+                    <TableIcon size={14} />
+                    Sample Data
+                  </button>
+                </div>
+
+                {/* Conditional Tab Content */}
+                {activeModalTab === "columns" && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    <div style={{ maxHeight: "350px", overflowY: "auto", border: "1px solid var(--card-border)", borderRadius: 8 }}>
+                      <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.82rem" }}>
+                        <thead style={{ position: "sticky", top: 0, background: "var(--card-bg)", zIndex: 1, boxShadow: "0 1px 0 var(--card-border)" }}>
+                          <tr>
+                            <th style={{ padding: "10px 14px", color: "var(--muted)", fontWeight: 600 }}>Column Name</th>
+                            <th style={{ padding: "10px 14px", color: "var(--muted)", fontWeight: 600 }}>Data Type</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {cols.map((col, idx) => (
+                            <tr key={col.name ?? idx} style={{ borderBottom: "1px solid var(--card-border)", background: idx % 2 === 0 ? "rgba(0,0,0,0.01)" : "transparent" }}>
+                              <td style={{ padding: "8px 14px", fontWeight: 600, fontFamily: "monospace", color: "var(--foreground)" }}>
+                                {col.name}
+                                {col.is_pk && <span style={{ marginLeft: 6, fontSize: "0.62rem", color: "var(--primary)", fontWeight: 700, background: "rgba(46,125,50,0.09)", padding: "1px 5px", borderRadius: 4 }}>PK</span>}
+                                {col.foreign_key_table && <span style={{ marginLeft: 6, fontSize: "0.62rem", color: "var(--muted)" }}>→ {col.foreign_key_table}</span>}
+                              </td>
+                              <td style={{ padding: "8px 14px", color: "var(--muted)" }}>
+                                <span style={{ background: "rgba(46,125,50,0.05)", color: "var(--primary)", padding: "2px 8px", borderRadius: 4, fontSize: "0.73rem", fontWeight: 500 }}>
+                                  {col.type ?? "—"}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {activeModalTab === "sample" && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    <div style={{ overflowX: "auto", border: "1px solid var(--card-border)", borderRadius: 8, background: "rgba(0,0,0,0.015)", minHeight: "150px" }}>
+                      {sampleLoading ? (
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 60, gap: 10 }}>
+                          <Loader2 size={24} style={{ color: "var(--primary)", animation: "spin 1s linear infinite" }} />
+                          <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>Fetching sample rows from database...</span>
+                        </div>
+                      ) : sampleError ? (
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "20px 24px", color: "#ef4444", fontSize: "0.8rem" }}>
+                          <AlertCircle size={16} />
+                          <span>{sampleError}</span>
+                        </div>
+                      ) : sampleRows.length === 0 ? (
+                        <div style={{ textAlign: "center", padding: 60, color: "var(--muted)", fontSize: "0.8rem" }}>
+                          No sample data available for this table.
+                        </div>
+                      ) : (
+                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.78rem", textAlign: "left" }}>
+                          <thead>
+                            <tr style={{ background: "var(--card-bg)", borderBottom: "2px solid var(--card-border)" }}>
+                              {Object.keys(sampleRows[0]).map(k => (
+                                <th key={k} style={{ padding: "10px 14px", fontWeight: 600, color: "var(--muted)", whiteSpace: "nowrap" }}>
+                                  {k}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {sampleRows.map((row, rIdx) => (
+                              <tr key={rIdx} style={{ borderBottom: "1px solid var(--card-border)", background: rIdx % 2 === 1 ? "var(--card-bg)" : "transparent" }}>
+                                {Object.values(row).map((val: any, cIdx) => (
+                                  <td key={cIdx} style={{ padding: "10px 14px", whiteSpace: "nowrap", color: "var(--foreground)", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 220 }}>
+                                    {val === null || val === undefined ? (
+                                      <span style={{ color: "var(--muted)", fontStyle: "italic", fontSize: "0.7rem" }}>NULL</span>
+                                    ) : typeof val === "boolean" ? (
+                                      String(val)
+                                    ) : (
+                                      String(val)
+                                    )}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+              </div>
+              
+              {/* Footer */}
+              <div style={{ padding: "14px 24px", borderTop: "1px solid var(--card-border)", display: "flex", justifyContent: "flex-end", background: "var(--card-bg)", flexShrink: 0 }}>
+                <Button variant="outline" size="sm" onClick={() => setModalTable(null)}>
+                  Close
+                </Button>
+              </div>
+            </motion.div>
+          </div>
+        );
+      })()}
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       <ConfirmDialog {...confirmState} onCancel={() => setConfirmState(CONFIRM_CLOSED)} />
@@ -532,15 +714,15 @@ export function DatabasesPageContent({ dbId, schemaName, embedded = false }: { d
     }
   }, [dbs]); // eslint-disable-line
 
-  // Poll syncing DBs every 4s — updates only the changed card, no full re-fetch
+  // Poll syncing & uploading DBs every 4s — updates only the changed card, no full re-fetch
   useEffect(() => {
-    const syncing = dbs.filter(d => d.sync_status === "syncing");
-    if (!syncing.length) return;
+    const activeSyncing = dbs.filter(d => d.sync_status === "syncing" || d.sync_status === "uploading");
+    if (!activeSyncing.length) return;
 
     const pollId = setInterval(async () => {
-      for (const db of syncing) {
+      for (const db of activeSyncing) {
         const s = await getSyncStatus(db.db_id).catch(() => null);
-        if (s?.status && s.status !== "syncing") {
+        if (s?.status && s.status !== db.sync_status) {
           const newStatus = s.status;
           setDbs(prev => prev.map(d => d.db_id === db.db_id ? { ...d, sync_status: newStatus } : d));
         }

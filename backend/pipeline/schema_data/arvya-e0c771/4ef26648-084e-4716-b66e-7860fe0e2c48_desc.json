@@ -1,0 +1,701 @@
+[
+  {
+    "table_name": "global_superstore2",
+    "org_id": "arvya-e0c771",
+    "db_id": "4ef26648-084e-4716-b66e-7860fe0e2c48",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_super_store_db",
+    "description": "A relational table recording individual retail orders from a global e\u2011commerce business, capturing customer, product, shipment, and financial details for each transaction.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "row_id",
+        "type": "integer",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Primary key integer uniquely identifying each order record.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "32298",
+          "26341",
+          "25330",
+          "13524",
+          "47221"
+        ],
+        "min_value": "1",
+        "max_value": "51290"
+      },
+      {
+        "name": "order_id",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Alphanumeric identifier uniquely representing each sales order.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "CA-2012-124891",
+          "IN-2013-77878",
+          "IN-2013-71249",
+          "ES-2013-1579342",
+          "SG-2013-4320"
+        ],
+        "distinct_count": 25035
+      },
+      {
+        "name": "order_date",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Date the customer placed the order.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2012-07-31",
+          "2013-05-02",
+          "2013-10-17",
+          "2013-01-28",
+          "2013-05-11"
+        ],
+        "first_date": "2011-01-01",
+        "last_date": "2014-12-31"
+      },
+      {
+        "name": "ship_date",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Date the order was dispatched to the customer.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2012-07-31",
+          "2013-07-02",
+          "2013-10-18",
+          "2013-01-30",
+          "2013-06-11"
+        ],
+        "first_date": "2011-01-02",
+        "last_date": "2015-07-01"
+      },
+      {
+        "name": "ship_mode",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Shipping method selected for the order (e.g., Standard Class, Second Class, First Class, Same Day).",
+        "is_categorical": true,
+        "unique_values": [
+          "Standard Class",
+          "Second Class",
+          "First Class",
+          "Same Day"
+        ],
+        "sample_values": [
+          "Same Day",
+          "Second Class",
+          "First Class",
+          "First Class",
+          "Same Day"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "customer_id",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique identifier for the customer placing the order.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "RH-19495",
+          "JR-16210",
+          "CR-12730",
+          "KM-16375",
+          "RH-9495"
+        ],
+        "distinct_count": 1590
+      },
+      {
+        "name": "customer_name",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Full name of the customer.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Rick Hansen",
+          "Justin Ritter",
+          "Craig Reiter",
+          "Katherine Murray",
+          "Rick Hansen"
+        ],
+        "distinct_count": 795
+      },
+      {
+        "name": "segment",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Market segment of the customer, such as Consumer, Corporate, or Home Office.",
+        "is_categorical": true,
+        "unique_values": [
+          "Consumer",
+          "Corporate",
+          "Home Office"
+        ],
+        "sample_values": [
+          "Consumer",
+          "Corporate",
+          "Consumer",
+          "Home Office",
+          "Consumer"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "city",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "City where the order was delivered.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "New York City",
+          "Wollongong",
+          "Brisbane",
+          "Berlin",
+          "Dakar"
+        ],
+        "distinct_count": 3636
+      },
+      {
+        "name": "state",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "State, territory, or province of the delivery location.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "New York",
+          "New South Wales",
+          "Queensland",
+          "Berlin",
+          "Dakar"
+        ],
+        "distinct_count": 1094
+      },
+      {
+        "name": "country",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Country of the delivery location.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "United States",
+          "Australia",
+          "Australia",
+          "Germany",
+          "Senegal"
+        ],
+        "distinct_count": 147
+      },
+      {
+        "name": "postal_code",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Postal (ZIP) code of the delivery address.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "10024",
+          "95823",
+          "28027",
+          "22304",
+          "42420"
+        ],
+        "min_value": "1040",
+        "max_value": "99301"
+      },
+      {
+        "name": "market",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Global market region the customer belongs to (EMEA, APAC, EU, Africa, US).",
+        "is_categorical": true,
+        "unique_values": [
+          "EMEA",
+          "APAC",
+          "EU",
+          "Africa",
+          "US",
+          "LATAM",
+          "Canada"
+        ],
+        "sample_values": [
+          "US",
+          "APAC",
+          "APAC",
+          "EU",
+          "Africa"
+        ],
+        "distinct_count": 7
+      },
+      {
+        "name": "region",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Broader geographic region classification for the customer (e.g., Caribbean, EMEA, South, North Asia, Central).",
+        "is_categorical": true,
+        "unique_values": [
+          "Caribbean",
+          "EMEA",
+          "South",
+          "North Asia",
+          "Central",
+          "Oceania",
+          "Southeast Asia",
+          "Africa",
+          "Central Asia",
+          "Canada",
+          "North",
+          "West",
+          "East"
+        ],
+        "sample_values": [
+          "East",
+          "Oceania",
+          "Oceania",
+          "Central",
+          "Africa"
+        ],
+        "distinct_count": 13
+      },
+      {
+        "name": "product_id",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique product identifier code for the sold item.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "TEC-AC-10003033",
+          "FUR-CH-10003950",
+          "TEC-PH-10004664",
+          "TEC-PH-10004583",
+          "TEC-SHA-10000501"
+        ],
+        "distinct_count": 10292
+      },
+      {
+        "name": "category",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Primary product category (Furniture, Office Supplies, or Technology).",
+        "is_categorical": true,
+        "unique_values": [
+          "Furniture",
+          "Office Supplies",
+          "Technology"
+        ],
+        "sample_values": [
+          "Technology",
+          "Furniture",
+          "Technology",
+          "Technology",
+          "Technology"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "sub-category",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Specific product sub\u2011category within the main category.",
+        "is_categorical": true,
+        "unique_values": [
+          "Tables",
+          "Art",
+          "Storage",
+          "Bookcases",
+          "Fasteners",
+          "Envelopes",
+          "Appliances",
+          "Accessories",
+          "Paper",
+          "Phones",
+          "Binders",
+          "Labels",
+          "Supplies",
+          "Copiers",
+          "Chairs",
+          "Furnishings",
+          "Machines"
+        ],
+        "sample_values": [
+          "Accessories",
+          "Chairs",
+          "Phones",
+          "Phones",
+          "Copiers"
+        ],
+        "distinct_count": 17
+      },
+      {
+        "name": "product_name",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Full descriptive name of the product sold.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Plantronics CS510 - Over-the-Head monaural Wireless Headset System",
+          "Novimex Executive Leather Armchair, Black",
+          "Nokia Smart Phone, with Caller ID",
+          "Motorola Smart Phone, Cordless",
+          "Sharp Wireless Fax, High-Speed"
+        ],
+        "distinct_count": 3788
+      },
+      {
+        "name": "sales",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total revenue generated by the order in US dollars.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2309.65",
+          "3709.395",
+          "5175.171",
+          "2892.51",
+          "2832.96"
+        ],
+        "min_value": "0.444",
+        "max_value": "22638.48"
+      },
+      {
+        "name": "quantity",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of product units sold in the order.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "7",
+          "9",
+          "9",
+          "5",
+          "8"
+        ],
+        "min_value": "1",
+        "max_value": "14"
+      },
+      {
+        "name": "discount",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Discount rate applied to the order, expressed as a decimal.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.0",
+          "0.1",
+          "0.1",
+          "0.1",
+          "0.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "0.85"
+      },
+      {
+        "name": "profit",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Net profit earned from the order after expenses.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "762.1845",
+          "-288.765",
+          "919.971",
+          "-96.54",
+          "311.52"
+        ],
+        "min_value": "-6599.978",
+        "max_value": "8399.976"
+      },
+      {
+        "name": "shipping_cost",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Cost incurred to ship the order to the customer.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "933.57",
+          "923.63",
+          "915.49",
+          "910.16",
+          "903.04"
+        ],
+        "min_value": "0.0",
+        "max_value": "933.57"
+      },
+      {
+        "name": "order_priority",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Priority level assigned to the order, indicating urgency (High, Critical, Medium, Low).",
+        "is_categorical": true,
+        "unique_values": [
+          "High",
+          "Critical",
+          "Medium",
+          "Low"
+        ],
+        "sample_values": [
+          "Critical",
+          "Critical",
+          "Medium",
+          "Medium",
+          "Critical"
+        ],
+        "distinct_count": 4
+      }
+    ],
+    "column_stats": {
+      "row_id": {
+        "min_val": "1",
+        "max_val": "51290",
+        "cardinality": null
+      },
+      "order_id": {
+        "cardinality": 25035,
+        "distinct_values": []
+      },
+      "ship_mode": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Standard Class",
+          "Second Class",
+          "First Class",
+          "Same Day"
+        ]
+      },
+      "customer_id": {
+        "cardinality": 1590,
+        "distinct_values": []
+      },
+      "customer_name": {
+        "cardinality": 795,
+        "distinct_values": []
+      },
+      "segment": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Consumer",
+          "Corporate",
+          "Home Office"
+        ]
+      },
+      "city": {
+        "cardinality": 3636,
+        "distinct_values": []
+      },
+      "state": {
+        "cardinality": 1094,
+        "distinct_values": []
+      },
+      "country": {
+        "cardinality": 147,
+        "distinct_values": []
+      },
+      "postal_code": {
+        "min_val": "1040",
+        "max_val": "99301",
+        "cardinality": null
+      },
+      "market": {
+        "cardinality": 7,
+        "distinct_values": [
+          "EMEA",
+          "APAC",
+          "EU",
+          "Africa",
+          "US",
+          "LATAM",
+          "Canada"
+        ]
+      },
+      "region": {
+        "cardinality": 13,
+        "distinct_values": [
+          "Caribbean",
+          "EMEA",
+          "South",
+          "North Asia",
+          "Central",
+          "Oceania",
+          "Southeast Asia",
+          "Africa",
+          "Central Asia",
+          "Canada",
+          "North",
+          "West",
+          "East"
+        ]
+      },
+      "product_id": {
+        "cardinality": 10292,
+        "distinct_values": []
+      },
+      "category": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Furniture",
+          "Office Supplies",
+          "Technology"
+        ]
+      },
+      "sub-category": {
+        "cardinality": 17,
+        "distinct_values": [
+          "Tables",
+          "Art",
+          "Storage",
+          "Bookcases",
+          "Fasteners",
+          "Envelopes",
+          "Appliances",
+          "Accessories",
+          "Paper",
+          "Phones",
+          "Binders",
+          "Labels",
+          "Supplies",
+          "Copiers",
+          "Chairs",
+          "Furnishings",
+          "Machines"
+        ]
+      },
+      "product_name": {
+        "cardinality": 3788,
+        "distinct_values": []
+      },
+      "sales": {
+        "min_val": "0.444",
+        "max_val": "22638.48",
+        "cardinality": null
+      },
+      "quantity": {
+        "min_val": "1",
+        "max_val": "14",
+        "cardinality": null
+      },
+      "discount": {
+        "min_val": "0.0",
+        "max_val": "0.85",
+        "cardinality": null
+      },
+      "profit": {
+        "min_val": "-6599.978",
+        "max_val": "8399.976",
+        "cardinality": null
+      },
+      "shipping_cost": {
+        "min_val": "0.0",
+        "max_val": "933.57",
+        "cardinality": null
+      },
+      "order_priority": {
+        "cardinality": 4,
+        "distinct_values": [
+          "High",
+          "Critical",
+          "Medium",
+          "Low"
+        ]
+      }
+    },
+    "temporal_coverage": {
+      "order_date": {
+        "min_date": "2011-01-01",
+        "max_date": "2014-12-31"
+      },
+      "ship_date": {
+        "min_date": "2011-01-02",
+        "max_date": "2015-07-01"
+      }
+    }
+  }
+]

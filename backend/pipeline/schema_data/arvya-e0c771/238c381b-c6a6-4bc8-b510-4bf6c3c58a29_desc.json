@@ -5,7 +5,7 @@
     "db_id": "238c381b-c6a6-4bc8-b510-4bf6c3c58a29",
     "db_type": "postgresql",
     "schema_name": "upl_arvya_e0c771_sales_databae",
-    "description": "Stores indexed numeric records that likely relate to calendar dimensions.",
+    "description": "Stores a simple numeric sequence with an auxiliary integer column, likely used for temporary or placeholder data within a sales database.",
     "sample_rows": [],
     "columns": [
       {
@@ -15,7 +15,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Sequential row identifier used as a primary key or index.",
+        "description": "A 64\u2011bit integer that serves as a row identifier or sequential index.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -32,7 +32,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Small integer attribute associated with each row, values shown include 3 and 4.",
+        "description": "A 64\u2011bit integer holding an associated numeric value for each row.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -63,7 +63,7 @@
     "db_id": "238c381b-c6a6-4bc8-b510-4bf6c3c58a29",
     "db_type": "postgresql",
     "schema_name": "upl_arvya_e0c771_sales_databae",
-    "description": "This table stores order-related records within the sales database.",
+    "description": "The orders table stores individual order records, each identified by a unique identifier in the 'a' column.",
     "sample_rows": [],
     "columns": [
       {
@@ -73,7 +73,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Numeric index representing the row's position in the table, with sample values 0 and 1.",
+        "description": "Represents an internal row index or sequence number in the exported dataset.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -90,7 +90,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Numeric field containing small integer values such as 1 and 2, likely representing an order identifier or a related numeric attribute.",
+        "description": "Stores the order ID, as shown by sequential integer values like 1 and 2.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [

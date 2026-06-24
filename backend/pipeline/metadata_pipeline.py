@@ -281,9 +281,8 @@ class MetadataPipeline:
         """
         Schema-drift detection sync. Fetches live schema and compares against
         what's currently indexed; only processes tables that are new or changed.
-
-        Args:
-            db_id, org_id, db_type, schema_name: same as run()
+        If no structural schema changes are detected, it completes instantly
+        without invoking the LLM.
         """
         _sync_status[db_id] = {
             "db_id":       db_id,
@@ -307,28 +306,117 @@ class MetadataPipeline:
                 org_id=org_id, db_id=db_id
             )
             indexed_metas = indexed_data.get("metadatas", [])
-            indexed_tables = {m.get("table_name") for m in indexed_metas if m.get("table_name")}
+            
+            # Map table_name -> parsed indexed metadata dict
+            indexed_table_map = {}
+            for m in indexed_metas:
+                tname = m.get("table_name")
+                if tname:
+                    try:
+                        indexed_table_map[tname] = json.loads(m.get("json_data", "{}"))
+                    except Exception:
+                        pass
+            
+            indexed_tables = set(indexed_table_map.keys())
 
-            # 3. Diff
+            # 3. Diff tables
             new_tables     = live_tables - indexed_tables
             removed_tables = indexed_tables - live_tables
-            # Re-extract all existing tables to catch column changes
             existing_tables = live_tables & indexed_tables
 
             logger.info(
-                f"MetadataPipeline [{db_id}] SmartSync: "
+                f"MetadataPipeline [{db_id}] SmartSync (pre-extraction): "
                 f"new={len(new_tables)}, removed={len(removed_tables)}, "
                 f"existing={len(existing_tables)}"
             )
 
-            # 4. Remove deleted tables from vector store
+            # 4. Extract raw schema metadata for all live tables
+            _update_status(db_id, "syncing", "extracting_schema",
+                           f"Extracting live schema for {len(live_tables)} tables...")
+            extractor = SchemaExtractor(db_id=db_id, db_type=db_type, org_id=org_id)
+            raw_tables = extractor.extract_full_metadata(
+                schema_name=schema_name,
+                table_names=list(live_tables)
+            )
+
+            # 5. Diff table columns and structure to find actual changes
+            tables_to_describe = []
+            tables_already_described = []
+            
+            def is_schema_identical(live_t: dict, idx_t: dict) -> bool:
+                live_cols = live_t.get("columns", [])
+                idx_cols = idx_t.get("columns", [])
+                if len(live_cols) != len(idx_cols):
+                    return False
+                
+                idx_col_map = {c["name"]: c for c in idx_cols}
+                for lc in live_cols:
+                    cname = lc["name"]
+                    if cname not in idx_col_map:
+                        return False
+                    ic = idx_col_map[cname]
+                    if lc.get("type") != ic.get("type"):
+                        return False
+                    if lc.get("nullable") != ic.get("nullable"):
+                        return False
+                    if lc.get("is_pk") != ic.get("is_pk"):
+                        return False
+                return True
+
+            for raw_table in raw_tables:
+                tname = raw_table["table_name"]
+                if tname in indexed_table_map:
+                    idx_table = indexed_table_map[tname]
+                    if is_schema_identical(raw_table, idx_table):
+                        # Reuse existing descriptions
+                        raw_table["description"] = idx_table.get("description", "")
+                        idx_col_map = {c["name"]: c for c in idx_table.get("columns", [])}
+                        for lc in raw_table.get("columns", []):
+                            ic = idx_col_map.get(lc["name"])
+                            if ic:
+                                lc["description"] = ic.get("description", "")
+                        tables_already_described.append(raw_table)
+                        continue
+                
+                # If new or schema changed, mark for description generation
+                tables_to_describe.append(raw_table)
+
+            logger.info(
+                f"MetadataPipeline [{db_id}] SmartSync diff results: "
+                f"{len(tables_to_describe)} tables changed/new, "
+                f"{len(tables_already_described)} tables unchanged."
+            )
+
+            # 6. Check if anything actually changed (including deletions)
+            if not tables_to_describe and not removed_tables:
+                # Absolute zero changes! Return instantly.
+                _update_status(db_id, "synced", "complete", "Schema is already up to date. No changes detected.")
+                self.registry.update_sync_status(db_id, "synced")
+                _sync_status[db_id]["finished_at"] = datetime.utcnow().isoformat()
+                
+                if user_id:
+                    try:
+                        db_cfg = self.registry.get_db_config(db_id) or {}
+                        db_name = db_cfg.get("display_name") or db_id
+                        from api.routes.notifications.store import create_notification
+                        create_notification(
+                            org_id=org_id,
+                            user_id=user_id,
+                            type="sync_completed",
+                            message=f'Database "{db_name}" is already up to date.',
+                            metadata={"db_id": db_id, "db_name": db_name, "status": "success"},
+                        )
+                    except Exception as _ne:
+                        logger.warning(f"smart_sync notification failed (non-fatal): {_ne}")
+                return
+
+            # 7. Remove deleted tables from vector store
             if removed_tables:
                 _update_status(db_id, "syncing", "diffing",
                                f"Removing {len(removed_tables)} deleted tables...")
-                from storage.schema_setup import make_table_id, make_column_id
                 for t in removed_tables:
                     try:
-                        # Delete from all 3 collections by org+db filter narrowed to table
+                        # Delete from all collections by org+db filter narrowed to table
                         for col in [
                             self.vector_store.table_collection,
                             self.vector_store.column_collection,
@@ -350,48 +438,31 @@ class MetadataPipeline:
                             f"MetadataPipeline: Could not delete table '{t}' — {e}"
                         )
 
-            # 5. Re-extract + re-index new and existing tables
-            tables_to_process = list(new_tables | existing_tables)
-            if not tables_to_process:
-                _update_status(db_id, "synced", "complete", "Schema is up to date.")
-                self.registry.update_sync_status(db_id, "synced")
-                _sync_status[db_id]["finished_at"] = datetime.utcnow().isoformat()
-                return
-
-            _update_status(db_id, "syncing", "extracting_schema",
-                           f"Extracting {len(tables_to_process)} tables...")
-            extractor = SchemaExtractor(db_id=db_id, db_type=db_type, org_id=org_id)
-            raw_tables = extractor.extract_full_metadata(
-                schema_name=schema_name,
-                table_names=tables_to_process
-            )
-
-            _update_status(db_id, "syncing", "generating_descriptions",
-                           f"Generating LLM descriptions for {len(raw_tables)} tables...")
-            enriched_tables = generate_descriptions(
-                tables=raw_tables, org_id=org_id, db_id=db_id
-            )
-
-            _update_status(db_id, "syncing", "indexing",
-                           f"Indexing {len(enriched_tables)} tables...")
-            self.vector_store.index_schemas(
-                enriched_tables, org_id=org_id, db_id=db_id
-            )
+            # 8. Generate descriptions only for new/changed tables
+            enriched_tables = []
+            if tables_to_describe:
+                _update_status(db_id, "syncing", "generating_descriptions",
+                               f"Generating LLM descriptions for {len(tables_to_describe)} changed/new tables...")
+                newly_enriched = generate_descriptions(
+                    tables=tables_to_describe, org_id=org_id, db_id=db_id
+                )
+                enriched_tables.extend(newly_enriched)
+                
+                # Index only the newly created/changed tables into vector store
+                _update_status(db_id, "syncing", "indexing",
+                               f"Indexing {len(newly_enriched)} changed/new tables...")
+                self.vector_store.index_schemas(
+                    newly_enriched, org_id=org_id, db_id=db_id
+                )
+            
+            # Combine all current tables (unchanged + newly enriched) to rebuild cleaning config
+            all_current_tables = tables_already_described + enriched_tables
 
             self.registry.update_sync_status(db_id, "synced")
 
-            # Rebuild cleaning config from the full current indexed set
-            # (smart_sync only re-processes a subset, so we fetch all tables
-            # from the vector store to get the complete picture)
+            # Rebuild cleaning config
             try:
-                all_data   = self.vector_store.get_all_indexed_tables(org_id=org_id, db_id=db_id)
-                all_tables = [
-                    json.loads(m.get("json_data", "{}"))
-                    for m in all_data.get("metadatas", [])
-                    if m.get("json_data")
-                ]
-                all_tables = [t for t in all_tables if t.get("table_name")]
-                write_cleaning_config(all_tables, org_id, db_id)
+                write_cleaning_config(all_current_tables, org_id, db_id)
             except Exception as _e:
                 logger.warning(
                     f"MetadataPipeline [{db_id}]: cleaning config write failed (non-fatal): {_e}"
@@ -401,9 +472,9 @@ class MetadataPipeline:
                 "status":      "synced",
                 "step":        "complete",
                 "message":     (
-                    f"Sync complete: {len(new_tables)} new, "
+                    f"Sync complete: {len(tables_to_describe)} changed/new, "
                     f"{len(removed_tables)} removed, "
-                    f"{len(existing_tables)} updated."
+                    f"{len(tables_already_described)} unchanged."
                 ),
                 "finished_at": datetime.utcnow().isoformat(),
             })

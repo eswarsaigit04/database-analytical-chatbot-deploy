@@ -29,6 +29,240 @@ from pipeline.metadata_pipeline import MetadataPipeline
 from pipeline.local_extractor import sanitize_table_name
 
 
+def _process_upload_background(
+    db_id: str,
+    org_id: str,
+    user_id: str,
+    display_name: str,
+    database_name: str,
+    safe_db_name: str,
+    schema_name: str,
+    storage_dir: str,
+    ds_host: str,
+    ds_port: int,
+    ds_dbname: str,
+    ds_user: str,
+    ds_pass: str,
+    ssl_mode: bool,
+    is_testing: bool
+) -> None:
+    """Performs schema profiling, DDL generation, schema/table creation, and data loading in a background thread."""
+    engine = None
+    try:
+        from pipeline.db_registry import DBRegistry
+        from sqlalchemy import create_engine, text
+        import shutil
+        
+        db_registry = DBRegistry()
+        db_url_raw = os.getenv("DATABASE_URL", "")
+        engine = create_engine(db_url_raw)
+
+        # ── Step 3: Profile each file ────────────────────────────────────────
+        saved_files = []
+        schemas     = []
+
+        # List all files in the temp directory that were synchronously saved
+        uploaded_filenames = [f for f in os.listdir(storage_dir) if os.path.isfile(os.path.join(storage_dir, f))]
+
+        for filename in uploaded_filenames:
+            filepath = os.path.join(storage_dir, filename)
+            ext       = os.path.splitext(filename)[1].lower()
+            base_name = sanitize_table_name(os.path.splitext(filename)[0])
+
+            if ext == ".csv":
+                df = _read_csv(filepath)
+                if df is not None and not df.empty:
+                    _clean_columns(df)
+                    sanitize_dataset_columns(df)
+                    schemas.append(_profile_dataframe_schema(df, base_name, org_id))
+                    df.to_csv(filepath, index=False)
+                    saved_files.append(filename)
+
+            elif ext in (".xlsx", ".xls"):
+                should_delete = False
+                with pd.ExcelFile(filepath) as xl:
+                    sheets = xl.sheet_names
+                    if len(sheets) == 1:
+                        df = xl.parse(sheets[0])
+                        if df is not None and not df.empty:
+                            _clean_columns(df)
+                            sanitize_dataset_columns(df)
+                            schemas.append(_profile_dataframe_schema(df, base_name, org_id))
+                            saved_files.append(filename)
+                    else:
+                        should_delete = True
+                        for sheet in sheets:
+                            df = xl.parse(sheet)
+                            if df.empty:
+                                continue
+                            _clean_columns(df)
+                            sanitize_dataset_columns(df)
+                            sheet_san    = sanitize_table_name(sheet)
+                            dataset_name = f"{base_name}_{sheet_san}" if sheet_san else base_name
+                            schemas.append(_profile_dataframe_schema(df, dataset_name, org_id))
+                            csv_fname = f"{dataset_name}.csv"
+                            df.to_csv(os.path.join(storage_dir, csv_fname), index=False)
+                            saved_files.append(csv_fname)
+
+                if should_delete:
+                    try:
+                        os.remove(filepath)
+                    except Exception as _re:
+                        logger.warning(f"Failed to delete original Excel file {filepath}: {_re}")
+
+        if not saved_files and not schemas:
+            raise Exception("No valid files to process.")
+
+        # Save schema.json for the agent
+        schemas_filepath = os.path.join(storage_dir, "schema.json")
+        with open(schemas_filepath, "w", encoding="utf-8") as sf:
+            json.dump(schemas, sf, indent=2, ensure_ascii=False)
+
+        # ── Step 4: Run DatasetSchemaAgent to generate table_creation.sql ─────
+        try:
+            from agents.dataset_schema_agent import DatasetSchemaAgent
+            agent      = DatasetSchemaAgent()
+            sql_output = agent.run(schemas_filepath)
+        except Exception as ae:
+            logger.error(f"Failed to run DatasetSchemaAgent: {ae}")
+            raise Exception(f"Failed to generate table creation SQL: {ae}")
+
+        if not sql_output:
+            raise Exception("Schema agent failed to generate SQL statements.")
+
+        # ── Step 5: Create schema ─────────────────────────────────────────────
+        with engine.connect() as conn:
+            conn.execute(text(f'CREATE SCHEMA "{schema_name}"'))
+            conn.commit()
+        logger.info(f"Created schema '{schema_name}' for org='{org_id}'")
+
+        # ── Step 6: Execute the agent-generated SQL script in the schema ──────
+        sql_file_path = os.path.join(storage_dir, "table_creation.sql")
+        if not os.path.exists(sql_file_path):
+            sql_file_path = os.path.join(storage_dir, "create_table.sql")
+
+        with open(sql_file_path, "r", encoding="utf-8") as sf:
+            sql_script = sf.read()
+        with engine.connect() as conn:
+            with conn.begin():
+                conn.execute(text(f'SET search_path TO "{schema_name}";\n' + sql_script))
+        logger.info(f"Ran table SQL script inside schema '{schema_name}'")
+
+        # ── Step 7: Load files as tables into the schema ──────────────────────
+        final_files = [
+            f for f in os.listdir(storage_dir)
+            if f not in ("schema.json", "table_creation.sql", "create_table.sql")
+        ]
+        final_files = _sort_files_by_dependencies(final_files, sql_script)
+        
+        for filename in final_files:
+            filepath   = os.path.join(storage_dir, filename)
+            ext        = os.path.splitext(filename)[1].lower()
+            table_name = sanitize_table_name(os.path.splitext(filename)[0])
+
+            if ext == ".csv":
+                df = _read_csv(filepath)
+                if df is None or df.empty:
+                    continue
+                _clean_columns(df)
+                sanitize_dataset_columns(df)
+                _infer_and_convert_schema(df)
+                df.to_sql(name=table_name, con=engine, schema=schema_name,
+                          if_exists="append", index=False)
+                logger.info(f"Loaded '{table_name}' into schema '{schema_name}'")
+
+            elif ext in (".xlsx", ".xls"):
+                base_name = sanitize_table_name(os.path.splitext(filename)[0])
+                with pd.ExcelFile(filepath) as xl:
+                    sheets = xl.sheet_names
+                    if len(sheets) == 1:
+                        df = xl.parse(sheets[0])
+                        if not df.empty:
+                            _clean_columns(df)
+                            sanitize_dataset_columns(df)
+                            _infer_and_convert_schema(df)
+                            df.to_sql(name=base_name, con=engine, schema=schema_name,
+                                      if_exists="append", index=False)
+                            logger.info(f"Loaded single-sheet '{filename}' as '{base_name}'")
+                    else:
+                        for sheet in sheets:
+                            df = xl.parse(sheet)
+                            if df.empty:
+                                continue
+                            _clean_columns(df)
+                            sanitize_dataset_columns(df)
+                            _infer_and_convert_schema(df)
+                            sheet_san  = sanitize_table_name(sheet)
+                            table_name = sheet_san if sheet_san else base_name
+                            df.to_sql(name=table_name, con=engine, schema=schema_name,
+                                      if_exists="append", index=False)
+                            logger.info(f"Loaded sheet '{sheet}' as '{table_name}'")
+
+        # Clean up storage and engine
+        shutil.rmtree(storage_dir, ignore_errors=True)
+        engine.dispose()
+        engine = None
+
+        # Register in connection manager pool
+        from pipeline.connection_manager import register_db as cm_register_db
+        cm_register_db(
+            db_id=db_id,
+            db_type="postgresql",
+            host=ds_host,
+            port=int(ds_port),
+            database=ds_dbname,
+            schema_name=schema_name,
+            username=ds_user,
+            password=ds_pass,
+            ssl_mode=ssl_mode,
+            org_id=org_id,
+        )
+
+        # Trigger metadata sync
+        if not is_testing:
+            from pipeline.metadata_pipeline import MetadataPipeline
+            pipeline = MetadataPipeline()
+            pipeline.run(
+                db_id=db_id,
+                org_id=org_id,
+                db_type="postgresql",
+                schema_name=schema_name,
+                user_id=user_id
+            )
+            logger.info(f"Triggered metadata sync in background for upload db_id='{db_id}'")
+        else:
+            db_registry.update_sync_status(db_id, "synced")
+
+    except Exception as e:
+        logger.error(f"Background upload processing failed for db_id='{db_id}': {e}")
+        logger.error(traceback.format_exc())
+        if engine is not None:
+            try:
+                _drop_schema(engine, schema_name)
+            except Exception:
+                pass
+            engine.dispose()
+        
+        # Mark as failed in the registry
+        try:
+            db_registry.update_sync_status(db_id, "error")
+        except Exception as _re:
+            logger.error(f"Failed to update sync status to error: {_re}")
+
+        # Create fail notification
+        try:
+            from api.routes.notifications.store import create_notification
+            create_notification(
+                org_id=org_id,
+                user_id=user_id,
+                type="sync_failed",
+                message=f'Dataset "{display_name}" upload/processing failed: {e}',
+                metadata={"db_id": db_id, "db_name": display_name, "status": "failed"},
+            )
+        except Exception as _ne:
+            logger.warning(f"Background upload fail notification failed: {_ne}")
+
+
 def init_upload_routes(blueprint, db_registry) -> None:
     """Register upload routes on the given blueprint."""
 
@@ -36,25 +270,23 @@ def init_upload_routes(blueprint, db_registry) -> None:
     @require_auth
     def upload_datasets():
         """
-        Upload local dataset files (CSV, XLSX) and store them as tables inside a
-        dedicated PostgreSQL schema on the app's own managed database.
-        No separate DB instance required — reuses DATABASE_URL.
+        Upload local dataset files (CSV, XLSX) synchronously to temp directory,
+        register in db_registry with status 'uploading', and trigger background thread
+        to process schema profiling, SQL script execution, data loading and metadata sync.
         """
         try:
-            engine  = None
             org_id  = getattr(g, "org_id",  None)
             user_id = getattr(g, "user_id", None)
 
             if not org_id or not user_id:
                 return jsonify({"success": False, "error": "Unauthorized session."}), 401
 
+            import uuid
+
             display_name  = request.form.get("display_name")  or request.args.get("display_name")
-            database_name = request.form.get("database_name") or request.args.get("database_name")
 
             if not display_name:
                 return jsonify({"success": False, "error": "Display name is required."}), 400
-            if not database_name:
-                return jsonify({"success": False, "error": "Database name is required."}), 400
 
             # Reject duplicate display names for this user+org (case-insensitive)
             if db_registry.display_name_exists(org_id, user_id, display_name):
@@ -63,16 +295,18 @@ def init_upload_routes(blueprint, db_registry) -> None:
                     "error": f"A connection named \"{display_name}\" already exists. Please choose a different name."
                 }), 400
 
-            safe_db_name = re.sub(r'[^a-zA-Z0-9_]', '_', database_name).strip('_')
-            if not safe_db_name:
-                return jsonify({"success": False, "error": "Invalid database name."}), 400
+            # Always generate a unique UUID for database_name
+            db_uuid = str(uuid.uuid4())
+            database_name = db_uuid
+            safe_db_name = db_uuid.replace("-", "_").lower()
 
             # ── Build schema name (max 63 chars) ──────────────────────────────
-            # Format: upl_{org_slug}_{db_slug}
-            # Lengths: 4 + 25 + 1 + 25 = 55 chars max — well under PG's 63-char limit
-            org_slug    = re.sub(r'[^a-zA-Z0-9]', '_', org_id)[:25].strip('_')
-            db_slug     = safe_db_name[:25].strip('_')
-            schema_name = f"upl_{org_slug}_{db_slug}".lower()
+            # Format: upl_{org_slug}_{uuid_slug}
+            # Lengths: 4 (upl_) + 22 (org_slug) + 1 (_) + 36 (uuid_slug) = 63 chars max (PG limit)
+            org_clean = re.sub(r'[^a-zA-Z0-9]', '_', org_id).lower()
+            org_slug  = org_clean[:22].strip('_')
+            uuid_slug = db_uuid.replace("-", "_").lower()
+            schema_name = f"upl_{org_slug}_{uuid_slug}"
 
             # ── Parse DATABASE_URL for connection details ─────────────────────
             db_url_raw = os.getenv("DATABASE_URL", "")
@@ -88,212 +322,28 @@ def init_upload_routes(blueprint, db_registry) -> None:
             qs        = parse_qs(parsed.query)
             ssl_mode  = qs.get("sslmode", [""])[0] in ("require", "verify-full", "verify-ca")
 
-            engine = create_engine(db_url_raw)
-
-            # ── Step 1: Reject duplicate schema ──────────────────────────────
-            try:
-                with engine.connect() as conn:
-                    exists = conn.execute(
-                        text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :s"),
-                        {"s": schema_name}
-                    ).scalar()
-                if exists:
-                    engine.dispose()
-                    return jsonify({"success": False, "error": f"A dataset named '{database_name}' already exists for this organization."}), 400
-            except Exception as e:
-                logger.error(f"Failed to check schema existence: {e}")
-                engine.dispose()
-                return jsonify({"success": False, "error": f"Failed to check schema: {e}"}), 500
-
-            # ── Step 2: Validate files before doing any DB work ───────────────
+            # ── Step 1: Validate files synchronously before returning ─────────
             uploaded_files = [
                 f for key in request.files
                 for f in request.files.getlist(key)
                 if f and f.filename
             ]
             if not uploaded_files:
-                engine.dispose()
                 return jsonify({"success": False, "error": "No files selected."}), 400
 
-            # ── Step 3: Save files to temp storage + profile each file ────────
+            # ── Step 2: Save uploaded files synchronously to temp storage ─────
             _here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
             storage_dir = os.path.join(_here, "dataset_storage", org_id, user_id, safe_db_name)
             os.makedirs(storage_dir, exist_ok=True)
-
-            saved_files = []
-            schemas     = []
 
             for file in uploaded_files:
                 filename = os.path.basename(file.filename)
                 if not filename or filename in ('.', '..'):
                     continue
-
                 filepath = os.path.join(storage_dir, filename)
                 file.save(filepath)
-                saved_files.append(filename)
 
-                ext       = os.path.splitext(filename)[1].lower()
-                base_name = sanitize_table_name(os.path.splitext(filename)[0])
-
-                if ext == ".csv":
-                    df = _read_csv(filepath)
-                    if df is not None and not df.empty:
-                        _clean_columns(df)
-                        schemas.append(_profile_dataframe_schema(df, base_name, org_id))
-                        df.to_csv(filepath, index=False)
-
-                elif ext in (".xlsx", ".xls"):
-                    should_delete = False
-                    with pd.ExcelFile(filepath) as xl:
-                        sheets = xl.sheet_names
-                        if len(sheets) == 1:
-                            df = xl.parse(sheets[0])
-                            if df is not None and not df.empty:
-                                _clean_columns(df)
-                                schemas.append(_profile_dataframe_schema(df, base_name, org_id))
-                        else:
-                            should_delete = True
-                            for sheet in sheets:
-                                df = xl.parse(sheet)
-                                if df.empty:
-                                    continue
-                                _clean_columns(df)
-                                sheet_san    = sanitize_table_name(sheet)
-                                dataset_name = f"{base_name}_{sheet_san}" if sheet_san else base_name
-                                schemas.append(_profile_dataframe_schema(df, dataset_name, org_id))
-                                csv_fname = f"{dataset_name}.csv"
-                                df.to_csv(os.path.join(storage_dir, csv_fname), index=False)
-
-                    if should_delete:
-                        try:
-                            os.remove(filepath)
-                            saved_files.remove(filename)
-                        except Exception as _re:
-                            logger.warning(f"Failed to delete original Excel file {filepath}: {_re}")
-
-            if not saved_files and not schemas:
-                shutil.rmtree(storage_dir, ignore_errors=True)
-                engine.dispose()
-                return jsonify({"success": False, "error": "No valid files to process."}), 400
-
-            # Save schema.json for the agent
-            schemas_filepath = os.path.join(storage_dir, "schema.json")
-            with open(schemas_filepath, "w", encoding="utf-8") as sf:
-                json.dump(schemas, sf, indent=2, ensure_ascii=False)
-
-            # ── Step 4: Run DatasetSchemaAgent to generate table_creation.sql ─
-            try:
-                from agents.dataset_schema_agent import DatasetSchemaAgent
-                agent      = DatasetSchemaAgent()
-                sql_output = agent.run(schemas_filepath)
-            except Exception as ae:
-                logger.error(f"Failed to run DatasetSchemaAgent: {ae}")
-                shutil.rmtree(storage_dir, ignore_errors=True)
-                engine.dispose()
-                raise Exception(f"Failed to generate table creation SQL: {ae}")
-
-            if not sql_output:
-                shutil.rmtree(storage_dir, ignore_errors=True)
-                engine.dispose()
-                raise Exception("Schema agent failed to generate SQL statements.")
-
-            # ── Step 5: Create schema ─────────────────────────────────────────
-            try:
-                with engine.connect() as conn:
-                    conn.execute(text(f'CREATE SCHEMA "{schema_name}"'))
-                    conn.commit()
-                logger.info(f"Created schema '{schema_name}' for org='{org_id}'")
-            except Exception as e:
-                logger.error(f"Failed to create schema: {e}")
-                shutil.rmtree(storage_dir, ignore_errors=True)
-                engine.dispose()
-                return jsonify({"success": False, "error": f"Failed to create schema: {e}"}), 500
-
-            # ── Step 6: Execute the agent-generated SQL script in the schema ──
-            sql_file_path = os.path.join(storage_dir, "table_creation.sql")
-            if not os.path.exists(sql_file_path):
-                sql_file_path = os.path.join(storage_dir, "create_table.sql")
-
-            try:
-                with open(sql_file_path, "r", encoding="utf-8") as sf:
-                    sql_script = sf.read()
-                with engine.connect() as conn:
-                    with conn.begin():
-                        conn.execute(text(f'SET search_path TO "{schema_name}";\n' + sql_script))
-                logger.info(f"Ran table SQL script inside schema '{schema_name}'")
-            except Exception as se:
-                logger.error(f"Failed to run SQL schema script: {se}")
-                _drop_schema(engine, schema_name)
-                shutil.rmtree(storage_dir, ignore_errors=True)
-                engine.dispose()
-                raise se
-
-            # ── Step 7: Load files as tables into the schema ──────────────────
-            # Tables are pre-created by the SQL script → use if_exists="append"
-            try:
-                final_files = [
-                    f for f in os.listdir(storage_dir)
-                    if f not in ("schema.json", "table_creation.sql", "create_table.sql")
-                ]
-                final_files = _sort_files_by_dependencies(final_files, sql_script)
-                
-                for filename in final_files:
-                    filepath   = os.path.join(storage_dir, filename)
-                    ext        = os.path.splitext(filename)[1].lower()
-                    table_name = sanitize_table_name(os.path.splitext(filename)[0])
-
-                    if ext == ".csv":
-                        df = _read_csv(filepath)
-                        if df is None or df.empty:
-                            logger.warning(f"Skipping empty or unreadable CSV: {filename}")
-                            continue
-                        _clean_columns(df)
-                        _infer_and_convert_schema(df)
-                        df.to_sql(name=table_name, con=engine, schema=schema_name,
-                                  if_exists="append", index=False)
-                        logger.info(f"Loaded '{table_name}' into schema '{schema_name}'")
-
-                    elif ext in (".xlsx", ".xls"):
-                        base_name = sanitize_table_name(os.path.splitext(filename)[0])
-                        with pd.ExcelFile(filepath) as xl:
-                            sheets = xl.sheet_names
-                            if len(sheets) == 1:
-                                df = xl.parse(sheets[0])
-                                if not df.empty:
-                                    _clean_columns(df)
-                                    _infer_and_convert_schema(df)
-                                    df.to_sql(name=base_name, con=engine, schema=schema_name,
-                                              if_exists="append", index=False)
-                                    logger.info(f"Loaded single-sheet '{filename}' as '{base_name}'")
-                            else:
-                                for sheet in sheets:
-                                    df = xl.parse(sheet)
-                                    if df.empty:
-                                        continue
-                                    _clean_columns(df)
-                                    _infer_and_convert_schema(df)
-                                    sheet_san  = sanitize_table_name(sheet)
-                                    table_name = sheet_san if sheet_san else base_name
-                                    df.to_sql(name=table_name, con=engine, schema=schema_name,
-                                              if_exists="append", index=False)
-                                    logger.info(f"Loaded sheet '{sheet}' as '{table_name}'")
-
-            except Exception as e:
-                logger.error(f"Failed to load datasets into schema: {e}")
-                logger.error(traceback.format_exc())
-                _drop_schema(engine, schema_name)
-                shutil.rmtree(storage_dir, ignore_errors=True)
-                engine.dispose()
-                return jsonify({"success": False, "error": f"Failed to load data: {e}"}), 500
-
-            # ── Step 8: Clean up temp files (keep engine alive until registry succeeds) ──
-            response_files = [
-                f for f in os.listdir(storage_dir)
-                if f not in ("schema.json", "table_creation.sql", "create_table.sql")
-            ]
-            shutil.rmtree(storage_dir, ignore_errors=True)
-
-            # ── Step 9: Register as a virtual DB in the registry ──────────────
+            # ── Step 3: Register as a virtual DB in the registry with status 'uploading' ──
             db_config = {
                 "org_id":        org_id,
                 "user_id":       user_id,
@@ -308,48 +358,26 @@ def init_upload_routes(blueprint, db_registry) -> None:
                 "schema_name":   schema_name,
                 "provider":      "local_upload",
             }
-            try:
-                db_id = db_registry.register_db(db_config)
-            except Exception as reg_err:
-                # Registry insert failed — roll back the schema so the user can retry
-                # with the same display name / database name without hitting stale state.
-                logger.error(f"register_db failed, dropping schema '{schema_name}': {reg_err}")
-                _drop_schema(engine, schema_name)
-                engine.dispose()
-                raise reg_err
+            db_id = db_registry.register_db(db_config)
+            db_registry.update_sync_status(db_id, "uploading")
 
-            engine.dispose()
-
-            cm_register_db(
-                db_id=db_id,
-                db_type="postgresql",
-                host=ds_host,
-                port=int(ds_port),
-                database=ds_dbname,
-                schema_name=schema_name,
-                username=ds_user,
-                password=ds_pass,
-                ssl_mode=ssl_mode,
-                org_id=org_id,
+            # ── Step 4: Kick off background processing thread ────────────────
+            is_testing = current_app.config.get("TESTING", False)
+            t = threading.Thread(
+                target=_process_upload_background,
+                args=(
+                    db_id, org_id, user_id, display_name, database_name, safe_db_name,
+                    schema_name, storage_dir, ds_host, int(ds_port), ds_dbname,
+                    ds_user, ds_pass, ssl_mode, is_testing
+                ),
+                daemon=True,
             )
-
-            # ── Step 10: Trigger metadata sync ────────────────────────────────
-            if not current_app.config.get("TESTING"):
-                pipeline = MetadataPipeline()
-                t = threading.Thread(
-                    target=pipeline.run,
-                    kwargs=dict(db_id=db_id, org_id=org_id, db_type="postgresql",
-                                schema_name=schema_name, user_id=user_id),
-                    daemon=True,
-                )
-                t.start()
-                logger.info(f"Triggered metadata sync for upload db_id='{db_id}', schema='{schema_name}'")
+            t.start()
 
             return jsonify({
                 "success": True,
                 "db_id":   db_id,
-                "message": f"Successfully loaded {len(response_files)} file(s) into schema '{schema_name}'.",
-                "files":   response_files,
+                "message": "Dataset upload and processing has started in the background.",
             }), 200
 
         except Exception as e:
@@ -451,6 +479,7 @@ def init_upload_routes(blueprint, db_registry) -> None:
                     df = _read_csv(filepath)
                     if df is not None and not df.empty:
                         _clean_columns(df)
+                        sanitize_dataset_columns(df)
                         schema_meta = _profile_dataframe_schema(df, base_name, org_id)
                         schemas.append(schema_meta)
                         df.to_csv(filepath, index=False)
@@ -472,6 +501,7 @@ def init_upload_routes(blueprint, db_registry) -> None:
                             df    = xl.parse(sheet)
                             if df is not None and not df.empty:
                                 _clean_columns(df)
+                                sanitize_dataset_columns(df)
                                 schemas.append(_profile_dataframe_schema(df, base_name, org_id))
                                 processed_datasets.append({
                                     "source_file":  filename,
@@ -489,6 +519,7 @@ def init_upload_routes(blueprint, db_registry) -> None:
                                 if df.empty:
                                     continue
                                 _clean_columns(df)
+                                sanitize_dataset_columns(df)
                                 sheet_san    = sanitize_table_name(sheet)
                                 dataset_name = f"{base_name}_{sheet_san}" if sheet_san else base_name
                                 schemas.append(_profile_dataframe_schema(df, dataset_name, org_id))
@@ -569,6 +600,30 @@ def _clean_columns(df) -> None:
         str(c).strip() if str(c) not in ("", "nan") else f"col_{i}"
         for i, c in enumerate(df.columns)
     ]
+
+
+def sanitize_dataset_columns(df) -> None:
+    """
+    Rename the column names of datasets in-place:
+    - Convert all column names to lowercase.
+    - Replace spaces in column names with underscores.
+    - Resolve duplicate column names by appending _1, _2, etc.
+    """
+    new_columns = []
+    seen = {}
+    for col in df.columns:
+        c_str = str(col).strip().lower()
+        c_str = re.sub(r'\s+', '_', c_str)
+        c_str = c_str.strip('_')
+        if not c_str:
+            c_str = "column"
+        if c_str in seen:
+            seen[c_str] += 1
+            c_str = f"{c_str}_{seen[c_str]}"
+        else:
+            seen[c_str] = 0
+        new_columns.append(c_str)
+    df.columns = new_columns
 
 
 def _infer_and_convert_schema(df) -> dict:

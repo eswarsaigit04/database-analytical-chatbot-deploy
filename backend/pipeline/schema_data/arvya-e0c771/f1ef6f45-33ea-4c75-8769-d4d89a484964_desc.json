@@ -5,7 +5,7 @@
     "db_id": "f1ef6f45-33ea-4c75-8769-d4d89a484964",
     "db_type": "postgresql",
     "schema_name": "upl_arvya_e0c771_orders_db",
-    "description": "Stores basic customer data for a medium\u2011sized shop, including a unique ID, city of residence, and the date they signed up.",
+    "description": "Stores medium\u2011volume customer information, capturing each customer\u2019s identifier, location, and registration date.",
     "sample_rows": [],
     "columns": [
       {
@@ -15,7 +15,7 @@
         "is_pk": true,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Primary key identifying each customer, typical format like C0001.",
+        "description": "Unique identifier for each customer.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -34,7 +34,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Describes the city where the customer resides; common values include Bristol, London, and Manchester, among others.",
+        "description": "City where the customer resides, chosen from a list of prominent UK cities.",
         "is_categorical": true,
         "unique_values": [
           "Manchester",
@@ -60,7 +60,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Records the date the customer registered with the business, shown as sample dates in 2022 and 2023.",
+        "description": "Date the customer signed up on the platform.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -104,7 +104,7 @@
     "db_id": "f1ef6f45-33ea-4c75-8769-d4d89a484964",
     "db_type": "postgresql",
     "schema_name": "upl_arvya_e0c771_orders_db",
-    "description": "Stores unique menu items, their prices, and the restaurants that offer them.",
+    "description": "Stores individual items offered by restaurants and their selling prices.",
     "sample_rows": [],
     "columns": [
       {
@@ -114,7 +114,7 @@
         "is_pk": true,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Unique identifier for each menu item.",
+        "description": "Unique identifier for a menu item, formatted as a string such as \"M0001\".",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -133,7 +133,7 @@
         "is_pk": false,
         "foreign_key_table": "restaurants",
         "foreign_key_column": "restaurant_id",
-        "description": "Foreign key linking the item to its restaurant.",
+        "description": "Foreign key referencing a restaurant in the restaurants table, identifying which restaurant offers the item; sample values include \"R013\", \"R090\", etc.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -152,7 +152,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Cost of the menu item in the store's currency.",
+        "description": "Selling price of the menu item, represented as a numeric value such as 20.34, 29.88, etc.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -189,7 +189,7 @@
     "db_id": "f1ef6f45-33ea-4c75-8769-d4d89a484964",
     "db_type": "postgresql",
     "schema_name": "upl_arvya_e0c771_orders_db",
-    "description": "Contains the individual items that make up each order in the system, linking orders to menu items and recording quantity and price for each line item.",
+    "description": "Stores the individual line items that make up a customer order, linking each order to its purchased menu items.",
     "sample_rows": [],
     "columns": [
       {
@@ -199,7 +199,7 @@
         "is_pk": false,
         "foreign_key_table": "orders_medium",
         "foreign_key_column": "order_id",
-        "description": "Identifier of the order linked to the orders_medium table.",
+        "description": "Identifier linking the item to its parent order in the orders table.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -218,7 +218,7 @@
         "is_pk": false,
         "foreign_key_table": "menu_items",
         "foreign_key_column": "item_id",
-        "description": "Identifier of the menu item from the menu_items table.",
+        "description": "Identifier linking the item to its definition in the menu_items table.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -237,7 +237,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Number of units of the item ordered in that transaction.",
+        "description": "Number of units of the menu item purchased in this line item.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -257,7 +257,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Price charged for the item in that order.",
+        "description": "Unit price of the menu item at the time the order was placed.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -299,7 +299,7 @@
     "db_id": "f1ef6f45-33ea-4c75-8769-d4d89a484964",
     "db_type": "postgresql",
     "schema_name": "upl_arvya_e0c771_orders_db",
-    "description": "Stores individual order records, associating customers, restaurants, timestamps, and delivery outcomes.",
+    "description": "Stores records of food delivery orders, linking customers to restaurants with timestamps and current status.",
     "sample_rows": [],
     "columns": [
       {
@@ -309,7 +309,7 @@
         "is_pk": true,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Primary key identifying each order uniquely.",
+        "description": "Unique alphanumeric identifier for each order (e.g., O00001).",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -328,7 +328,7 @@
         "is_pk": false,
         "foreign_key_table": "customers_medium",
         "foreign_key_column": "customer_id",
-        "description": "Foreign key linking to the customer who placed the order.",
+        "description": "Foreign key referencing customers_medium.customer_id, identifying the customer who placed the order (e.g., C1234).",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -347,7 +347,7 @@
         "is_pk": false,
         "foreign_key_table": "restaurants",
         "foreign_key_column": "restaurant_id",
-        "description": "Foreign key linking to the restaurant that prepared the order.",
+        "description": "Foreign key referencing restaurants.restaurant_id, identifying the restaurant fulfilling the order (e.g., R041).",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -366,7 +366,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Date the order was placed.",
+        "description": "Date on which the order was placed (e.g., 2023-01-17).",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -386,7 +386,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Timestamp when the order was delivered or attempted to be delivered.",
+        "description": "Timestamp of when the order was delivered or attempted (e.g., 2023-01-17 00:43:00).",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -406,7 +406,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Outcome of the order, e.g., Delivered, Cancelled, or Late.",
+        "description": "Current status of the order, values include Delivered, Cancelled, or Late (e.g., Late).",
         "is_categorical": true,
         "unique_values": [
           "Delivered",
@@ -462,7 +462,7 @@
     "db_id": "f1ef6f45-33ea-4c75-8769-d4d89a484964",
     "db_type": "postgresql",
     "schema_name": "upl_arvya_e0c771_orders_db",
-    "description": "This table holds information about restaurants, including their unique ID, cuisine type, location city, and star rating.",
+    "description": "This table stores information about restaurants, including a unique ID, cuisine type, city location, and customer rating.",
     "sample_rows": [],
     "columns": [
       {
@@ -472,7 +472,7 @@
         "is_pk": true,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The unique identifier assigned to each restaurant.",
+        "description": "The unique identifier for each restaurant.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
@@ -491,7 +491,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The type of cuisine the restaurant primarily offers.",
+        "description": "The type of cuisine served by the restaurant, such as Thai, American, Italian, Chinese, or Indian.",
         "is_categorical": true,
         "unique_values": [
           "Thai",
@@ -543,7 +543,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The average customer rating of the restaurant on a numeric scale.",
+        "description": "The average customer rating of the restaurant, represented as a numeric score.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [

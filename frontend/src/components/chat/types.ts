@@ -21,4 +21,6 @@ export interface Message {
   follow_up_questions?: string[];
   streaming?: boolean;
   isError?: boolean;
+  steps?: { step: string; label: string; status: "start" | "done" | "retry"; elapsed?: number;[k: string]: any }[];
+  duration?: number;
 }

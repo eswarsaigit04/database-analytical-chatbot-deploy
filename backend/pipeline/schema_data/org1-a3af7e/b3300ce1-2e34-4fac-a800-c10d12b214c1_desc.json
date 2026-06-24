@@ -1,0 +1,473 @@
+[
+  {
+    "table_name": "medical_appointment",
+    "org_id": "org1-a3af7e",
+    "db_id": "b3300ce1-2e34-4fac-a800-c10d12b214c1",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_medical_appointments_db",
+    "description": "The table records individual patient appointment details, including scheduling information, patient demographics, health conditions, and attendance at a medical facility.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "patientid",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Represents the unique numeric identifier for the patient associated with the appointment.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "29872499824296.0",
+          "558997776694438.0",
+          "4262962299951.0",
+          "867951213174.0",
+          "8841186448183.0"
+        ],
+        "min_value": "39217.84439",
+        "max_value": "999981631772427.0"
+      },
+      {
+        "name": "appointmentid",
+        "type": "integer",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The primary key integer that uniquely identifies each appointment record.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5642903",
+          "5642503",
+          "5642549",
+          "5642828",
+          "5642494"
+        ],
+        "min_value": "5030230",
+        "max_value": "5790484"
+      },
+      {
+        "name": "gender",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicates the patient\u2019s gender, with values 'M' for male and 'F' for female.",
+        "is_categorical": true,
+        "unique_values": [
+          "M",
+          "F"
+        ],
+        "sample_values": [
+          "F",
+          "M",
+          "F",
+          "F",
+          "F"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "scheduledday",
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Timestamp with time zone showing when the appointment was scheduled to occur.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2016-04-30 00:08:08+05:30",
+          "2016-04-29 21:38:27+05:30",
+          "2016-04-29 21:49:04+05:30",
+          "2016-04-29 22:59:31+05:30",
+          "2016-04-29 21:37:23+05:30"
+        ],
+        "first_date": "2015-11-10 12:43:56+05:30",
+        "last_date": "2016-06-09 01:37:23+05:30"
+      },
+      {
+        "name": "appointmentday",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The calendar date of the intended appointment.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2016-04-29",
+          "2016-04-29",
+          "2016-04-29",
+          "2016-04-29",
+          "2016-04-29"
+        ],
+        "first_date": "2016-04-29",
+        "last_date": "2016-06-08"
+      },
+      {
+        "name": "age",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Patient\u2019s age in years at the time of the appointment.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "62",
+          "56",
+          "62",
+          "8",
+          "56"
+        ],
+        "min_value": "-1",
+        "max_value": "115"
+      },
+      {
+        "name": "neighbourhood",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text field describing the patient\u2019s residential neighbourhood or area.",
+        "is_categorical": true,
+        "unique_values": [
+          "FRADINHOS",
+          "PARQUE MOSCOSO",
+          "JESUS DE NAZARETH",
+          "JOANA D\u00b4ARC",
+          "FONTE GRANDE",
+          "SANTA MARTHA",
+          "ILHA DO FRADE",
+          "DA PENHA",
+          "S\u00c3O BENEDITO",
+          "REP\u00daBLICA",
+          "CENTRO",
+          "COMDUSA",
+          "ILHAS OCE\u00c2NICAS DE TRINDADE",
+          "ITARAR\u00c9",
+          "SANTA LU\u00cdZA",
+          "REDEN\u00c7\u00c3O",
+          "M\u00c1RIO CYPRESTE",
+          "SANTA CLARA",
+          "CONSOLA\u00c7\u00c3O",
+          "S\u00c3O PEDRO",
+          "SANTA HELENA",
+          "BONFIM",
+          "JUCUTUQUARA",
+          "VILA RUBIM",
+          "ANDORINHAS",
+          "ANT\u00d4NIO HON\u00d3RIO",
+          "HORTO",
+          "DE LOURDES",
+          "ESTRELINHA",
+          "PARQUE INDUSTRIAL",
+          "BOA VISTA",
+          "CONQUISTA",
+          "PRAIA DO CANTO",
+          "UNIVERSIT\u00c1RIO",
+          "NAZARETH",
+          "SOLON BORGES",
+          "PIEDADE",
+          "GURIGICA",
+          "JABOUR",
+          "SANTO ANDR\u00c9",
+          "ARIOVALDO FAVALESSA",
+          "ILHA DAS CAIEIRAS",
+          "SANTOS DUMONT",
+          "BARRO VERMELHO",
+          "SANTA L\u00daCIA",
+          "SANTO ANT\u00d4NIO",
+          "PONTAL DE CAMBURI",
+          "ILHA DO PR\u00cdNCIPE",
+          "DO MOSCOSO",
+          "MATA DA PRAIA"
+        ],
+        "sample_values": [
+          "JARDIM DA PENHA",
+          "JARDIM DA PENHA",
+          "MATA DA PRAIA",
+          "PONTAL DE CAMBURI",
+          "JARDIM DA PENHA"
+        ],
+        "distinct_count": 81
+      },
+      {
+        "name": "scholarship",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Small integer flag that indicates whether the patient is receiving a scholarship (0 = no, 1 = yes).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "hipertension",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Small integer flag indicating presence of hypertension (1 = present, 0 = absent).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "0",
+          "0",
+          "0",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "diabetes",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Small integer flag indicating presence of diabetes (1 = present, 0 = absent).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "alcoholism",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Small integer flag indicating presence of alcoholism (1 = present, 0 = absent).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "handcap",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Small integer flag indicating presence of a handicap (1 = present, 0 = absent).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "4"
+      },
+      {
+        "name": "sms_received",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Small integer flag indicating whether the patient received an SMS reminder about the appointment (1 = received, 0 = not received).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "no-show",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Character string indicating if the patient did not attend the appointment; 'Yes' means no-show, 'No' means attended.",
+        "is_categorical": true,
+        "unique_values": [
+          "No",
+          "Yes"
+        ],
+        "sample_values": [
+          "No",
+          "No",
+          "No",
+          "No",
+          "No"
+        ],
+        "distinct_count": 2
+      }
+    ],
+    "column_stats": {
+      "patientid": {
+        "min_val": "39217.84439",
+        "max_val": "999981631772427.0",
+        "cardinality": null
+      },
+      "appointmentid": {
+        "min_val": "5030230",
+        "max_val": "5790484",
+        "cardinality": null
+      },
+      "gender": {
+        "cardinality": 2,
+        "distinct_values": [
+          "M",
+          "F"
+        ]
+      },
+      "age": {
+        "min_val": "-1",
+        "max_val": "115",
+        "cardinality": null
+      },
+      "neighbourhood": {
+        "cardinality": 81,
+        "distinct_values": [
+          "FRADINHOS",
+          "PARQUE MOSCOSO",
+          "JESUS DE NAZARETH",
+          "JOANA D\u00b4ARC",
+          "FONTE GRANDE",
+          "SANTA MARTHA",
+          "ILHA DO FRADE",
+          "DA PENHA",
+          "S\u00c3O BENEDITO",
+          "REP\u00daBLICA",
+          "CENTRO",
+          "COMDUSA",
+          "ILHAS OCE\u00c2NICAS DE TRINDADE",
+          "ITARAR\u00c9",
+          "SANTA LU\u00cdZA",
+          "REDEN\u00c7\u00c3O",
+          "M\u00c1RIO CYPRESTE",
+          "SANTA CLARA",
+          "CONSOLA\u00c7\u00c3O",
+          "S\u00c3O PEDRO",
+          "SANTA HELENA",
+          "BONFIM",
+          "JUCUTUQUARA",
+          "VILA RUBIM",
+          "ANDORINHAS",
+          "ANT\u00d4NIO HON\u00d3RIO",
+          "HORTO",
+          "DE LOURDES",
+          "ESTRELINHA",
+          "PARQUE INDUSTRIAL",
+          "BOA VISTA",
+          "CONQUISTA",
+          "PRAIA DO CANTO",
+          "UNIVERSIT\u00c1RIO",
+          "NAZARETH",
+          "SOLON BORGES",
+          "PIEDADE",
+          "GURIGICA",
+          "JABOUR",
+          "SANTO ANDR\u00c9",
+          "ARIOVALDO FAVALESSA",
+          "ILHA DAS CAIEIRAS",
+          "SANTOS DUMONT",
+          "BARRO VERMELHO",
+          "SANTA L\u00daCIA",
+          "SANTO ANT\u00d4NIO",
+          "PONTAL DE CAMBURI",
+          "ILHA DO PR\u00cdNCIPE",
+          "DO MOSCOSO",
+          "MATA DA PRAIA"
+        ]
+      },
+      "scholarship": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "hipertension": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "diabetes": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "alcoholism": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "handcap": {
+        "min_val": "0",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "sms_received": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "no-show": {
+        "cardinality": 2,
+        "distinct_values": [
+          "No",
+          "Yes"
+        ]
+      }
+    },
+    "temporal_coverage": {
+      "scheduledday": {
+        "min_date": "2015-11-10 12:43:56+05:30",
+        "max_date": "2016-06-09 01:37:23+05:30"
+      },
+      "appointmentday": {
+        "min_date": "2016-04-29",
+        "max_date": "2016-06-08"
+      }
+    }
+  }
+]

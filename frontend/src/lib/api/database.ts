@@ -169,12 +169,10 @@ export interface UploadDatasetsResponse {
 export async function uploadDatasets(
   files: File[],
   displayName: string,
-  databaseName: string,
 ): Promise<UploadDatasetsResponse> {
   const formData = new FormData();
   files.forEach(f => formData.append("files", f));
   formData.append("display_name", displayName);
-  formData.append("database_name", databaseName);
 
   let res: Response;
   try {
@@ -218,3 +216,19 @@ export interface ListDatasetsResponse {
 
 export const listDatasets = (org_id: string): Promise<ListDatasetsResponse> =>
   authFetch(`${API_BASE}/api/db/list-datasets?org_id=${encodeURIComponent(org_id)}`);
+
+export interface TableDataRequest {
+  db_id: string;
+  org_id: string;
+  table_name: string;
+}
+
+export interface TableDataResponse {
+  success: boolean;
+  columns: { name: string }[];
+  rows: Record<string, any>[];
+  error?: string;
+}
+
+export const getTableData = (body: TableDataRequest): Promise<TableDataResponse> =>
+  authFetch(`${API_BASE}/api/db/table-data`, { method: "POST", body: JSON.stringify(body) });

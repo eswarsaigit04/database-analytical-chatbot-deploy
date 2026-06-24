@@ -1,0 +1,354 @@
+[
+  {
+    "table_name": "food_waste_data_and_research_by_country",
+    "org_id": "org1-724abf",
+    "db_id": "f7e80097-0bd6-417b-8eba-99959870f2ad",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_724abf_food_waste_db",
+    "description": "Stores country-level estimates of food waste generation in kilograms and tonnes per capita and per year, split by household, retail, and food service, with confidence levels and source citations.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "country",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Country name represented in the record.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Afghanistan",
+          "Albania",
+          "Algeria",
+          "Andorra",
+          "Angola"
+        ],
+        "distinct_count": 214
+      },
+      {
+        "name": "combined_figures_(kg/capita/year)",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Estimated total food waste per capita per year in kilograms.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "126",
+          "127",
+          "135",
+          "123",
+          "144"
+        ],
+        "min_value": "61",
+        "max_value": "260"
+      },
+      {
+        "name": "household_estimate_(kg/capita/year)",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Estimated household food waste per capita per year in kilograms.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "82",
+          "83",
+          "91",
+          "84",
+          "100"
+        ],
+        "min_value": "33",
+        "max_value": "189"
+      },
+      {
+        "name": "household_estimate_(tonnes/year)",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Estimated household food waste per year in tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3109153",
+          "238492",
+          "3918529",
+          "6497",
+          "3169523"
+        ],
+        "min_value": "850",
+        "max_value": "91646213"
+      },
+      {
+        "name": "retail_estimate_(kg/capita/year)",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Estimated retail food waste per capita per year in kilograms.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "16",
+          "16",
+          "16",
+          "13",
+          "16"
+        ],
+        "min_value": "3",
+        "max_value": "79"
+      },
+      {
+        "name": "retail_estimate_(tonnes/year)",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Estimated retail food waste per year in tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "594982",
+          "45058",
+          "673360",
+          "988",
+          "497755"
+        ],
+        "min_value": "138",
+        "max_value": "22424705"
+      },
+      {
+        "name": "food_service_estimate_(kg/capita/year)",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Estimated food service food waste per capita per year in kilograms.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "28",
+          "28",
+          "28",
+          "26",
+          "28"
+        ],
+        "min_value": "3",
+        "max_value": "90"
+      },
+      {
+        "name": "food_service_estimate_(tonnes/year)",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Estimated food service food waste per year in tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1051783",
+          "79651",
+          "1190335",
+          "1971",
+          "879908"
+        ],
+        "min_value": "276",
+        "max_value": "65377741"
+      },
+      {
+        "name": "confidence_in_estimate",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Level of confidence in the provided estimates.",
+        "is_categorical": true,
+        "unique_values": [
+          "Medium Confidence",
+          "Low Confidence",
+          "Very Low Confidence",
+          "High Confidence"
+        ],
+        "sample_values": [
+          "Very Low Confidence",
+          "Very Low Confidence",
+          "Very Low Confidence",
+          "Low Confidence",
+          "Very Low Confidence"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "m49_code",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "M49 numeric country code, serving as the primary key.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "4",
+          "8",
+          "12",
+          "20",
+          "24"
+        ],
+        "min_value": "4",
+        "max_value": "894"
+      },
+      {
+        "name": "region",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "UN region classification for the country.",
+        "is_categorical": true,
+        "unique_values": [
+          "Australia and New Zealand",
+          "Western Europe",
+          "South-eastern Asia",
+          "Melanesia",
+          "Eastern Europe",
+          "Polynesia",
+          "Eastern Asia",
+          "Sub-Saharan Africa",
+          "Northern Europe",
+          "Central Asia",
+          "Latin America and the Caribbean",
+          "Micronesia",
+          "Northern Africa",
+          "Southern Asia",
+          "Southern Europe",
+          "Western Asia",
+          "Northern America"
+        ],
+        "sample_values": [
+          "Southern Asia",
+          "Southern Europe",
+          "Northern Africa",
+          "Southern Europe",
+          "Sub-Saharan Africa"
+        ],
+        "distinct_count": 17
+      },
+      {
+        "name": "source",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "URL to the original source of the data.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "https://www.unep.org/resources/report/unep-food-waste-index-report-2151",
+          "https://www.unep.org/resources/report/unep-food-waste-index-report-2160",
+          "https://www.unep.org/resources/report/unep-food-waste-index-report-2107",
+          "https://www.unep.org/resources/report/unep-food-waste-index-report-2161",
+          "https://www.unep.org/resources/report/unep-food-waste-index-report-2176"
+        ],
+        "distinct_count": 214
+      }
+    ],
+    "column_stats": {
+      "country": {
+        "cardinality": 214,
+        "distinct_values": []
+      },
+      "combined_figures_(kg/capita/year)": {
+        "min_val": "61",
+        "max_val": "260",
+        "cardinality": null
+      },
+      "household_estimate_(kg/capita/year)": {
+        "min_val": "33",
+        "max_val": "189",
+        "cardinality": null
+      },
+      "household_estimate_(tonnes/year)": {
+        "min_val": "850",
+        "max_val": "91646213",
+        "cardinality": null
+      },
+      "retail_estimate_(kg/capita/year)": {
+        "min_val": "3",
+        "max_val": "79",
+        "cardinality": null
+      },
+      "retail_estimate_(tonnes/year)": {
+        "min_val": "138",
+        "max_val": "22424705",
+        "cardinality": null
+      },
+      "food_service_estimate_(kg/capita/year)": {
+        "min_val": "3",
+        "max_val": "90",
+        "cardinality": null
+      },
+      "food_service_estimate_(tonnes/year)": {
+        "min_val": "276",
+        "max_val": "65377741",
+        "cardinality": null
+      },
+      "confidence_in_estimate": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Medium Confidence",
+          "Low Confidence",
+          "Very Low Confidence",
+          "High Confidence"
+        ]
+      },
+      "m49_code": {
+        "min_val": "4",
+        "max_val": "894",
+        "cardinality": null
+      },
+      "region": {
+        "cardinality": 17,
+        "distinct_values": [
+          "Australia and New Zealand",
+          "Western Europe",
+          "South-eastern Asia",
+          "Melanesia",
+          "Eastern Europe",
+          "Polynesia",
+          "Eastern Asia",
+          "Sub-Saharan Africa",
+          "Northern Europe",
+          "Central Asia",
+          "Latin America and the Caribbean",
+          "Micronesia",
+          "Northern Africa",
+          "Southern Asia",
+          "Southern Europe",
+          "Western Asia",
+          "Northern America"
+        ]
+      },
+      "source": {
+        "cardinality": 214,
+        "distinct_values": []
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

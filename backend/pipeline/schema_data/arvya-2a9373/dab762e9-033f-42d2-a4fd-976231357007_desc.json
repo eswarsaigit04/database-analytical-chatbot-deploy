@@ -1,611 +1,11 @@
 [
   {
-    "table_name": "calendar_table",
+    "table_name": "orders",
     "org_id": "arvya-2a9373",
     "db_id": "dab762e9-033f-42d2-a4fd-976231357007",
     "db_type": "postgresql",
     "schema_name": "public",
-    "description": "The calendar_table stores a lookup of each calendar day along with its year, quarter, month, week, and weekday components for use in reporting and scheduling.",
-    "sample_rows": [],
-    "columns": [
-      {
-        "name": "date",
-        "type": "timestamp without time zone",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "The full timestamp representing the specific date in the calendar.",
-        "is_categorical": false,
-        "unique_values": [],
-        "sample_values": [
-          "2016-07-01 00:00:00",
-          "2016-07-02 00:00:00",
-          "2016-07-03 00:00:00",
-          "2016-07-04 00:00:00",
-          "2016-07-05 00:00:00"
-        ],
-        "first_date": "2014-01-01 00:00:00",
-        "last_date": "2018-12-31 00:00:00"
-      },
-      {
-        "name": "year",
-        "type": "bigint",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "The numeric year component of the date.",
-        "is_categorical": false,
-        "unique_values": [],
-        "sample_values": [
-          "2016",
-          "2016",
-          "2016",
-          "2016",
-          "2016"
-        ],
-        "min_value": "2014",
-        "max_value": "2018"
-      },
-      {
-        "name": "quarter",
-        "type": "bigint",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "The numeric quarter (1\u20114) in which the date falls.",
-        "is_categorical": false,
-        "unique_values": [],
-        "sample_values": [
-          "3",
-          "3",
-          "3",
-          "3",
-          "3"
-        ],
-        "min_value": "1",
-        "max_value": "4"
-      },
-      {
-        "name": "quarter_q",
-        "type": "text",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "The textual quarter label, e.g., 'Q1', 'Q2', 'Q3', or 'Q4'.",
-        "is_categorical": true,
-        "unique_values": [
-          "Q3",
-          "Q4",
-          "Q2",
-          "Q1"
-        ],
-        "sample_values": [
-          "Q3",
-          "Q3",
-          "Q3",
-          "Q3",
-          "Q3"
-        ],
-        "distinct_count": 4
-      },
-      {
-        "name": "quarter_year",
-        "type": "text",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "A combined string of the year and quarter label, such as '2016 - Q3', representing the quarter to which the date belongs.",
-        "is_categorical": true,
-        "unique_values": [
-          "2017 - Q4",
-          "2015 - Q4",
-          "2015 - Q2",
-          "2014 - Q2",
-          "2016 - Q1",
-          "2018 - Q2",
-          "2017 - Q3",
-          "2018 - Q4",
-          "2017 - Q2",
-          "2018 - Q1",
-          "2016 - Q2",
-          "2015 - Q1",
-          "2016 - Q3",
-          "2015 - Q3",
-          "2014 - Q4",
-          "2016 - Q4",
-          "2014 - Q3",
-          "2018 - Q3",
-          "2014 - Q1",
-          "2017 - Q1"
-        ],
-        "sample_values": [
-          "2016 - Q3",
-          "2016 - Q3",
-          "2016 - Q3",
-          "2016 - Q3",
-          "2016 - Q3"
-        ],
-        "distinct_count": 20
-      },
-      {
-        "name": "month",
-        "type": "bigint",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "The numeric month (1\u201112) of the date.",
-        "is_categorical": false,
-        "unique_values": [],
-        "sample_values": [
-          "7",
-          "7",
-          "7",
-          "7",
-          "7"
-        ],
-        "min_value": "1",
-        "max_value": "12"
-      },
-      {
-        "name": "month_name",
-        "type": "text",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "The three\u2011letter abbreviation of the month name, e.g., 'Jan', 'Feb', 'Mar'.",
-        "is_categorical": true,
-        "unique_values": [
-          "Apr",
-          "Aug",
-          "Sep",
-          "May",
-          "Mar",
-          "Nov",
-          "Jun",
-          "Jul",
-          "Dec",
-          "Feb",
-          "Jan",
-          "Oct"
-        ],
-        "sample_values": [
-          "Jul",
-          "Jul",
-          "Jul",
-          "Jul",
-          "Jul"
-        ],
-        "distinct_count": 12
-      },
-      {
-        "name": "month_year",
-        "type": "text",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "A combined string of the month abbreviation and year, like 'Jul 2016', indicating the month and year.",
-        "is_categorical": true,
-        "unique_values": [
-          "Aug 2017",
-          "Sep 2018",
-          "Dec 2018",
-          "Oct 2017",
-          "May 2017",
-          "Mar 2017",
-          "Nov 2016",
-          "Dec 2017",
-          "Feb 2015",
-          "Apr 2015",
-          "May 2014",
-          "Jul 2018",
-          "Jun 2014",
-          "Jan 2018",
-          "Apr 2018",
-          "Nov 2018",
-          "Feb 2017",
-          "Jun 2015",
-          "Sep 2014",
-          "May 2018",
-          "Dec 2014",
-          "Jun 2018",
-          "Jul 2017",
-          "Jul 2015",
-          "Mar 2014",
-          "Dec 2016",
-          "Oct 2015",
-          "Feb 2016",
-          "Nov 2014",
-          "Sep 2016",
-          "Apr 2017",
-          "Sep 2017",
-          "Nov 2017",
-          "Jan 2016",
-          "Feb 2018",
-          "Aug 2014",
-          "Jun 2016",
-          "Apr 2014",
-          "Mar 2015",
-          "Jul 2014",
-          "Sep 2015",
-          "Oct 2014",
-          "Aug 2016",
-          "Nov 2015",
-          "Feb 2014",
-          "Apr 2016",
-          "Jan 2015",
-          "Aug 2015",
-          "Jan 2017",
-          "Jan 2014"
-        ],
-        "sample_values": [
-          "Jul 2016",
-          "Jul 2016",
-          "Jul 2016",
-          "Jul 2016",
-          "Jul 2016"
-        ],
-        "distinct_count": 60
-      },
-      {
-        "name": "week_of_year",
-        "type": "bigint",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "The week number within the year (ISO week) for the date.",
-        "is_categorical": false,
-        "unique_values": [],
-        "sample_values": [
-          "27",
-          "27",
-          "27",
-          "28",
-          "28"
-        ],
-        "min_value": "1",
-        "max_value": "53"
-      },
-      {
-        "name": "week_of_year_w",
-        "type": "text",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "A textual representation of the week number prefixed with 'Week', e.g., 'Week 27'.",
-        "is_categorical": true,
-        "unique_values": [
-          "Week 4",
-          "Week 40",
-          "Week 30",
-          "Week 53",
-          "Week 26",
-          "Week 12",
-          "Week 34",
-          "Week 33",
-          "Week 9",
-          "Week 5",
-          "Week 49",
-          "Week 51",
-          "Week 22",
-          "Week 8",
-          "Week 38",
-          "Week 24",
-          "Week 48",
-          "Week 44",
-          "Week 42",
-          "Week 17",
-          "Week 39",
-          "Week 32",
-          "Week 18",
-          "Week 41",
-          "Week 45",
-          "Week 6",
-          "Week 36",
-          "Week 28",
-          "Week 19",
-          "Week 13",
-          "Week 27",
-          "Week 20",
-          "Week 3",
-          "Week 52",
-          "Week 21",
-          "Week 35",
-          "Week 1",
-          "Week 23",
-          "Week 10",
-          "Week 7",
-          "Week 11",
-          "Week 2",
-          "Week 37",
-          "Week 46",
-          "Week 25",
-          "Week 31",
-          "Week 15",
-          "Week 50",
-          "Week 43",
-          "Week 16"
-        ],
-        "sample_values": [
-          "Week 27",
-          "Week 27",
-          "Week 27",
-          "Week 28",
-          "Week 28"
-        ],
-        "distinct_count": 53
-      },
-      {
-        "name": "day_of_week",
-        "type": "bigint",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "The numeric day of the week where Monday is 1 and Sunday is 7.",
-        "is_categorical": false,
-        "unique_values": [],
-        "sample_values": [
-          "5",
-          "6",
-          "7",
-          "1",
-          "2"
-        ],
-        "min_value": "1",
-        "max_value": "7"
-      },
-      {
-        "name": "day_name",
-        "type": "text",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "The full name of the weekday, such as 'Monday', 'Tuesday', etc.",
-        "is_categorical": true,
-        "unique_values": [
-          "Tuesday",
-          "Saturday",
-          "Thursday",
-          "Wednesday",
-          "Friday",
-          "Sunday",
-          "Monday"
-        ],
-        "sample_values": [
-          "Friday",
-          "Saturday",
-          "Sunday",
-          "Monday",
-          "Tuesday"
-        ],
-        "distinct_count": 7
-      }
-    ],
-    "column_stats": {
-      "year": {
-        "min_val": "2014",
-        "max_val": "2018",
-        "cardinality": null
-      },
-      "quarter": {
-        "min_val": "1",
-        "max_val": "4",
-        "cardinality": null
-      },
-      "quarter_q": {
-        "cardinality": 4,
-        "distinct_values": [
-          "Q3",
-          "Q4",
-          "Q2",
-          "Q1"
-        ]
-      },
-      "quarter_year": {
-        "cardinality": 20,
-        "distinct_values": [
-          "2017 - Q4",
-          "2015 - Q4",
-          "2015 - Q2",
-          "2014 - Q2",
-          "2016 - Q1",
-          "2018 - Q2",
-          "2017 - Q3",
-          "2018 - Q4",
-          "2017 - Q2",
-          "2018 - Q1",
-          "2016 - Q2",
-          "2015 - Q1",
-          "2016 - Q3",
-          "2015 - Q3",
-          "2014 - Q4",
-          "2016 - Q4",
-          "2014 - Q3",
-          "2018 - Q3",
-          "2014 - Q1",
-          "2017 - Q1"
-        ]
-      },
-      "month": {
-        "min_val": "1",
-        "max_val": "12",
-        "cardinality": null
-      },
-      "month_name": {
-        "cardinality": 12,
-        "distinct_values": [
-          "Apr",
-          "Aug",
-          "Sep",
-          "May",
-          "Mar",
-          "Nov",
-          "Jun",
-          "Jul",
-          "Dec",
-          "Feb",
-          "Jan",
-          "Oct"
-        ]
-      },
-      "month_year": {
-        "cardinality": 60,
-        "distinct_values": [
-          "Aug 2017",
-          "Sep 2018",
-          "Dec 2018",
-          "Oct 2017",
-          "May 2017",
-          "Mar 2017",
-          "Nov 2016",
-          "Dec 2017",
-          "Feb 2015",
-          "Apr 2015",
-          "May 2014",
-          "Jul 2018",
-          "Jun 2014",
-          "Jan 2018",
-          "Apr 2018",
-          "Nov 2018",
-          "Feb 2017",
-          "Jun 2015",
-          "Sep 2014",
-          "May 2018",
-          "Dec 2014",
-          "Jun 2018",
-          "Jul 2017",
-          "Jul 2015",
-          "Mar 2014",
-          "Dec 2016",
-          "Oct 2015",
-          "Feb 2016",
-          "Nov 2014",
-          "Sep 2016",
-          "Apr 2017",
-          "Sep 2017",
-          "Nov 2017",
-          "Jan 2016",
-          "Feb 2018",
-          "Aug 2014",
-          "Jun 2016",
-          "Apr 2014",
-          "Mar 2015",
-          "Jul 2014",
-          "Sep 2015",
-          "Oct 2014",
-          "Aug 2016",
-          "Nov 2015",
-          "Feb 2014",
-          "Apr 2016",
-          "Jan 2015",
-          "Aug 2015",
-          "Jan 2017",
-          "Jan 2014"
-        ]
-      },
-      "week_of_year": {
-        "min_val": "1",
-        "max_val": "53",
-        "cardinality": null
-      },
-      "week_of_year_w": {
-        "cardinality": 53,
-        "distinct_values": [
-          "Week 4",
-          "Week 40",
-          "Week 30",
-          "Week 53",
-          "Week 26",
-          "Week 12",
-          "Week 34",
-          "Week 33",
-          "Week 9",
-          "Week 5",
-          "Week 49",
-          "Week 51",
-          "Week 22",
-          "Week 8",
-          "Week 38",
-          "Week 24",
-          "Week 48",
-          "Week 44",
-          "Week 42",
-          "Week 17",
-          "Week 39",
-          "Week 32",
-          "Week 18",
-          "Week 41",
-          "Week 45",
-          "Week 6",
-          "Week 36",
-          "Week 28",
-          "Week 19",
-          "Week 13",
-          "Week 27",
-          "Week 20",
-          "Week 3",
-          "Week 52",
-          "Week 21",
-          "Week 35",
-          "Week 1",
-          "Week 23",
-          "Week 10",
-          "Week 7",
-          "Week 11",
-          "Week 2",
-          "Week 37",
-          "Week 46",
-          "Week 25",
-          "Week 31",
-          "Week 15",
-          "Week 50",
-          "Week 43",
-          "Week 16"
-        ]
-      },
-      "day_of_week": {
-        "min_val": "1",
-        "max_val": "7",
-        "cardinality": null
-      },
-      "day_name": {
-        "cardinality": 7,
-        "distinct_values": [
-          "Tuesday",
-          "Saturday",
-          "Thursday",
-          "Wednesday",
-          "Friday",
-          "Sunday",
-          "Monday"
-        ]
-      }
-    },
-    "temporal_coverage": {
-      "date": {
-        "min_date": "2014-01-01 00:00:00",
-        "max_date": "2018-12-31 00:00:00"
-      }
-    }
-  },
-  {
-    "table_name": "retails_order_full_dataset",
-    "org_id": "arvya-2a9373",
-    "db_id": "dab762e9-033f-42d2-a4fd-976231357007",
-    "db_type": "postgresql",
-    "schema_name": "public",
-    "description": "Stores detailed retail order records, capturing customer, product, shipping, and financial information for each transaction.",
+    "description": "Stores individual order line items and associated customer, shipping, and product details for tracking sales and fulfillment.",
     "sample_rows": [],
     "columns": [
       {
@@ -615,7 +15,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A unique sequential identifier for each record in the table.",
+        "description": "Unique system-generated numeric identifier for each record in the table.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -626,7 +26,7 @@
           "5"
         ],
         "min_value": "1",
-        "max_value": "9994"
+        "max_value": "10194"
       },
       {
         "name": "order_id",
@@ -635,17 +35,17 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A text value that uniquely identifies a customer order within the dataset.",
+        "description": "Identifier for the sales order, shared across line items that belong to the same order.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "CA-2016-152156",
-          "CA-2016-152156",
-          "CA-2016-138688",
-          "US-2015-108966",
-          "US-2015-108966"
+          "US-2023-103800",
+          "US-2023-112326",
+          "US-2023-112326",
+          "US-2023-112326",
+          "US-2023-141817"
         ],
-        "distinct_count": 5009
+        "distinct_count": 5111
       },
       {
         "name": "order_date",
@@ -654,18 +54,18 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The timestamp at which the order was placed by the customer.",
+        "description": "Timestamp when the order was placed.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
-          "2016-08-11 00:00:00",
-          "2016-08-11 00:00:00",
-          "2016-12-06 00:00:00",
-          "2015-11-10 00:00:00",
-          "2015-11-10 00:00:00"
+          "2023-01-03 00:00:00",
+          "2023-01-04 00:00:00",
+          "2023-01-04 00:00:00",
+          "2023-01-04 00:00:00",
+          "2023-01-05 00:00:00"
         ],
-        "first_date": "2014-01-02 00:00:00",
-        "last_date": "2017-12-30 00:00:00"
+        "first_date": "2023-01-03 00:00:00",
+        "last_date": "2026-12-30 00:00:00"
       },
       {
         "name": "ship_date",
@@ -674,18 +74,18 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The timestamp when the order was shipped to the customer.",
+        "description": "Timestamp when the order was shipped to the customer.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
-          "2016-11-11 00:00:00",
-          "2016-11-11 00:00:00",
-          "2016-12-06 00:00:00",
-          "2015-11-10 00:00:00",
-          "2015-11-10 00:00:00"
+          "2023-01-07 00:00:00",
+          "2023-01-08 00:00:00",
+          "2023-01-08 00:00:00",
+          "2023-01-08 00:00:00",
+          "2023-01-12 00:00:00"
         ],
-        "first_date": "2014-01-15 00:00:00",
-        "last_date": "2018-05-01 00:00:00"
+        "first_date": "2023-01-07 00:00:00",
+        "last_date": "2027-01-05 00:00:00"
       },
       {
         "name": "ship_mode",
@@ -694,18 +94,18 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The shipping method selected for the order, such as Standard Class, Second Class, Same Day, or First Class.",
+        "description": "Classification of shipping speed (e.g., Standard Class, Same Day).",
         "is_categorical": true,
         "unique_values": [
-          "Standard Class",
           "Second Class",
+          "Standard Class",
           "Same Day",
           "First Class"
         ],
         "sample_values": [
-          "Second Class",
-          "Second Class",
-          "Second Class",
+          "Standard Class",
+          "Standard Class",
+          "Standard Class",
           "Standard Class",
           "Standard Class"
         ],
@@ -718,17 +118,17 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A unique identifier assigned to each customer who placed an order.",
+        "description": "Unique identifier for the customer placing the order.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "CG-12520",
-          "CG-12520",
-          "DV-13045",
-          "SO-20335",
-          "SO-20335"
+          "DP-13000",
+          "PO-19195",
+          "PO-19195",
+          "PO-19195",
+          "MB-18085"
         ],
-        "distinct_count": 793
+        "distinct_count": 804
       },
       {
         "name": "customer_name",
@@ -737,17 +137,17 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The full name of the customer who placed the order.",
+        "description": "Full name of the customer associated with the order.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "Claire Gute",
-          "Claire Gute",
-          "Darrin Van Huff",
-          "Sean O'Donnell",
-          "Sean O'Donnell"
+          "Darren Powers",
+          "Phillina Ober",
+          "Phillina Ober",
+          "Phillina Ober",
+          "Mick Brown"
         ],
-        "distinct_count": 793
+        "distinct_count": 800
       },
       {
         "name": "segment",
@@ -756,7 +156,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Indicates the customer segment, including Consumer, Corporate, or Home Office.",
+        "description": "Business segment category of the customer (Consumer, Corporate, Home Office).",
         "is_categorical": true,
         "unique_values": [
           "Consumer",
@@ -765,23 +165,24 @@
         ],
         "sample_values": [
           "Consumer",
-          "Consumer",
-          "Corporate",
-          "Consumer",
+          "Home Office",
+          "Home Office",
+          "Home Office",
           "Consumer"
         ],
         "distinct_count": 3
       },
       {
-        "name": "country",
+        "name": "country_region",
         "type": "text",
         "nullable": true,
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The country where the order was shipped; all records are from the United States.",
+        "description": "Country location of the customer (United States or Canada).",
         "is_categorical": true,
         "unique_values": [
+          "Canada",
           "United States"
         ],
         "sample_values": [
@@ -791,7 +192,7 @@
           "United States",
           "United States"
         ],
-        "distinct_count": 1
+        "distinct_count": 2
       },
       {
         "name": "city",
@@ -800,106 +201,106 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The city component of the shipping address for the order.",
+        "description": "City where the customer resides or the order is shipped to.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "Henderson",
-          "Henderson",
-          "Los Angeles",
-          "Fort Lauderdale",
-          "Fort Lauderdale"
+          "Houston",
+          "Naperville",
+          "Naperville",
+          "Naperville",
+          "Philadelphia"
         ],
-        "distinct_count": 531
+        "distinct_count": 542
       },
       {
-        "name": "state",
+        "name": "state_province",
         "type": "text",
         "nullable": true,
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The US state where the order was shipped, e.g., Kentucky, California, or Florida.",
+        "description": "State or province in which the customer is located.",
         "is_categorical": true,
         "unique_values": [
-          "Oklahoma",
+          "Vermont",
+          "Nevada",
+          "New York",
+          "West Virginia",
+          "South Carolina",
+          "Manitoba",
+          "New Mexico",
+          "Arkansas",
+          "Missouri",
+          "British Columbia",
+          "South Dakota",
+          "District of Columbia",
+          "Nova Scotia",
+          "Ohio",
+          "New Brunswick",
+          "Minnesota",
+          "Washington",
+          "Kentucky",
+          "Arizona",
+          "Maryland",
+          "Wyoming",
+          "New Hampshire",
+          "North Dakota",
+          "Nebraska",
+          "Tennessee",
+          "Oregon",
+          "Idaho",
+          "Quebec",
+          "Alabama",
           "Colorado",
           "North Carolina",
           "Mississippi",
           "Florida",
-          "Vermont",
           "Delaware",
-          "Nevada",
           "Louisiana",
-          "New York",
-          "West Virginia",
           "New Jersey",
-          "South Carolina",
-          "Arkansas",
-          "New Mexico",
-          "Missouri",
           "Connecticut",
-          "South Dakota",
-          "District of Columbia",
           "Iowa",
           "Indiana",
+          "Ontario",
           "Massachusetts",
           "Rhode Island",
-          "Ohio",
+          "Newfoundland and Labrador",
           "Michigan",
-          "Minnesota",
           "Pennsylvania",
-          "Washington",
           "Montana",
           "Wisconsin",
-          "Kentucky",
-          "Arizona",
           "Illinois",
           "Virginia",
-          "Maryland",
-          "Georgia",
-          "Wyoming",
-          "Utah",
-          "New Hampshire",
-          "North Dakota",
-          "Maine",
-          "Nebraska",
-          "California",
-          "Tennessee",
-          "Kansas",
-          "Oregon",
-          "Texas",
-          "Idaho",
-          "Alabama"
+          "Saskatchewan"
         ],
         "sample_values": [
-          "Kentucky",
-          "Kentucky",
-          "California",
-          "Florida",
-          "Florida"
+          "Texas",
+          "Illinois",
+          "Illinois",
+          "Illinois",
+          "Pennsylvania"
         ],
-        "distinct_count": 49
+        "distinct_count": 59
       },
       {
         "name": "postal_code",
-        "type": "bigint",
+        "type": "text",
         "nullable": true,
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The ZIP code of the shipping address for the order.",
-        "is_categorical": false,
+        "description": "ZIP or postal code for the customer's address.",
+        "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "42420",
-          "42420",
-          "90036",
-          "33311",
-          "33311"
+          "77095",
+          "60540",
+          "60540",
+          "60540",
+          "19143"
         ],
-        "min_value": "1040",
-        "max_value": "99301"
+        "distinct_count": 654
       },
       {
         "name": "region",
@@ -908,7 +309,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The sales region for the order, such as South, West, East, or Central.",
+        "description": "Geographic sales region (South, West, East, Central).",
         "is_categorical": true,
         "unique_values": [
           "South",
@@ -917,35 +318,11 @@
           "Central"
         ],
         "sample_values": [
-          "South",
-          "South",
-          "West",
-          "South",
-          "South"
-        ],
-        "distinct_count": 4
-      },
-      {
-        "name": "retail_sales_people",
-        "type": "text",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "The name of the retail salesperson who handled the transaction.",
-        "is_categorical": true,
-        "unique_values": [
-          "Anna Andreadi",
-          "Cassandra Brandow",
-          "Chuck Magee",
-          "Kelly Williams"
-        ],
-        "sample_values": [
-          "Cassandra Brandow",
-          "Cassandra Brandow",
-          "Anna Andreadi",
-          "Cassandra Brandow",
-          "Cassandra Brandow"
+          "Central",
+          "Central",
+          "Central",
+          "Central",
+          "East"
         ],
         "distinct_count": 4
       },
@@ -956,15 +333,15 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The SKU or product identifier associated with the sold item.",
+        "description": "Stock keeping unit code identifying the product.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "FUR-BO-10001798",
-          "FUR-CH-10000454",
-          "OFF-LA-10000240",
-          "FUR-TA-10000577",
-          "OFF-ST-10000760"
+          "OFF-PA-10000174",
+          "OFF-BI-10004094",
+          "OFF-LA-10003223",
+          "OFF-ST-10002743",
+          "OFF-AR-10003478"
         ],
         "distinct_count": 1862
       },
@@ -975,7 +352,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The primary product category, including Furniture, Office Supplies, or Technology.",
+        "description": "Top-level product category (Furniture, Office Supplies, Technology).",
         "is_categorical": true,
         "unique_values": [
           "Furniture",
@@ -983,10 +360,10 @@
           "Technology"
         ],
         "sample_values": [
-          "Furniture",
-          "Furniture",
           "Office Supplies",
-          "Furniture",
+          "Office Supplies",
+          "Office Supplies",
+          "Office Supplies",
           "Office Supplies"
         ],
         "distinct_count": 3
@@ -998,15 +375,15 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The product subcategory, such as Bookcases, Chairs, Labels, Tables, or Storage.",
+        "description": "More specific product subcategory such as Tables, Art, Bookcases, Storage, Envelopes.",
         "is_categorical": true,
         "unique_values": [
           "Tables",
           "Art",
-          "Storage",
           "Bookcases",
-          "Fasteners",
+          "Storage",
           "Envelopes",
+          "Fasteners",
           "Appliances",
           "Accessories",
           "Paper",
@@ -1020,11 +397,11 @@
           "Furnishings"
         ],
         "sample_values": [
-          "Bookcases",
-          "Chairs",
+          "Paper",
+          "Binders",
           "Labels",
-          "Tables",
-          "Storage"
+          "Storage",
+          "Art"
         ],
         "distinct_count": 17
       },
@@ -1035,39 +412,17 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A descriptive name of the product sold in the order.",
+        "description": "Full title or description of the product.",
         "is_categorical": true,
         "unique_values": [],
         "sample_values": [
-          "Bush Somerset Collection Bookcase",
-          "Hon Deluxe Fabric Upholstered Stacking Chairs, Rounded Back",
-          "Self-Adhesive Address Labels for Typewriters by Universal",
-          "Bretford CR4500 Series Slim Rectangular Table",
-          "Eldon Fold 'N Roll Cart System"
+          "Message Book, Wirebound, Four 5 1/2\" X 4\" Forms/Pg., 200 Dupl. Sets/Book",
+          "GBC Standard Plastic Binding Systems Combs",
+          "Avery 508",
+          "SAFCO Boltless Steel Shelving",
+          "Avery Hi-Liter EverBold Pen Style Fluorescent Highlighters, 4/Pack"
         ],
-        "distinct_count": 1850
-      },
-      {
-        "name": "returned",
-        "type": "text",
-        "nullable": true,
-        "is_pk": false,
-        "foreign_key_table": null,
-        "foreign_key_column": null,
-        "description": "Indicates whether the order was returned; values are Yes or Not.",
-        "is_categorical": true,
-        "unique_values": [
-          "Yes",
-          "Not"
-        ],
-        "sample_values": [
-          "Not",
-          "Not",
-          "Not",
-          "Not",
-          "Not"
-        ],
-        "distinct_count": 2
+        "distinct_count": 1849
       },
       {
         "name": "sales",
@@ -1076,17 +431,17 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The dollar amount of sales generated by the order.",
+        "description": "Monetary value of the sale for this line item.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
-          "261.96",
-          "731.94",
-          "14.62",
-          "957.5775",
-          "22.368"
+          "16.448",
+          "3.539999999999999",
+          "11.784",
+          "272.736",
+          "19.536"
         ],
-        "min_value": "0.444",
+        "min_value": "0.44399999999999995",
         "max_value": "22638.48"
       },
       {
@@ -1096,15 +451,15 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The number of units sold in the order.",
+        "description": "Number of units sold for this line item.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
           "2",
-          "3",
           "2",
-          "5",
-          "2"
+          "3",
+          "3",
+          "3"
         ],
         "min_value": "1",
         "max_value": "14"
@@ -1116,14 +471,14 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The discount rate applied to the order, expressed as a decimal fraction.",
+        "description": "Fractional discount applied to the sale (e.g., 0.2 for 20%).",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
-          "0.0",
-          "0.0",
-          "0.0",
-          "0.45",
+          "0.2",
+          "0.8",
+          "0.2",
+          "0.2",
           "0.2"
         ],
         "min_value": "0.0",
@@ -1136,45 +491,45 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The dollar profit earned from the order, which can be negative.",
+        "description": "Net profit from this line item, calculated as sales minus cost plus any other adjustments.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
-          "41.9136",
-          "219.582",
-          "6.8714",
-          "-383.031",
-          "2.5164"
+          "5.551199999999998",
+          "-5.487",
+          "4.271699999999999",
+          "-64.77480000000001",
+          "4.884"
         ],
-        "min_value": "-6599.978",
-        "max_value": "8399.976"
+        "min_value": "-6599.978000000001",
+        "max_value": "8399.975999999999"
       }
     ],
     "column_stats": {
       "row_id": {
         "min_val": "1",
-        "max_val": "9994",
+        "max_val": "10194",
         "cardinality": null
       },
       "order_id": {
-        "cardinality": 5009,
+        "cardinality": 5111,
         "distinct_values": []
       },
       "ship_mode": {
         "cardinality": 4,
         "distinct_values": [
-          "Standard Class",
           "Second Class",
+          "Standard Class",
           "Same Day",
           "First Class"
         ]
       },
       "customer_id": {
-        "cardinality": 793,
+        "cardinality": 804,
         "distinct_values": []
       },
       "customer_name": {
-        "cardinality": 793,
+        "cardinality": 800,
         "distinct_values": []
       },
       "segment": {
@@ -1185,74 +540,75 @@
           "Home Office"
         ]
       },
-      "country": {
-        "cardinality": 1,
+      "country_region": {
+        "cardinality": 2,
         "distinct_values": [
+          "Canada",
           "United States"
         ]
       },
       "city": {
-        "cardinality": 531,
+        "cardinality": 542,
         "distinct_values": []
       },
-      "state": {
-        "cardinality": 49,
+      "state_province": {
+        "cardinality": 59,
         "distinct_values": [
-          "Oklahoma",
+          "Vermont",
+          "Nevada",
+          "New York",
+          "West Virginia",
+          "South Carolina",
+          "Manitoba",
+          "New Mexico",
+          "Arkansas",
+          "Missouri",
+          "British Columbia",
+          "South Dakota",
+          "District of Columbia",
+          "Nova Scotia",
+          "Ohio",
+          "New Brunswick",
+          "Minnesota",
+          "Washington",
+          "Kentucky",
+          "Arizona",
+          "Maryland",
+          "Wyoming",
+          "New Hampshire",
+          "North Dakota",
+          "Nebraska",
+          "Tennessee",
+          "Oregon",
+          "Idaho",
+          "Quebec",
+          "Alabama",
           "Colorado",
           "North Carolina",
           "Mississippi",
           "Florida",
-          "Vermont",
           "Delaware",
-          "Nevada",
           "Louisiana",
-          "New York",
-          "West Virginia",
           "New Jersey",
-          "South Carolina",
-          "Arkansas",
-          "New Mexico",
-          "Missouri",
           "Connecticut",
-          "South Dakota",
-          "District of Columbia",
           "Iowa",
           "Indiana",
+          "Ontario",
           "Massachusetts",
           "Rhode Island",
-          "Ohio",
+          "Newfoundland and Labrador",
           "Michigan",
-          "Minnesota",
           "Pennsylvania",
-          "Washington",
           "Montana",
           "Wisconsin",
-          "Kentucky",
-          "Arizona",
           "Illinois",
           "Virginia",
-          "Maryland",
-          "Georgia",
-          "Wyoming",
-          "Utah",
-          "New Hampshire",
-          "North Dakota",
-          "Maine",
-          "Nebraska",
-          "California",
-          "Tennessee",
-          "Kansas",
-          "Oregon",
-          "Texas",
-          "Idaho",
-          "Alabama"
+          "Saskatchewan"
         ]
       },
       "postal_code": {
-        "min_val": "1040",
-        "max_val": "99301",
-        "cardinality": null
+        "cardinality": 654,
+        "distinct_values": []
       },
       "region": {
         "cardinality": 4,
@@ -1261,15 +617,6 @@
           "West",
           "East",
           "Central"
-        ]
-      },
-      "retail_sales_people": {
-        "cardinality": 4,
-        "distinct_values": [
-          "Anna Andreadi",
-          "Cassandra Brandow",
-          "Chuck Magee",
-          "Kelly Williams"
         ]
       },
       "product_id": {
@@ -1289,10 +636,10 @@
         "distinct_values": [
           "Tables",
           "Art",
-          "Storage",
           "Bookcases",
-          "Fasteners",
+          "Storage",
           "Envelopes",
+          "Fasteners",
           "Appliances",
           "Accessories",
           "Paper",
@@ -1307,18 +654,11 @@
         ]
       },
       "product_name": {
-        "cardinality": 1850,
+        "cardinality": 1849,
         "distinct_values": []
       },
-      "returned": {
-        "cardinality": 2,
-        "distinct_values": [
-          "Yes",
-          "Not"
-        ]
-      },
       "sales": {
-        "min_val": "0.444",
+        "min_val": "0.44399999999999995",
         "max_val": "22638.48",
         "cardinality": null
       },
@@ -1333,20 +673,162 @@
         "cardinality": null
       },
       "profit": {
-        "min_val": "-6599.978",
-        "max_val": "8399.976",
+        "min_val": "-6599.978000000001",
+        "max_val": "8399.975999999999",
         "cardinality": null
       }
     },
     "temporal_coverage": {
       "order_date": {
-        "min_date": "2014-01-02 00:00:00",
-        "max_date": "2017-12-30 00:00:00"
+        "min_date": "2023-01-03 00:00:00",
+        "max_date": "2026-12-30 00:00:00"
       },
       "ship_date": {
-        "min_date": "2014-01-15 00:00:00",
-        "max_date": "2018-05-01 00:00:00"
+        "min_date": "2023-01-07 00:00:00",
+        "max_date": "2027-01-05 00:00:00"
       }
     }
+  },
+  {
+    "table_name": "people",
+    "org_id": "arvya-2a9373",
+    "db_id": "dab762e9-033f-42d2-a4fd-976231357007",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores the assignment of each regional manager to their sales region across the organization.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "regional_manager",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The full name of the manager responsible for a specific sales region.",
+        "is_categorical": true,
+        "unique_values": [
+          "Fred Suzuki",
+          "Roxanne Rodriguez",
+          "Sadie Pawthorne",
+          "Chuck Magee"
+        ],
+        "sample_values": [
+          "Sadie Pawthorne",
+          "Chuck Magee",
+          "Roxanne Rodriguez",
+          "Fred Suzuki"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "region",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The geographic sales region assigned to the manager.",
+        "is_categorical": true,
+        "unique_values": [
+          "East",
+          "South",
+          "West",
+          "Central"
+        ],
+        "sample_values": [
+          "West",
+          "East",
+          "Central",
+          "South"
+        ],
+        "distinct_count": 4
+      }
+    ],
+    "column_stats": {
+      "regional_manager": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Fred Suzuki",
+          "Roxanne Rodriguez",
+          "Sadie Pawthorne",
+          "Chuck Magee"
+        ]
+      },
+      "region": {
+        "cardinality": 4,
+        "distinct_values": [
+          "East",
+          "South",
+          "West",
+          "Central"
+        ]
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "returns",
+    "org_id": "arvya-2a9373",
+    "db_id": "dab762e9-033f-42d2-a4fd-976231357007",
+    "db_type": "postgresql",
+    "schema_name": "public",
+    "description": "Stores information about returned customer orders and whether the return was processed.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "order_id",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique identifier of the order that was returned.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "US-2023-100762",
+          "US-2023-100867",
+          "US-2023-102652",
+          "US-2023-103373",
+          "US-2023-103744"
+        ],
+        "distinct_count": 296
+      },
+      {
+        "name": "returned",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicates whether the return was processed; values are 'Yes'.",
+        "is_categorical": true,
+        "unique_values": [
+          "Yes"
+        ],
+        "sample_values": [
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes"
+        ],
+        "distinct_count": 1
+      }
+    ],
+    "column_stats": {
+      "order_id": {
+        "cardinality": 296,
+        "distinct_values": []
+      },
+      "returned": {
+        "cardinality": 1,
+        "distinct_values": [
+          "Yes"
+        ]
+      }
+    },
+    "temporal_coverage": {}
   }
 ]

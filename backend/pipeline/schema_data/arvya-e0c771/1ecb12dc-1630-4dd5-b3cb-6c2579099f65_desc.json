@@ -1,0 +1,1377 @@
+[
+  {
+    "table_name": "adventureworks_customer",
+    "org_id": "arvya-e0c771",
+    "db_id": "1ecb12dc-1630-4dd5-b3cb-6c2579099f65",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_adventure_sales_db",
+    "description": "Stores personal and demographic details of Adventure Works customers for sales and marketing analysis.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "CustomerKey",
+        "type": "integer",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique identifier for each customer record.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "11000",
+          "11001",
+          "11002",
+          "11003",
+          "11004"
+        ],
+        "min_value": "11000",
+        "max_value": "29483"
+      },
+      {
+        "name": "Prefix",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Honorific prefix used in the customer's name, such as MR., MS., or MRS.",
+        "is_categorical": true,
+        "unique_values": [
+          "MRS.",
+          "MR.",
+          "MS."
+        ],
+        "sample_values": [
+          "MR.",
+          "MR.",
+          "MR.",
+          "MS.",
+          "MRS."
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "FirstName",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Given name of the customer.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "JON",
+          "EUGENE",
+          "RUBEN",
+          "CHRISTY",
+          "ELIZABETH"
+        ],
+        "distinct_count": 666
+      },
+      {
+        "name": "LastName",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Surname of the customer.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "YANG",
+          "HUANG",
+          "TORRES",
+          "ZHU",
+          "JOHNSON"
+        ],
+        "distinct_count": 372
+      },
+      {
+        "name": "BirthDate",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Date of birth of the customer, used for age segmentation.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1966-04-08",
+          "1965-05-14",
+          "1965-08-12",
+          "1968-02-15",
+          "1968-08-08"
+        ],
+        "first_date": "1910-08-13",
+        "last_date": "1980-12-26"
+      },
+      {
+        "name": "MaritalStatus",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Customer's marital status, coded as M for married or S for single.",
+        "is_categorical": true,
+        "unique_values": [
+          "M",
+          "S"
+        ],
+        "sample_values": [
+          "M",
+          "S",
+          "M",
+          "S",
+          "S"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "Gender",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Customer's gender, coded as M for male or F for female.",
+        "is_categorical": true,
+        "unique_values": [
+          "M",
+          "F"
+        ],
+        "sample_values": [
+          "M",
+          "M",
+          "M",
+          "F",
+          "F"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "EmailAddress",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Email address provided by the customer for communication.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "jon24@adventure-works.com",
+          "eugene10@adventure-works.com",
+          "ruben35@adventure-works.com",
+          "christy12@adventure-works.com",
+          "elizabeth5@adventure-works.com"
+        ],
+        "distinct_count": 18148
+      },
+      {
+        "name": "AnnualIncome",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Customer's reported annual income, expressed as a dollar amount string.",
+        "is_categorical": true,
+        "unique_values": [
+          "$130,000",
+          "$120,000",
+          "$100,000",
+          "$40,000",
+          "$80,000",
+          "$170,000",
+          "$150,000",
+          "$160,000",
+          "$30,000",
+          "$20,000",
+          "$10,000",
+          "$70,000",
+          "$50,000",
+          "$60,000",
+          "$90,000",
+          "$110,000"
+        ],
+        "sample_values": [
+          "$90,000",
+          "$60,000",
+          "$60,000",
+          "$70,000",
+          "$80,000"
+        ],
+        "distinct_count": 16
+      },
+      {
+        "name": "TotalChildren",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of children the customer reports having.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "3",
+          "3",
+          "0",
+          "5"
+        ],
+        "min_value": "0",
+        "max_value": "5"
+      },
+      {
+        "name": "EducationLevel",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Highest level of formal education completed by the customer, e.g., Bachelors.",
+        "is_categorical": true,
+        "unique_values": [
+          "Graduate Degree",
+          "Bachelors",
+          "High School",
+          "Partial College",
+          "Partial High School"
+        ],
+        "sample_values": [
+          "Bachelors",
+          "Bachelors",
+          "Bachelors",
+          "Bachelors",
+          "Bachelors"
+        ],
+        "distinct_count": 5
+      },
+      {
+        "name": "Occupation",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Customer's job category, such as Professional.",
+        "is_categorical": true,
+        "unique_values": [
+          "Clerical",
+          "Management",
+          "Manual",
+          "Skilled Manual",
+          "Professional"
+        ],
+        "sample_values": [
+          "Professional",
+          "Professional",
+          "Professional",
+          "Professional",
+          "Professional"
+        ],
+        "distinct_count": 5
+      },
+      {
+        "name": "HomeOwner",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator of whether the customer owns a home, Y for yes or N for no.",
+        "is_categorical": true,
+        "unique_values": [
+          "Y",
+          "N"
+        ],
+        "sample_values": [
+          "Y",
+          "N",
+          "Y",
+          "N",
+          "Y"
+        ],
+        "distinct_count": 2
+      }
+    ],
+    "column_stats": {
+      "CustomerKey": {
+        "min_val": "11000",
+        "max_val": "29483",
+        "cardinality": null
+      },
+      "Prefix": {
+        "cardinality": 3,
+        "distinct_values": [
+          "MRS.",
+          "MR.",
+          "MS."
+        ]
+      },
+      "FirstName": {
+        "cardinality": 666,
+        "distinct_values": []
+      },
+      "LastName": {
+        "cardinality": 372,
+        "distinct_values": []
+      },
+      "MaritalStatus": {
+        "cardinality": 2,
+        "distinct_values": [
+          "M",
+          "S"
+        ]
+      },
+      "Gender": {
+        "cardinality": 2,
+        "distinct_values": [
+          "M",
+          "F"
+        ]
+      },
+      "EmailAddress": {
+        "cardinality": 18148,
+        "distinct_values": []
+      },
+      "AnnualIncome": {
+        "cardinality": 16,
+        "distinct_values": [
+          "$130,000",
+          "$120,000",
+          "$100,000",
+          "$40,000",
+          "$80,000",
+          "$170,000",
+          "$150,000",
+          "$160,000",
+          "$30,000",
+          "$20,000",
+          "$10,000",
+          "$70,000",
+          "$50,000",
+          "$60,000",
+          "$90,000",
+          "$110,000"
+        ]
+      },
+      "TotalChildren": {
+        "min_val": "0",
+        "max_val": "5",
+        "cardinality": null
+      },
+      "EducationLevel": {
+        "cardinality": 5,
+        "distinct_values": [
+          "Graduate Degree",
+          "Bachelors",
+          "High School",
+          "Partial College",
+          "Partial High School"
+        ]
+      },
+      "Occupation": {
+        "cardinality": 5,
+        "distinct_values": [
+          "Clerical",
+          "Management",
+          "Manual",
+          "Skilled Manual",
+          "Professional"
+        ]
+      },
+      "HomeOwner": {
+        "cardinality": 2,
+        "distinct_values": [
+          "Y",
+          "N"
+        ]
+      }
+    },
+    "temporal_coverage": {
+      "BirthDate": {
+        "min_date": "1910-08-13",
+        "max_date": "1980-12-26"
+      }
+    }
+  },
+  {
+    "table_name": "adventureworks_product_categories",
+    "org_id": "arvya-e0c771",
+    "db_id": "1ecb12dc-1630-4dd5-b3cb-6c2579099f65",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_adventure_sales_db",
+    "description": "Stores product category identifiers and their names for the AdventureWorks sales database.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "ProductCategoryKey",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A unique numeric key that identifies each product category.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      },
+      {
+        "name": "CategoryName",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The human\u2011readable name of the product category, such as Bikes, Accessories, Clothing, or Components.",
+        "is_categorical": true,
+        "unique_values": [
+          "Bikes",
+          "Accessories",
+          "Clothing",
+          "Components"
+        ],
+        "sample_values": [
+          "Bikes",
+          "Components",
+          "Clothing",
+          "Accessories"
+        ],
+        "distinct_count": 4
+      }
+    ],
+    "column_stats": {
+      "ProductCategoryKey": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      },
+      "CategoryName": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Bikes",
+          "Accessories",
+          "Clothing",
+          "Components"
+        ]
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "adventureworks_product_subcategories_2",
+    "org_id": "arvya-e0c771",
+    "db_id": "1ecb12dc-1630-4dd5-b3cb-6c2579099f65",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_adventure_sales_db",
+    "description": "Stores the sub\u2011category details of products, linking each to a broader product category in the AdventureWorks sales system.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "ProductSubcategoryKey",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Primary key that uniquely identifies each product subcategory (e.g., 1, 2, 3).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "min_value": "1",
+        "max_value": "37"
+      },
+      {
+        "name": "SubcategoryName",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Human\u2011readable name of the product subcategory, such as 'Mountain Frames' or 'Pumps'.",
+        "is_categorical": true,
+        "unique_values": [
+          "Road Frames",
+          "Pumps",
+          "Touring Bikes",
+          "Mountain Frames",
+          "Chains",
+          "Panniers",
+          "Vests",
+          "Caps",
+          "Touring Frames",
+          "Hydration Packs",
+          "Helmets",
+          "Gloves",
+          "Fenders",
+          "Saddles",
+          "Shorts",
+          "Bottom Brackets",
+          "Wheels",
+          "Mountain Bikes",
+          "Tights",
+          "Forks",
+          "Tires and Tubes",
+          "Bike Stands",
+          "Headsets",
+          "Road Bikes",
+          "Pedals",
+          "Lights",
+          "Locks",
+          "Cranksets",
+          "Bike Racks",
+          "Jerseys",
+          "Bottles and Cages",
+          "Handlebars",
+          "Cleaners",
+          "Bib-Shorts",
+          "Brakes",
+          "Socks",
+          "Derailleurs"
+        ],
+        "sample_values": [
+          "Mountain Bikes",
+          "Road Bikes",
+          "Touring Bikes",
+          "Handlebars",
+          "Bottom Brackets"
+        ],
+        "distinct_count": 37
+      },
+      {
+        "name": "ProductCategoryKey",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": false,
+        "foreign_key_table": "adventureworks_product_categories",
+        "foreign_key_column": "ProductCategoryKey",
+        "description": "Foreign key that references the parent product category, grouping subcategories (values 1 or 2).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "2",
+          "2"
+        ],
+        "min_value": "1",
+        "max_value": "4"
+      }
+    ],
+    "column_stats": {
+      "ProductSubcategoryKey": {
+        "min_val": "1",
+        "max_val": "37",
+        "cardinality": null
+      },
+      "SubcategoryName": {
+        "cardinality": 37,
+        "distinct_values": [
+          "Road Frames",
+          "Pumps",
+          "Touring Bikes",
+          "Mountain Frames",
+          "Chains",
+          "Panniers",
+          "Vests",
+          "Caps",
+          "Touring Frames",
+          "Hydration Packs",
+          "Helmets",
+          "Gloves",
+          "Fenders",
+          "Saddles",
+          "Shorts",
+          "Bottom Brackets",
+          "Wheels",
+          "Mountain Bikes",
+          "Tights",
+          "Forks",
+          "Tires and Tubes",
+          "Bike Stands",
+          "Headsets",
+          "Road Bikes",
+          "Pedals",
+          "Lights",
+          "Locks",
+          "Cranksets",
+          "Bike Racks",
+          "Jerseys",
+          "Bottles and Cages",
+          "Handlebars",
+          "Cleaners",
+          "Bib-Shorts",
+          "Brakes",
+          "Socks",
+          "Derailleurs"
+        ]
+      },
+      "ProductCategoryKey": {
+        "min_val": "1",
+        "max_val": "4",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "adventureworks_products",
+    "org_id": "arvya-e0c771",
+    "db_id": "1ecb12dc-1630-4dd5-b3cb-6c2579099f65",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_adventure_sales_db",
+    "description": "Stores product catalog information for AdventureWorks sales, including variants, pricing, and descriptive details.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "ProductKey",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique primary key identifying each product record.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "214",
+          "215",
+          "218",
+          "219",
+          "220"
+        ],
+        "min_value": "214",
+        "max_value": "606"
+      },
+      {
+        "name": "ProductSubcategoryKey",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": false,
+        "foreign_key_table": "adventureworks_product_subcategories_2",
+        "foreign_key_column": "ProductSubcategoryKey",
+        "description": "Foreign key linking the product to its subcategory in adventureworks_product_subcategories_2.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "31",
+          "31",
+          "23",
+          "23",
+          "31"
+        ],
+        "min_value": "1",
+        "max_value": "37"
+      },
+      {
+        "name": "ProductSKU",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "SKU identifier for a specific product variant, such as size or color.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "HL-U509-R",
+          "HL-U509",
+          "SO-B909-M",
+          "SO-B909-L",
+          "HL-U509-B"
+        ],
+        "distinct_count": 293
+      },
+      {
+        "name": "ProductName",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Displayed name of the product, often including color or size information.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Sport-100 Helmet, Red",
+          "Sport-100 Helmet, Black",
+          "Mountain Bike Socks, M",
+          "Mountain Bike Socks, L",
+          "Sport-100 Helmet, Blue"
+        ],
+        "distinct_count": 293
+      },
+      {
+        "name": "ModelName",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Model designation of the product, used for grouping similar items.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Sport-100",
+          "Sport-100",
+          "Mountain Bike Socks",
+          "Mountain Bike Socks",
+          "Sport-100"
+        ],
+        "distinct_count": 119
+      },
+      {
+        "name": "ProductDescription",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Text describing key attributes and features of the product.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Universal fit, well-vented, lightweight , snap-on visor.",
+          "Universal fit, well-vented, lightweight , snap-on visor.",
+          "Combination of natural and synthetic fibers stays dry and provides just the right cushioning.",
+          "Combination of natural and synthetic fibers stays dry and provides just the right cushioning.",
+          "Universal fit, well-vented, lightweight , snap-on visor."
+        ],
+        "distinct_count": 115
+      },
+      {
+        "name": "ProductColor",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Color option available for the product, e.g., Red, Black, White, or Blue.",
+        "is_categorical": true,
+        "unique_values": [
+          "Silver",
+          "Yellow",
+          "Red",
+          "Grey",
+          "Multi",
+          "White",
+          "Black",
+          "Blue",
+          "Silver/Black"
+        ],
+        "sample_values": [
+          "Red",
+          "Black",
+          "White",
+          "White",
+          "Blue"
+        ],
+        "distinct_count": 9
+      },
+      {
+        "name": "ProductSize",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Physical size of the product, represented by numeric values such as 54 or 56.",
+        "is_categorical": true,
+        "unique_values": [
+          "54",
+          "56",
+          "52",
+          "48",
+          "40",
+          "XL",
+          "44",
+          "46",
+          "S",
+          "38",
+          "50",
+          "60",
+          "42",
+          "0",
+          "58",
+          "M",
+          "62",
+          "L",
+          "70"
+        ],
+        "sample_values": [
+          "0",
+          "0",
+          "M",
+          "L",
+          "0"
+        ],
+        "distinct_count": 19
+      },
+      {
+        "name": "ProductStyle",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Design style code signifying a specific style category, e.g., 0, M, U, or W.",
+        "is_categorical": true,
+        "unique_values": [
+          "0",
+          "M",
+          "U",
+          "W"
+        ],
+        "sample_values": [
+          "0",
+          "0",
+          "U",
+          "U",
+          "0"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "ProductCost",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Cost to the company for acquiring or producing the product.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "13.0863",
+          "12.0278",
+          "3.3963",
+          "3.3963",
+          "12.0278"
+        ],
+        "min_value": "0.8565",
+        "max_value": "2171.2942"
+      },
+      {
+        "name": "ProductPrice",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Retail selling price shown to customers.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "34.99",
+          "33.6442",
+          "9.5",
+          "9.5",
+          "33.6442"
+        ],
+        "min_value": "2.29",
+        "max_value": "3578.27"
+      }
+    ],
+    "column_stats": {
+      "ProductKey": {
+        "min_val": "214",
+        "max_val": "606",
+        "cardinality": null
+      },
+      "ProductSubcategoryKey": {
+        "min_val": "1",
+        "max_val": "37",
+        "cardinality": null
+      },
+      "ProductSKU": {
+        "cardinality": 293,
+        "distinct_values": []
+      },
+      "ProductName": {
+        "cardinality": 293,
+        "distinct_values": []
+      },
+      "ModelName": {
+        "cardinality": 119,
+        "distinct_values": []
+      },
+      "ProductDescription": {
+        "cardinality": 115,
+        "distinct_values": []
+      },
+      "ProductColor": {
+        "cardinality": 9,
+        "distinct_values": [
+          "Silver",
+          "Yellow",
+          "Red",
+          "Grey",
+          "Multi",
+          "White",
+          "Black",
+          "Blue",
+          "Silver/Black"
+        ]
+      },
+      "ProductSize": {
+        "cardinality": 19,
+        "distinct_values": [
+          "54",
+          "56",
+          "52",
+          "48",
+          "40",
+          "XL",
+          "44",
+          "46",
+          "S",
+          "38",
+          "50",
+          "60",
+          "42",
+          "0",
+          "58",
+          "M",
+          "62",
+          "L",
+          "70"
+        ]
+      },
+      "ProductStyle": {
+        "cardinality": 4,
+        "distinct_values": [
+          "0",
+          "M",
+          "U",
+          "W"
+        ]
+      },
+      "ProductCost": {
+        "min_val": "0.8565",
+        "max_val": "2171.2942",
+        "cardinality": null
+      },
+      "ProductPrice": {
+        "min_val": "2.29",
+        "max_val": "3578.27",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "adventureworks_territories",
+    "org_id": "arvya-e0c771",
+    "db_id": "1ecb12dc-1630-4dd5-b3cb-6c2579099f65",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_adventure_sales_db",
+    "description": "Stores reference data for sales territories, mapping each territory to its region, country, and continent.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "SalesTerritoryKey",
+        "type": "smallint",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Primary key identifying each sales territory.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "min_value": "1",
+        "max_value": "10"
+      },
+      {
+        "name": "Region",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Represents the sales region of the territory, such as Northwest, Northeast, Central, Southwest, or Southeast.",
+        "is_categorical": true,
+        "unique_values": [
+          "Southeast",
+          "France",
+          "Australia",
+          "United Kingdom",
+          "Germany",
+          "Canada",
+          "Central",
+          "Northwest",
+          "Northeast",
+          "Southwest"
+        ],
+        "sample_values": [
+          "Northwest",
+          "Northeast",
+          "Central",
+          "Southwest",
+          "Southeast"
+        ],
+        "distinct_count": 10
+      },
+      {
+        "name": "Country",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Specifies the country where the territory is located, e.g., United States, France, Australia, United Kingdom, or Germany.",
+        "is_categorical": true,
+        "unique_values": [
+          "France",
+          "United States",
+          "Australia",
+          "United Kingdom",
+          "Germany",
+          "Canada"
+        ],
+        "sample_values": [
+          "United States",
+          "United States",
+          "United States",
+          "United States",
+          "United States"
+        ],
+        "distinct_count": 6
+      },
+      {
+        "name": "Continent",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicates the continent of the territory, with possible values like North America, Pacific, or Europe.",
+        "is_categorical": true,
+        "unique_values": [
+          "Pacific",
+          "North America",
+          "Europe"
+        ],
+        "sample_values": [
+          "North America",
+          "North America",
+          "North America",
+          "North America",
+          "North America"
+        ],
+        "distinct_count": 3
+      }
+    ],
+    "column_stats": {
+      "SalesTerritoryKey": {
+        "min_val": "1",
+        "max_val": "10",
+        "cardinality": null
+      },
+      "Region": {
+        "cardinality": 10,
+        "distinct_values": [
+          "Southeast",
+          "France",
+          "Australia",
+          "United Kingdom",
+          "Germany",
+          "Canada",
+          "Central",
+          "Northwest",
+          "Northeast",
+          "Southwest"
+        ]
+      },
+      "Country": {
+        "cardinality": 6,
+        "distinct_values": [
+          "France",
+          "United States",
+          "Australia",
+          "United Kingdom",
+          "Germany",
+          "Canada"
+        ]
+      },
+      "Continent": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Pacific",
+          "North America",
+          "Europe"
+        ]
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "sales",
+    "org_id": "arvya-e0c771",
+    "db_id": "1ecb12dc-1630-4dd5-b3cb-6c2579099f65",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_adventure_sales_db",
+    "description": "Stores individual order line information for the AdventureWorks sales data files from 2015 to 2017.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "Table Names",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The name of the CSV file that contains the order data from which the row originates.",
+        "is_categorical": true,
+        "unique_values": [
+          "AdventureWorks_Sales_2015.csv",
+          "AdventureWorks_Sales_2017.csv",
+          "AdventureWorks_Sales_2016.csv"
+        ],
+        "sample_values": [
+          "AdventureWorks_Sales_2016.csv",
+          "AdventureWorks_Sales_2016.csv",
+          "AdventureWorks_Sales_2016.csv",
+          "AdventureWorks_Sales_2016.csv",
+          "AdventureWorks_Sales_2016.csv"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "OrderDate",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The date on which the order was placed.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2016-01-01",
+          "2016-01-01",
+          "2016-01-01",
+          "2016-01-01",
+          "2016-01-01"
+        ],
+        "first_date": "2015-01-01",
+        "last_date": "2017-06-30"
+      },
+      {
+        "name": "StockDate",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The date on which the product was stocked in inventory.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2002-10-17",
+          "2002-09-30",
+          "2002-11-29",
+          "2002-11-16",
+          "2002-12-16"
+        ],
+        "first_date": "2001-09-11",
+        "last_date": "2004-06-15"
+      },
+      {
+        "name": "OrderNumber",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A unique identifier for each order line record.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "SO48797",
+          "SO48802",
+          "SO48801",
+          "SO48799",
+          "SO48798"
+        ],
+        "distinct_count": 25164
+      },
+      {
+        "name": "ProductKey",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": "adventureworks_products",
+        "foreign_key_column": "ProductKey",
+        "description": "Foreign key referencing the product in adventureworks_products.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "385",
+          "383",
+          "326",
+          "352",
+          "369"
+        ],
+        "min_value": "214",
+        "max_value": "606"
+      },
+      {
+        "name": "CustomerKey",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": "adventureworks_customer",
+        "foreign_key_column": "CustomerKey",
+        "description": "Foreign key referencing the customer in adventureworks_customer.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "14335",
+          "24923",
+          "15493",
+          "26708",
+          "23332"
+        ],
+        "min_value": "11000",
+        "max_value": "29483"
+      },
+      {
+        "name": "TerritoryKey",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Key indicating the sales territory for the order.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "9",
+          "1",
+          "4",
+          "9"
+        ],
+        "min_value": "1",
+        "max_value": "10"
+      },
+      {
+        "name": "OrderLineItem",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Line number within the order identifying this specific line item.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "8"
+      },
+      {
+        "name": "OrderQuantity",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Quantity of the product ordered on this line.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "1",
+        "max_value": "3"
+      }
+    ],
+    "column_stats": {
+      "Table Names": {
+        "cardinality": 3,
+        "distinct_values": [
+          "AdventureWorks_Sales_2015.csv",
+          "AdventureWorks_Sales_2017.csv",
+          "AdventureWorks_Sales_2016.csv"
+        ]
+      },
+      "OrderNumber": {
+        "cardinality": 25164,
+        "distinct_values": []
+      },
+      "ProductKey": {
+        "min_val": "214",
+        "max_val": "606",
+        "cardinality": null
+      },
+      "CustomerKey": {
+        "min_val": "11000",
+        "max_val": "29483",
+        "cardinality": null
+      },
+      "TerritoryKey": {
+        "min_val": "1",
+        "max_val": "10",
+        "cardinality": null
+      },
+      "OrderLineItem": {
+        "min_val": "1",
+        "max_val": "8",
+        "cardinality": null
+      },
+      "OrderQuantity": {
+        "min_val": "1",
+        "max_val": "3",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {
+      "OrderDate": {
+        "min_date": "2015-01-01",
+        "max_date": "2017-06-30"
+      },
+      "StockDate": {
+        "min_date": "2001-09-11",
+        "max_date": "2004-06-15"
+      }
+    }
+  }
+]

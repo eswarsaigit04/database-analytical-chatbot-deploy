@@ -294,9 +294,46 @@ function SlugPageContent({ slug }: SlugPageContentProps) {
 
       <main style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
 
-        {/* Expanded Chart View */}
-        {expandedChart ? (
-          <div style={{ display: "flex", flex: 1, flexDirection: "column", width: "100%", height: "100%", overflow: "hidden", background: "#fff" }}>
+        {/* Dashboard — always mounted, hidden when aux page or chat is active */}
+        <div style={{ display: isDashboardVisible ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
+          <DashboardView isVisible={isDashboardVisible} onAskAI={handleAskAI} onGetStarted={handleAskAI} />
+        </div>
+
+        {/* Chat — always mounted, hidden when aux page or dashboard is active */}
+        <div style={{ display: (!isAuxFeature && view === "chat") ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%" }}>
+          <ChatHeader orgId={orgId} userId={userId} />
+          <ChatInterface
+            conversationId={conversationId}
+            onConversationCreated={handleConversationCreated}
+            onHistoryRefresh={handleHistoryRefresh}
+            onExpandChart={toggleExpand}
+          />
+        </div>
+
+        {/* Databases — lazy mounted on first visit, CSS-toggled thereafter */}
+        {visitedFeatures.has("databases") && (
+          <div style={{ display: activeFeature === "databases" ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
+            <DatabasesPageContent embedded dbId={resolved.dbId} schemaName={resolved.schemaName} />
+          </div>
+        )}
+
+        {/* Schema — lazy mounted on first visit */}
+        {visitedFeatures.has("schema") && (
+          <div style={{ display: activeFeature === "schema" ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
+            <SchemaPageContent embedded />
+          </div>
+        )}
+
+        {/* Settings — lazy mounted on first visit */}
+        {visitedFeatures.has("settings") && (
+          <div style={{ display: activeFeature === "settings" ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
+            <SettingsPageContent embedded />
+          </div>
+        )}
+
+        {/* Expanded Chart View Overlay */}
+        {expandedChart && (
+          <div style={{ position: "absolute", inset: 0, zIndex: 50, display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden", background: "#fff" }}>
             <div style={{ padding: "16px 24px", borderBottom: "1px solid var(--card-border)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <h2 style={{ fontSize: "1.02rem", fontWeight: 700, color: "var(--foreground)" }}>{expandedChart.title}</h2>
               <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -320,45 +357,6 @@ function SlugPageContent({ slug }: SlugPageContentProps) {
               </div>
             </div>
           </div>
-        ) : (
-          <>
-            {/* Dashboard — always mounted, hidden when aux page or chat is active */}
-            <div style={{ display: isDashboardVisible ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
-              <DashboardView isVisible={isDashboardVisible} onAskAI={handleAskAI} onGetStarted={handleAskAI} />
-            </div>
-
-            {/* Chat — always mounted, hidden when aux page or dashboard is active */}
-            <div style={{ display: (!isAuxFeature && view === "chat") ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%" }}>
-              <ChatHeader orgId={orgId} userId={userId} />
-              <ChatInterface
-                conversationId={conversationId}
-                onConversationCreated={handleConversationCreated}
-                onHistoryRefresh={handleHistoryRefresh}
-                onExpandChart={toggleExpand}
-              />
-            </div>
-
-            {/* Databases — lazy mounted on first visit, CSS-toggled thereafter */}
-            {visitedFeatures.has("databases") && (
-              <div style={{ display: activeFeature === "databases" ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
-                <DatabasesPageContent embedded dbId={resolved.dbId} schemaName={resolved.schemaName} />
-              </div>
-            )}
-
-            {/* Schema — lazy mounted on first visit */}
-            {visitedFeatures.has("schema") && (
-              <div style={{ display: activeFeature === "schema" ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
-                <SchemaPageContent embedded />
-              </div>
-            )}
-
-            {/* Settings — lazy mounted on first visit */}
-            {visitedFeatures.has("settings") && (
-              <div style={{ display: activeFeature === "settings" ? "flex" : "none", flex: 1, flexDirection: "column", height: "100%", overflow: "hidden" }}>
-                <SettingsPageContent embedded />
-              </div>
-            )}
-          </>
         )}
       </main>
     </AuthGuard>

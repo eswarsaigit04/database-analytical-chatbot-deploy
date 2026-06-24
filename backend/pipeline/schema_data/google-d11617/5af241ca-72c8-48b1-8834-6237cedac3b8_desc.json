@@ -1,0 +1,866 @@
+[
+  {
+    "table_name": "faulty_steel_plates",
+    "org_id": "google-d11617",
+    "db_id": "5af241ca-72c8-48b1-8834-6237cedac3b8",
+    "db_type": "postgresql",
+    "schema_name": "upl_google_d11617_faulty_steel_plates",
+    "description": "Stores measurements and quality indices of steel plates identified as faulty during inspection.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "X_Minimum",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The minimum X coordinate of the fault region on the steel plate.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "42",
+          "645",
+          "829",
+          "853",
+          "1289"
+        ],
+        "min_value": "0",
+        "max_value": "1705"
+      },
+      {
+        "name": "X_Maximum",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The maximum X coordinate of the fault region on the steel plate.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "50",
+          "651",
+          "835",
+          "860",
+          "1306"
+        ],
+        "min_value": "4",
+        "max_value": "1713"
+      },
+      {
+        "name": "Y_Minimum",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The minimum Y coordinate of the fault region on the steel plate.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "270900",
+          "2538079",
+          "1553913",
+          "369370",
+          "498078"
+        ],
+        "min_value": "6712",
+        "max_value": "12987661"
+      },
+      {
+        "name": "Y_Maximum",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The maximum Y coordinate of the fault region on the steel plate.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "270944",
+          "2538108",
+          "1553931",
+          "369415",
+          "498335"
+        ],
+        "min_value": "6724",
+        "max_value": "12987692"
+      },
+      {
+        "name": "Pixels_Areas",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The count of pixels that constitute the detected fault area.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "267",
+          "108",
+          "71",
+          "176",
+          "2409"
+        ],
+        "min_value": "2",
+        "max_value": "152655"
+      },
+      {
+        "name": "X_Perimeter",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The number of pixel units along the X direction that form the fault perimeter.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "17",
+          "10",
+          "8",
+          "13",
+          "60"
+        ],
+        "min_value": "2",
+        "max_value": "10449"
+      },
+      {
+        "name": "Y_Perimeter",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The number of pixel units along the Y direction that form the fault perimeter.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "44",
+          "30",
+          "19",
+          "45",
+          "260"
+        ],
+        "min_value": "1",
+        "max_value": "18152"
+      },
+      {
+        "name": "Sum_of_Luminosity",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The total luminosity value summed over all pixels within the fault region.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "24220",
+          "11397",
+          "7972",
+          "18996",
+          "246930"
+        ],
+        "min_value": "250",
+        "max_value": "11591414"
+      },
+      {
+        "name": "Minimum_of_Luminosity",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The lowest luminosity value found in the fault region.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "76",
+          "84",
+          "99",
+          "99",
+          "37"
+        ],
+        "min_value": "0",
+        "max_value": "203"
+      },
+      {
+        "name": "Maximum_of_Luminosity",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The highest luminosity value found in the fault region.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "108",
+          "123",
+          "125",
+          "126",
+          "126"
+        ],
+        "min_value": "37",
+        "max_value": "253"
+      },
+      {
+        "name": "Length_of_Conveyer",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The length of the conveyor belt segment where the plate was inspected, in unspecified units.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1687",
+          "1687",
+          "1623",
+          "1353",
+          "1353"
+        ],
+        "min_value": "1227",
+        "max_value": "1794"
+      },
+      {
+        "name": "TypeOfSteel_A300",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Flag indicating whether the plate is made of A300 steel (1 for true).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "TypeOfSteel_A400",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Flag indicating whether the plate is made of A400 steel (1 for true).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "Steel_Plate_Thickness",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The thickness of the steel plate in micrometers (or unspecified units).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "80",
+          "80",
+          "100",
+          "290",
+          "185"
+        ],
+        "min_value": "40",
+        "max_value": "300"
+      },
+      {
+        "name": "Edges_Index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A normalized measure of edge irregularity within the fault region.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.0498",
+          "0.7647",
+          "0.971",
+          "0.7287",
+          "0.0695"
+        ],
+        "min_value": "0.0",
+        "max_value": "0.9952"
+      },
+      {
+        "name": "Empty_Index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A normalized measure of empty or void area within the fault region.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.2415",
+          "0.3793",
+          "0.3426",
+          "0.4413",
+          "0.4486"
+        ],
+        "min_value": "0.0",
+        "max_value": "0.9439"
+      },
+      {
+        "name": "Square_Index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A normalized measure of how square-shaped the fault region is.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.1818",
+          "0.2069",
+          "0.3333",
+          "0.1556",
+          "0.0662"
+        ],
+        "min_value": "0.0083",
+        "max_value": "1.0"
+      },
+      {
+        "name": "Outside_X_Index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A normalized measure of fault area located outside the X bounds.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.0047",
+          "0.0036",
+          "0.0037",
+          "0.0052",
+          "0.0126"
+        ],
+        "min_value": "0.0015",
+        "max_value": "0.8759"
+      },
+      {
+        "name": "Edges_X_Index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Normalized measure of edge contribution in the X dimension.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.4706",
+          "0.6",
+          "0.75",
+          "0.5385",
+          "0.2833"
+        ],
+        "min_value": "0.0144",
+        "max_value": "1.0"
+      },
+      {
+        "name": "Edges_Y_Index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Normalized measure of edge contribution in the Y dimension.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "0.9667",
+          "0.9474",
+          "1.0",
+          "0.9885"
+        ],
+        "min_value": "0.0484",
+        "max_value": "1.0"
+      },
+      {
+        "name": "Outside_Global_Index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Overall normalized measure of fault area outside the main shape, always 1 in sample data.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "1.0",
+          "1.0",
+          "1.0",
+          "1.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "1.0"
+      },
+      {
+        "name": "LogOfAreas",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Logarithm (base 10) of the pixel area of the fault region.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2.4265",
+          "2.0334",
+          "1.8513",
+          "2.2455",
+          "3.3818"
+        ],
+        "min_value": "0.301",
+        "max_value": "5.1837"
+      },
+      {
+        "name": "Log_X_Index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Logarithm (base 10) of the X index measure.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.9031",
+          "0.7782",
+          "0.7782",
+          "0.8451",
+          "1.2305"
+        ],
+        "min_value": "0.301",
+        "max_value": "3.0741"
+      },
+      {
+        "name": "Log_Y_Index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Logarithm (base 10) of the Y index measure.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.6435",
+          "1.4624",
+          "1.2553",
+          "1.6532",
+          "2.4099"
+        ],
+        "min_value": "0.0",
+        "max_value": "4.2587"
+      },
+      {
+        "name": "Orientation_Index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Normalized value representing the orientation of the fault region.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.8182",
+          "0.7931",
+          "0.6667",
+          "0.8444",
+          "0.9338"
+        ],
+        "min_value": "-0.991",
+        "max_value": "0.9917"
+      },
+      {
+        "name": "Luminosity_Index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Normalized measure representing the brightness contrast of the fault region.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "-0.2913",
+          "-0.1756",
+          "-0.1228",
+          "-0.1568",
+          "-0.1992"
+        ],
+        "min_value": "-0.9989",
+        "max_value": "0.6421"
+      },
+      {
+        "name": "SigmoidOfAreas",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Sigmoid-transformed area measure, scaling pixel area into the 0-1 range.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.5822",
+          "0.2984",
+          "0.215",
+          "0.5212",
+          "1.0"
+        ],
+        "min_value": "0.119",
+        "max_value": "1.0"
+      },
+      {
+        "name": "Pastry",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator that the plate has a pastry defect (1 for true).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "Z_Scratch",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Flag for Z-axis scratch faults (always 0 in sample).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "K_Scatch",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Flag for K-axis scratch faults (always 0 in sample).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "Stains",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Flag for presence of stains (always 0).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "Dirtiness",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Flag for dirtiness (always 0).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "Bumps",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Flag for bump defects (always 0).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "Other_Faults",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Flag for other unspecified faults (always 0).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      }
+    ],
+    "column_stats": {
+      "X_Minimum": {
+        "min_val": "0",
+        "max_val": "1705",
+        "cardinality": null
+      },
+      "X_Maximum": {
+        "min_val": "4",
+        "max_val": "1713",
+        "cardinality": null
+      },
+      "Y_Minimum": {
+        "min_val": "6712",
+        "max_val": "12987661",
+        "cardinality": null
+      },
+      "Y_Maximum": {
+        "min_val": "6724",
+        "max_val": "12987692",
+        "cardinality": null
+      },
+      "Pixels_Areas": {
+        "min_val": "2",
+        "max_val": "152655",
+        "cardinality": null
+      },
+      "X_Perimeter": {
+        "min_val": "2",
+        "max_val": "10449",
+        "cardinality": null
+      },
+      "Y_Perimeter": {
+        "min_val": "1",
+        "max_val": "18152",
+        "cardinality": null
+      },
+      "Sum_of_Luminosity": {
+        "min_val": "250",
+        "max_val": "11591414",
+        "cardinality": null
+      },
+      "Minimum_of_Luminosity": {
+        "min_val": "0",
+        "max_val": "203",
+        "cardinality": null
+      },
+      "Maximum_of_Luminosity": {
+        "min_val": "37",
+        "max_val": "253",
+        "cardinality": null
+      },
+      "Length_of_Conveyer": {
+        "min_val": "1227",
+        "max_val": "1794",
+        "cardinality": null
+      },
+      "TypeOfSteel_A300": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "TypeOfSteel_A400": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "Steel_Plate_Thickness": {
+        "min_val": "40",
+        "max_val": "300",
+        "cardinality": null
+      },
+      "Edges_Index": {
+        "min_val": "0.0",
+        "max_val": "0.9952",
+        "cardinality": null
+      },
+      "Empty_Index": {
+        "min_val": "0.0",
+        "max_val": "0.9439",
+        "cardinality": null
+      },
+      "Square_Index": {
+        "min_val": "0.0083",
+        "max_val": "1.0",
+        "cardinality": null
+      },
+      "Outside_X_Index": {
+        "min_val": "0.0015",
+        "max_val": "0.8759",
+        "cardinality": null
+      },
+      "Edges_X_Index": {
+        "min_val": "0.0144",
+        "max_val": "1.0",
+        "cardinality": null
+      },
+      "Edges_Y_Index": {
+        "min_val": "0.0484",
+        "max_val": "1.0",
+        "cardinality": null
+      },
+      "Outside_Global_Index": {
+        "min_val": "0.0",
+        "max_val": "1.0",
+        "cardinality": null
+      },
+      "LogOfAreas": {
+        "min_val": "0.301",
+        "max_val": "5.1837",
+        "cardinality": null
+      },
+      "Log_X_Index": {
+        "min_val": "0.301",
+        "max_val": "3.0741",
+        "cardinality": null
+      },
+      "Log_Y_Index": {
+        "min_val": "0.0",
+        "max_val": "4.2587",
+        "cardinality": null
+      },
+      "Orientation_Index": {
+        "min_val": "-0.991",
+        "max_val": "0.9917",
+        "cardinality": null
+      },
+      "Luminosity_Index": {
+        "min_val": "-0.9989",
+        "max_val": "0.6421",
+        "cardinality": null
+      },
+      "SigmoidOfAreas": {
+        "min_val": "0.119",
+        "max_val": "1.0",
+        "cardinality": null
+      },
+      "Pastry": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "Z_Scratch": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "K_Scatch": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "Stains": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "Dirtiness": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "Bumps": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "Other_Faults": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

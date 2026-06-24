@@ -114,12 +114,37 @@ class Orchestrator:
                 except Exception as _ce:
                     logger.warning(f"Orchestrator: cache lookup failed (will proceed normally): {_ce}")
 
+                import time
+                start_time = time.time()
+                execution_steps = []
+
                 # Progress emitter (no-op if no callback supplied)
                 def _emit(step: str, label: str, status: str = "start", **extra):
+                    elapsed_time = time.time() - start_time
+                    evt_data = {
+                        "step": step,
+                        "label": label,
+                        "status": status,
+                        "elapsed": elapsed_time,
+                        **extra
+                    }
+                    
+                    # Find if this step already exists in execution_steps to update in-place
+                    idx = -1
+                    for i, s in enumerate(execution_steps):
+                        if s.get("step") == step:
+                            idx = i
+                            break
+                            
+                    if idx >= 0:
+                        execution_steps[idx] = evt_data
+                    else:
+                        execution_steps.append(evt_data)
+                        
                     if on_progress is None:
                         return
                     try:
-                        on_progress({"step": step, "label": label, "status": status, **extra})
+                        on_progress({"step": step, "label": label, "status": status, "elapsed": elapsed_time, **extra})
                     except Exception as _e:
                         logger.warning(f"on_progress callback failed: {_e}")
 
@@ -166,7 +191,8 @@ class Orchestrator:
 
                     # Save trace before returning
                     tracker.save()
-                    return {"answer": answer, "query_type": "GREET"}
+                    duration = time.time() - start_time
+                    return {"answer": answer, "query_type": "GREET", "steps": execution_steps, "duration": duration}
 
                 if intent == "OUT_OF_SCOPE":
                     answer = (
@@ -176,8 +202,10 @@ class Orchestrator:
                     )
                     append_to_history(mem, "user", query)
                     append_to_history(mem, "assistant", answer)
+                    _emit("out_of_scope", "Out of scope", "done")
+                    duration = time.time() - start_time
                     tracker.save()
-                    return {"answer": answer, "query_type": "OUT_OF_SCOPE"}
+                    return {"answer": answer, "query_type": "OUT_OF_SCOPE", "steps": execution_steps, "duration": duration}
 
                 # ---------------------------------------------------------------
                 # STEP 1.5: Query Reformulation
@@ -357,7 +385,13 @@ class Orchestrator:
                 tracker.save()
                 # NOTE: cache.store() is called from main.py after
                 # cs_add_message returns the message_id (single source of truth).
-                return {**res, "cache_hit": False}
+                duration = time.time() - start_time
+                return {
+                    **res,
+                    "steps": execution_steps,
+                    "duration": duration,
+                    "cache_hit": False
+                }
 
             except Exception as e:
                 logger.error(f"Orchestrator: Pipeline error — {e}")
@@ -367,11 +401,14 @@ class Orchestrator:
                 # Save trace even on error
                 tracker.save()
 
+                duration = time.time() - start_time
                 return {
                     "answer": f"An error occurred while processing your query: {str(e)}",
                     "sql": getattr(mem, "generated_sql", None),
                     "query_type": "ERROR",
-                    "error": str(e)
+                    "error": str(e),
+                    "steps": execution_steps,
+                    "duration": duration,
                 }
 
     # --------------------------------------------------------------------------

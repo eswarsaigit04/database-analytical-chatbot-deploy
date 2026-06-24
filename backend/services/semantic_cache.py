@@ -26,7 +26,7 @@ Flow
 Configuration (via .env)
 ------------------------
   CACHE_ENABLED              = true   # master on/off switch
-  CACHE_SIMILARITY_THRESHOLD = 0.12   # cosine distance (lower = stricter)
+  CACHE_SIMILARITY_THRESHOLD = 0.30   # cosine distance (lower = stricter)
   CACHE_TTL_HOURS            = 24     # hours before an entry is considered stale
 """
 
@@ -101,7 +101,7 @@ class SemanticCache:
 
     def __init__(self, db_path: str = None):
         self.enabled   = _env_bool("CACHE_ENABLED", True)
-        self.threshold = _env_float("CACHE_SIMILARITY_THRESHOLD", 0.12)
+        self.threshold = _env_float("CACHE_SIMILARITY_THRESHOLD", 0.30)
         self.ttl_hours = _env_int("CACHE_TTL_HOURS", 24)
 
         if not self.enabled:
@@ -341,7 +341,9 @@ class SemanticCache:
                            m.understanding,
                            m.data,
                            m.charts,
-                           m.is_error
+                           m.is_error,
+                           m.steps,
+                           m.duration
                     FROM chat_messages m
                     JOIN chat_conversations c
                       ON c.conversation_id = m.conversation_id
@@ -363,7 +365,7 @@ class SemanticCache:
                 )
                 return None
 
-            content, sql, query_type, understanding, data, charts, is_error = row
+            content, sql, query_type, understanding, data, charts, is_error, steps, duration = row
 
             if is_error:
                 # Don't serve cached error messages
@@ -376,6 +378,8 @@ class SemanticCache:
                 "understanding":  understanding or {},
                 "data":           data or [],
                 "visualizations": charts or [],
+                "steps":          steps,
+                "duration":       float(duration) if duration is not None else None,
             }
 
         except Exception as e:

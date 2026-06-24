@@ -1,0 +1,353 @@
+[
+  {
+    "table_name": "manufacturing_6g_dataset",
+    "org_id": "org1-a3af7e",
+    "db_id": "39c87ee7-159f-4f3e-8657-ca7d32bc7c25",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_7b94c134_5abf_436d_8916_8c8b39a51a77",
+    "description": "Table stores time\u2011stamped sensor and operational data from manufacturing machines for performance monitoring and predictive maintenance.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "timestamp",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The exact date and time of the recorded reading, captured in continuous minute intervals.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2024-01-01 00:00:00",
+          "2024-01-01 00:01:00",
+          "2024-01-01 00:02:00",
+          "2024-01-01 00:03:00",
+          "2024-01-01 00:04:00"
+        ],
+        "first_date": "2024-01-01 00:00:00",
+        "last_date": "2024-03-10 10:39:00"
+      },
+      {
+        "name": "machine_id",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Identifier of the machine that produced the reading, ranging from 8 to 43 in the sample data.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "39",
+          "29",
+          "15",
+          "43",
+          "8"
+        ],
+        "min_value": "1",
+        "max_value": "50"
+      },
+      {
+        "name": "operation_mode",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Current operational state of the machine, such as Idle, Active, or Maintenance.",
+        "is_categorical": true,
+        "unique_values": [
+          "Idle",
+          "Maintenance",
+          "Active"
+        ],
+        "sample_values": [
+          "Idle",
+          "Active",
+          "Active",
+          "Active",
+          "Idle"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "temperature_c",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Measured temperature in degrees Celsius, varying from 40\u00b0C to 84\u00b0C.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "74.13758998750998",
+          "84.26455838600123",
+          "44.28010157113693",
+          "40.5685019792109",
+          "75.06381737005613"
+        ],
+        "min_value": "30.000137890957085",
+        "max_value": "89.99897908395114"
+      },
+      {
+        "name": "vibration_hz",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Frequency of vibration measured in hertz, which drops below 1Hz during idle periods.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3.5005952505668376",
+          "3.355927799532658",
+          "2.0797660943098664",
+          "0.2982377623817641",
+          "0.3458101073578936"
+        ],
+        "min_value": "0.1000109137489653",
+        "max_value": "4.999973585355236"
+      },
+      {
+        "name": "power_consumption_kw",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Electric power draw in kilowatts, ranging from ~2.3 to ~8.6 kW.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "8.61216228672771",
+          "2.268558727665701",
+          "6.144105398264381",
+          "4.067825373478269",
+          "6.225737023845363"
+        ],
+        "min_value": "1.5001828372282835",
+        "max_value": "9.99988898643713"
+      },
+      {
+        "name": "network_latency_ms",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Average latency over the 6G network in milliseconds, with observed values between 10 and 34 ms.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "10.650541807495888",
+          "29.11181021637609",
+          "18.357292229650056",
+          "29.15362894215821",
+          "34.02919051771376"
+        ],
+        "min_value": "1.00002542338376",
+        "max_value": "49.99991742818677"
+      },
+      {
+        "name": "packet_loss_%",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Percentage of packets lost during transmission, ranging from about 0.2% to 4.8%.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.2077642586521061",
+          "2.22846358543766",
+          "1.639416214806451",
+          "1.161020636843566",
+          "4.796519646574453"
+        ],
+        "min_value": "0.00002623709327409518",
+        "max_value": "4.999974649170845"
+      },
+      {
+        "name": "quality_control_defect_rate_%",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Defect rate percent from quality control checks, ranging from ~0.5% to ~7.8%.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "7.75126066915425",
+          "4.989172453658086",
+          "0.4568164053782064",
+          "4.5829735177627215",
+          "2.287716177150092"
+        ],
+        "min_value": "0.0004488894314802",
+        "max_value": "9.999900333514017"
+      },
+      {
+        "name": "production_speed_units_per_hr",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Output rate in units per hour, observed from ~108 to 478 units.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "477.6573907044127",
+          "398.1747469572252",
+          "108.0749587029995",
+          "329.5794095665588",
+          "159.11352502137987"
+        ],
+        "min_value": "50.000374764752834",
+        "max_value": "499.9967677105661"
+      },
+      {
+        "name": "predictive_maintenance_score",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Normalized score indicating likelihood of needing maintenance, values near 0.3 to 1.0.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.344650285712311",
+          "0.7698484383392469",
+          "0.9870863114008817",
+          "0.983390223525452",
+          "0.5731169659066233"
+        ],
+        "min_value": "0.000002542233038416164",
+        "max_value": "0.9999778779186006"
+      },
+      {
+        "name": "error_rate_%",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Percentage of errors recorded, ranging from ~2.7% to ~14.97%.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "14.96546993501487",
+          "7.678270238860093",
+          "8.198391135045167",
+          "2.7408470871373307",
+          "12.100686272703294"
+        ],
+        "min_value": "0.0001122884510773",
+        "max_value": "14.999868808717553"
+      },
+      {
+        "name": "efficiency_status",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Overall efficiency categorization of the machine: Low, Medium, or High.",
+        "is_categorical": true,
+        "unique_values": [
+          "Medium",
+          "High",
+          "Low"
+        ],
+        "sample_values": [
+          "Low",
+          "Low",
+          "Low",
+          "Medium",
+          "Low"
+        ],
+        "distinct_count": 3
+      }
+    ],
+    "column_stats": {
+      "machine_id": {
+        "min_val": "1",
+        "max_val": "50",
+        "cardinality": null
+      },
+      "operation_mode": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Idle",
+          "Maintenance",
+          "Active"
+        ]
+      },
+      "temperature_c": {
+        "min_val": "30.000137890957085",
+        "max_val": "89.99897908395114",
+        "cardinality": null
+      },
+      "vibration_hz": {
+        "min_val": "0.1000109137489653",
+        "max_val": "4.999973585355236",
+        "cardinality": null
+      },
+      "power_consumption_kw": {
+        "min_val": "1.5001828372282835",
+        "max_val": "9.99988898643713",
+        "cardinality": null
+      },
+      "network_latency_ms": {
+        "min_val": "1.00002542338376",
+        "max_val": "49.99991742818677",
+        "cardinality": null
+      },
+      "packet_loss_%": {
+        "min_val": "0.00002623709327409518",
+        "max_val": "4.999974649170845",
+        "cardinality": null
+      },
+      "quality_control_defect_rate_%": {
+        "min_val": "0.0004488894314802",
+        "max_val": "9.999900333514017",
+        "cardinality": null
+      },
+      "production_speed_units_per_hr": {
+        "min_val": "50.000374764752834",
+        "max_val": "499.9967677105661",
+        "cardinality": null
+      },
+      "predictive_maintenance_score": {
+        "min_val": "0.000002542233038416164",
+        "max_val": "0.9999778779186006",
+        "cardinality": null
+      },
+      "error_rate_%": {
+        "min_val": "0.0001122884510773",
+        "max_val": "14.999868808717553",
+        "cardinality": null
+      },
+      "efficiency_status": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Medium",
+          "High",
+          "Low"
+        ]
+      }
+    },
+    "temporal_coverage": {
+      "timestamp": {
+        "min_date": "2024-01-01 00:00:00",
+        "max_date": "2024-03-10 10:39:00"
+      }
+    }
+  }
+]

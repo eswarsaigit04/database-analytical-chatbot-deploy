@@ -308,6 +308,12 @@ main {
   border: 1px solid rgba(22, 151, 160, 0.2);
 }
 
+.badge-blue {
+  background: var(--blue-bg);
+  color: var(--blue);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
 /* ── Form Fields ── */
 .field {
   display: flex;

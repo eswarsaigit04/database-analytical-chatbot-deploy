@@ -1,0 +1,391 @@
+[
+  {
+    "table_name": "onlinefoods",
+    "org_id": "org1-a3af7e",
+    "db_id": "4c2f74ca-0a5b-411e-9e5b-b22d030cfd3b",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_online_foods_db",
+    "description": "The onlinefoods table records customer demographics, location, income level, education, and their interaction feedback and engagement status with an online food ordering platform.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "age",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Customer age in years.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "20",
+          "24",
+          "22",
+          "22",
+          "22"
+        ],
+        "min_value": "18",
+        "max_value": "33"
+      },
+      {
+        "name": "gender",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Customer gender, either Female or Male.",
+        "is_categorical": true,
+        "unique_values": [
+          "Female",
+          "Male"
+        ],
+        "sample_values": [
+          "Female",
+          "Female",
+          "Male",
+          "Female",
+          "Male"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "marital_status",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Marital status of the customer, with options Prefer not to say, Single, or Married.",
+        "is_categorical": true,
+        "unique_values": [
+          "Prefer not to say",
+          "Single",
+          "Married"
+        ],
+        "sample_values": [
+          "Single",
+          "Single",
+          "Single",
+          "Single",
+          "Single"
+        ],
+        "distinct_count": 3
+      },
+      {
+        "name": "occupation",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Customer occupation category, such as Employee, Self Employeed, Student, or House wife.",
+        "is_categorical": true,
+        "unique_values": [
+          "Employee",
+          "Self Employeed",
+          "Student",
+          "House wife"
+        ],
+        "sample_values": [
+          "Student",
+          "Student",
+          "Student",
+          "Student",
+          "Student"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "monthly_income",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Reported monthly income range or status, including categories like Below Rs.10000, No Income, 10001 to 25000, 25001 to 50000, or More than 50000.",
+        "is_categorical": true,
+        "unique_values": [
+          "25001 to 50000",
+          "10001 to 25000",
+          "More than 50000",
+          "Below Rs.10000",
+          "No Income"
+        ],
+        "sample_values": [
+          "No Income",
+          "Below Rs.10000",
+          "Below Rs.10000",
+          "No Income",
+          "Below Rs.10000"
+        ],
+        "distinct_count": 5
+      },
+      {
+        "name": "educational_qualifications",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Highest educational qualification achieved, e.g., School, Graduate, Post Graduate, Ph.D, or Uneducated.",
+        "is_categorical": true,
+        "unique_values": [
+          "Graduate",
+          "Uneducated",
+          "Post Graduate",
+          "Ph.D",
+          "School"
+        ],
+        "sample_values": [
+          "Post Graduate",
+          "Graduate",
+          "Post Graduate",
+          "Graduate",
+          "Post Graduate"
+        ],
+        "distinct_count": 5
+      },
+      {
+        "name": "family_size",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of individuals in the customer's family.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "4",
+          "3",
+          "3",
+          "6",
+          "4"
+        ],
+        "min_value": "1",
+        "max_value": "6"
+      },
+      {
+        "name": "latitude",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Geographic latitude coordinate of the customer's location.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "12.9766",
+          "12.977",
+          "12.9551",
+          "12.9473",
+          "12.985"
+        ],
+        "min_value": "12.8652",
+        "max_value": "13.102"
+      },
+      {
+        "name": "longitude",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Geographic longitude coordinate of the customer's location.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "77.5993",
+          "77.5773",
+          "77.6593",
+          "77.5616",
+          "77.5533"
+        ],
+        "min_value": "77.4842",
+        "max_value": "77.7582"
+      },
+      {
+        "name": "pin_code",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Postal code of the customer's address.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "560001",
+          "560009",
+          "560017",
+          "560019",
+          "560010"
+        ],
+        "min_value": "560001",
+        "max_value": "560109"
+      },
+      {
+        "name": "output",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Binary indicator of a binary outcome from the system, values Yes or No.",
+        "is_categorical": true,
+        "unique_values": [
+          "No",
+          "Yes"
+        ],
+        "sample_values": [
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "feedback",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Customer satisfaction feedback, either Positive or Negative.",
+        "is_categorical": true,
+        "unique_values": [
+          "Positive",
+          "Negative"
+        ],
+        "sample_values": [
+          "Positive",
+          "Positive",
+          "Negative",
+          "Positive",
+          "Positive"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "unnamed:_12",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Additional binary flag, values Yes or No.",
+        "is_categorical": true,
+        "unique_values": [
+          "No",
+          "Yes"
+        ],
+        "sample_values": [
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes"
+        ],
+        "distinct_count": 2
+      }
+    ],
+    "column_stats": {
+      "age": {
+        "min_val": "18",
+        "max_val": "33",
+        "cardinality": null
+      },
+      "gender": {
+        "cardinality": 2,
+        "distinct_values": [
+          "Female",
+          "Male"
+        ]
+      },
+      "marital_status": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Prefer not to say",
+          "Single",
+          "Married"
+        ]
+      },
+      "occupation": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Employee",
+          "Self Employeed",
+          "Student",
+          "House wife"
+        ]
+      },
+      "monthly_income": {
+        "cardinality": 5,
+        "distinct_values": [
+          "25001 to 50000",
+          "10001 to 25000",
+          "More than 50000",
+          "Below Rs.10000",
+          "No Income"
+        ]
+      },
+      "educational_qualifications": {
+        "cardinality": 5,
+        "distinct_values": [
+          "Graduate",
+          "Uneducated",
+          "Post Graduate",
+          "Ph.D",
+          "School"
+        ]
+      },
+      "family_size": {
+        "min_val": "1",
+        "max_val": "6",
+        "cardinality": null
+      },
+      "latitude": {
+        "min_val": "12.8652",
+        "max_val": "13.102",
+        "cardinality": null
+      },
+      "longitude": {
+        "min_val": "77.4842",
+        "max_val": "77.7582",
+        "cardinality": null
+      },
+      "pin_code": {
+        "min_val": "560001",
+        "max_val": "560109",
+        "cardinality": null
+      },
+      "output": {
+        "cardinality": 2,
+        "distinct_values": [
+          "No",
+          "Yes"
+        ]
+      },
+      "feedback": {
+        "cardinality": 2,
+        "distinct_values": [
+          "Positive",
+          "Negative"
+        ]
+      },
+      "unnamed:_12": {
+        "cardinality": 2,
+        "distinct_values": [
+          "No",
+          "Yes"
+        ]
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

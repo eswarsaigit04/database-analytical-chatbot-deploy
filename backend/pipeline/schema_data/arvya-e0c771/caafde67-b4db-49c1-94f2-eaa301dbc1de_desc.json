@@ -1,0 +1,614 @@
+[
+  {
+    "table_name": "world_food_production",
+    "org_id": "arvya-e0c771",
+    "db_id": "caafde67-b4db-49c1-94f2-eaa301dbc1de",
+    "db_type": "postgresql",
+    "schema_name": "upl_arvya_e0c771_food_production_db",
+    "description": "Stores annual production volumes (in tonnes) of various food commodities for different countries over time.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "entity",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Country or territory associated with the production record.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Afghanistan",
+          "Afghanistan",
+          "Afghanistan",
+          "Afghanistan",
+          "Afghanistan"
+        ],
+        "distinct_count": 226
+      },
+      {
+        "name": "year",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Calendar year of the reported production figures.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1961",
+          "1962",
+          "1963",
+          "1964",
+          "1965"
+        ],
+        "min_value": "1961",
+        "max_value": "2021"
+      },
+      {
+        "name": "maize_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual maize production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "700000.0",
+          "700000.0",
+          "713000.0",
+          "720000.0",
+          "720000.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "1210235100.0"
+      },
+      {
+        "name": "rice_production_(_tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual rice production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "319000.0",
+          "319000.0",
+          "319000.0",
+          "380000.0",
+          "380000.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "787293900.0"
+      },
+      {
+        "name": "yams_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual yams production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "7467702.0",
+          "7420515.0",
+          "8479074.0",
+          "9113779.0",
+          "10067913.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "78714050.0"
+      },
+      {
+        "name": "wheat_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual wheat production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2279000.0",
+          "2279000.0",
+          "1947000.0",
+          "2230000.0",
+          "2282000.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "772305500.0"
+      },
+      {
+        "name": "tomatoes_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual tomatoes production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1873812.0",
+          "2044797.0",
+          "2096077.0",
+          "2388264.0",
+          "2559608.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "189133950.0"
+      },
+      {
+        "name": "tea_production_(_tonnes_)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual tea production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "56315.0",
+          "61519.0",
+          "63596.0",
+          "66604.0",
+          "72418.0"
+        ],
+        "min_value": "10.0",
+        "max_value": "2524670.0"
+      },
+      {
+        "name": "sweet_potatoes_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual sweet potatoes production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3270871.0",
+          "3562524.0",
+          "3409916.0",
+          "3229336.0",
+          "3169104.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "152861970.0"
+      },
+      {
+        "name": "sunflower_seed_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual sunflower seed production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "12000.0",
+          "12800.0",
+          "12800.0",
+          "12800.0",
+          "13200.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "58185630.0"
+      },
+      {
+        "name": "sugar_cane_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual sugar cane production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "45000.0",
+          "45000.0",
+          "45000.0",
+          "45000.0",
+          "51000.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "1958233500.0"
+      },
+      {
+        "name": "soybeans_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual soybean production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "71813.0",
+          "84594.0",
+          "87260.0",
+          "76781.0",
+          "73067.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "371693600.0"
+      },
+      {
+        "name": "rye_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual rye production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "10290.0",
+          "9100.0",
+          "13800.0",
+          "16100.0",
+          "13900.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "38193584.0"
+      },
+      {
+        "name": "potatoes_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual potato production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "130000.0",
+          "115000.0",
+          "122000.0",
+          "129000.0",
+          "132000.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "376119970.0"
+      },
+      {
+        "name": "oranges_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual orange production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "10100.0",
+          "10100.0",
+          "10100.0",
+          "12400.0",
+          "13700.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "76566650.0"
+      },
+      {
+        "name": "peas,_dry_production_(_tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual dry peas production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "232910.0",
+          "259412.0",
+          "251529.0",
+          "247556.0",
+          "266947.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "16637456.0"
+      },
+      {
+        "name": "palm_oil_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual palm oil production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1131882.0",
+          "1111006.0",
+          "1145004.0",
+          "1160831.0",
+          "1138860.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "79067790.0"
+      },
+      {
+        "name": "grapes_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual grapes production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "225000.0",
+          "225000.0",
+          "225000.0",
+          "265000.0",
+          "287000.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "80015896.0"
+      },
+      {
+        "name": "coffee,_green_production_(_tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual green coffee bean production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "870970.0",
+          "883512.0",
+          "996674.0",
+          "1162048.0",
+          "1075084.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "10795444.0"
+      },
+      {
+        "name": "cocoa_beans_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual cocoa bean production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "835368.0",
+          "867170.0",
+          "922621.0",
+          "1190061.0",
+          "874245.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "5780850.0"
+      },
+      {
+        "name": "meat,_chicken_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual chicken meat production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "5600.0",
+          "6000.0",
+          "6160.0",
+          "6400.0",
+          "6800.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "50175664.0"
+      },
+      {
+        "name": "bananas_production_(_tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual banana production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3139079.0",
+          "3181580.0",
+          "3304256.0",
+          "3392527.0",
+          "3450849.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "124978580.0"
+      },
+      {
+        "name": "avocados_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual avocado production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "63439.0",
+          "65118.0",
+          "61760.0",
+          "62759.0",
+          "66269.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "8685672.0"
+      },
+      {
+        "name": "apples_production_(tonnes)",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Annual apple production in metric tonnes.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "15100.0",
+          "15100.0",
+          "15100.0",
+          "18400.0",
+          "20400.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "93144360.0"
+      }
+    ],
+    "column_stats": {
+      "entity": {
+        "cardinality": 226,
+        "distinct_values": []
+      },
+      "year": {
+        "min_val": "1961",
+        "max_val": "2021",
+        "cardinality": null
+      },
+      "maize_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "1210235100.0",
+        "cardinality": null
+      },
+      "rice_production_(_tonnes)": {
+        "min_val": "0.0",
+        "max_val": "787293900.0",
+        "cardinality": null
+      },
+      "yams_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "78714050.0",
+        "cardinality": null
+      },
+      "wheat_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "772305500.0",
+        "cardinality": null
+      },
+      "tomatoes_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "189133950.0",
+        "cardinality": null
+      },
+      "tea_production_(_tonnes_)": {
+        "min_val": "10.0",
+        "max_val": "2524670.0",
+        "cardinality": null
+      },
+      "sweet_potatoes_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "152861970.0",
+        "cardinality": null
+      },
+      "sunflower_seed_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "58185630.0",
+        "cardinality": null
+      },
+      "sugar_cane_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "1958233500.0",
+        "cardinality": null
+      },
+      "soybeans_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "371693600.0",
+        "cardinality": null
+      },
+      "rye_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "38193584.0",
+        "cardinality": null
+      },
+      "potatoes_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "376119970.0",
+        "cardinality": null
+      },
+      "oranges_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "76566650.0",
+        "cardinality": null
+      },
+      "peas,_dry_production_(_tonnes)": {
+        "min_val": "0.0",
+        "max_val": "16637456.0",
+        "cardinality": null
+      },
+      "palm_oil_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "79067790.0",
+        "cardinality": null
+      },
+      "grapes_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "80015896.0",
+        "cardinality": null
+      },
+      "coffee,_green_production_(_tonnes)": {
+        "min_val": "0.0",
+        "max_val": "10795444.0",
+        "cardinality": null
+      },
+      "cocoa_beans_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "5780850.0",
+        "cardinality": null
+      },
+      "meat,_chicken_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "50175664.0",
+        "cardinality": null
+      },
+      "bananas_production_(_tonnes)": {
+        "min_val": "0.0",
+        "max_val": "124978580.0",
+        "cardinality": null
+      },
+      "avocados_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "8685672.0",
+        "cardinality": null
+      },
+      "apples_production_(tonnes)": {
+        "min_val": "0.0",
+        "max_val": "93144360.0",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

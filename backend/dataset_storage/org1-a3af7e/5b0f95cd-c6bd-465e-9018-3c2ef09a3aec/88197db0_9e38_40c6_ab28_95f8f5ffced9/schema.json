@@ -1,0 +1,200 @@
+[
+  {
+    "table_name": "manufacturing_6g_dataset",
+    "org_id": "org1-a3af7e",
+    "db_type": "local_file",
+    "schema_name": "local",
+    "description": "Preprocessed dataset table/sheet: manufacturing_6g_dataset",
+    "columns": [
+      {
+        "name": "timestamp",
+        "inferred_type": "datetime",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "2024-03-10 07:01:00",
+          "2024-01-29 01:47:00",
+          "2024-01-21 15:32:00",
+          "2024-01-06 14:10:00",
+          "2024-02-12 09:31:00"
+        ]
+      },
+      {
+        "name": "machine_id",
+        "inferred_type": "integer",
+        "is_categorical": true,
+        "unique_percentage": 0.05,
+        "sample_values": [
+          "11",
+          "9",
+          "32",
+          "38",
+          "16"
+        ],
+        "min_value": 1,
+        "max_value": 50
+      },
+      {
+        "name": "operation_mode",
+        "inferred_type": "text",
+        "is_categorical": true,
+        "unique_percentage": 0.0,
+        "sample_values": [
+          "Active",
+          "Active",
+          "Active",
+          "Idle",
+          "Active"
+        ]
+      },
+      {
+        "name": "temperature_c",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "60.754307992257424",
+          "61.86184437359728",
+          "67.37475085602097",
+          "62.84944070395412",
+          "35.71481845474189"
+        ],
+        "min_value": 30.000137890957085,
+        "max_value": 89.99897908395114
+      },
+      {
+        "name": "vibration_hz",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "3.4511410727540097",
+          "3.1816811926508994",
+          "0.6966144756863895",
+          "4.303022935580999",
+          "0.2206344934158454"
+        ],
+        "min_value": 0.1000109137489653,
+        "max_value": 4.999973585355236
+      },
+      {
+        "name": "power_consumption_kw",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "7.91469331272735",
+          "1.587435919751911",
+          "5.614289852473658",
+          "9.204736423398504",
+          "2.318038129577753"
+        ],
+        "min_value": 1.5001828372282835,
+        "max_value": 9.99988898643713
+      },
+      {
+        "name": "network_latency_ms",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "25.146205890907623",
+          "7.824574065898101",
+          "21.538274280763467",
+          "2.821061632964363",
+          "45.00183951274418"
+        ],
+        "min_value": 1.00002542338376,
+        "max_value": 49.99991742818677
+      },
+      {
+        "name": "packet_loss_%",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "3.361118075805269",
+          "4.430256629944159",
+          "1.3667086371928732",
+          "3.681553558847853",
+          "0.2404630398240603"
+        ],
+        "min_value": 2.623709327409518e-05,
+        "max_value": 4.999974649170845
+      },
+      {
+        "name": "quality_control_defect_rate_%",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "6.9500480868197245",
+          "4.713837730319705",
+          "1.6845728188383946",
+          "7.785518658630117",
+          "3.804033206984436"
+        ],
+        "min_value": 0.0004488894314802,
+        "max_value": 9.999900333514017
+      },
+      {
+        "name": "production_speed_units_per_hr",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "421.7609817107471",
+          "470.6206142237742",
+          "363.58349083787215",
+          "242.5656079460857",
+          "195.8951275126973"
+        ],
+        "min_value": 50.000374764752834,
+        "max_value": 499.9967677105661
+      },
+      {
+        "name": "predictive_maintenance_score",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "0.1264508006435089",
+          "0.1097326176415426",
+          "0.4279555813038103",
+          "0.2267031790255156",
+          "0.4646106180404418"
+        ],
+        "min_value": 2.542233038416164e-06,
+        "max_value": 0.9999778779186006
+      },
+      {
+        "name": "error_rate_%",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "4.778039772284872",
+          "2.2516197919138885",
+          "11.289641980793109",
+          "14.04232024572454",
+          "1.9910445770365208"
+        ],
+        "min_value": 0.0001122884510773,
+        "max_value": 14.999868808717553
+      },
+      {
+        "name": "efficiency_status",
+        "inferred_type": "text",
+        "is_categorical": true,
+        "unique_percentage": 0.0,
+        "sample_values": [
+          "Low",
+          "Low",
+          "Low",
+          "Medium",
+          "Low"
+        ]
+      }
+    ]
+  }
+]

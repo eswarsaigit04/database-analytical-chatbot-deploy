@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 
-type BadgeVariant = "teal" | "green" | "orange" | "red" | "grey" | "purple";
+type BadgeVariant = "teal" | "green" | "orange" | "red" | "grey" | "purple" | "blue";
 
 interface BadgeProps {
   variant?: BadgeVariant;
@@ -16,6 +16,7 @@ const variantClass: Record<BadgeVariant, string> = {
   red:    "badge badge-red",
   grey:   "badge badge-grey",
   purple: "badge",
+  blue:   "badge badge-blue",
 };
 
 export function Badge({ variant = "grey", dot = false, children }: BadgeProps) {
@@ -39,7 +40,10 @@ export function SyncBadge({ status }: { status?: string }) {
     synced:    "green",
     syncing:   "orange",
     failed:    "red",
+    error:     "red",
+    uploading: "blue",
   };
-  const label = status === "completed" ? "synced" : status ?? "pending";
+  let label = status === "completed" ? "synced" : status ?? "pending";
+  if (status === "error") label = "failed";
   return <Badge variant={map[status ?? ""] ?? "grey"} dot>{label}</Badge>;
 }
