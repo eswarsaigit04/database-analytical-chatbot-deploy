@@ -632,8 +632,30 @@ def _run_pipeline(org_id, db_id, db_type, schema_name, force_refresh, event_q, S
 
         tables = _get_schema_tables(org_id, db_id)
         if not tables:
-            event_q.put({"type": "error", "message": "No schema found. Run a schema sync first."})
-            return
+            logger.info(f"dashboard: schema missing for db_id='{db_id}'. Initiating automatic schema extraction...")
+            try:
+                from pipeline.metadata_pipeline import MetadataPipeline
+                from pipeline.db_registry import DBRegistry
+                
+                db_registry = DBRegistry()
+                pipeline = MetadataPipeline(registry=db_registry)
+                pipeline.run(
+                    db_id=str(db_id),
+                    org_id=org_id,
+                    db_type=db_type,
+                    schema_name=schema_name,
+                    user_id=user_id or "",
+                )
+                tables = _get_schema_tables(org_id, db_id)
+                if not tables:
+                    event_q.put({"type": "error", "message": "Automatic schema extraction completed but no tables were found."})
+                    return
+                logger.info(f"dashboard: automatic schema extraction succeeded for db_id='{db_id}'")
+            except Exception as e:
+                logger.error(f"dashboard: Automatic schema extraction failed for db_id='{db_id}': {e}")
+                logger.error(traceback.format_exc())
+                event_q.put({"type": "error", "message": f"Automatic schema extraction failed: {str(e)}"})
+                return
 
         fingerprint = _compute_schema_fingerprint(tables)
         token_usage: dict = {}
