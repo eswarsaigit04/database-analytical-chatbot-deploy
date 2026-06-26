@@ -2,7 +2,7 @@ version: "3.9"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Database Analytics Chatbot — Production Compose
-# Droplet IP: 168.144.180.32
+# Droplet IP: 139.59.21.103
 #
 # Services:
 #   supertokens  — auth core (connects to DO managed PostgreSQL)
@@ -62,7 +62,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://168.144.180.32:5000}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://139.59.21.103:5000}
     container_name: analytics_frontend
     ports:
       - "3000:3000"
