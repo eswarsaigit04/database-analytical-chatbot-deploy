@@ -14,6 +14,7 @@ import {
   streamDashboard,
   refreshDashboard,
   liveRefreshDashboard,
+  saveDashboardLayout,
 } from "@/lib/api";
 import { fetchReviewState, submitKpiReview, confirmDashboard, restoreKpi } from "@/lib/api/review";
 import { useDashboardState } from "@/context/DashboardStateContext";
@@ -367,6 +368,9 @@ function buildFilteredHtml(
 //   3. X-axis timestamps collapsed to < 1 day — raw datetime column, not bucketed
 //   4. Y-axis values are all ISO datetimes — SQL returned interval/timedelta type
 function hasInvalidChartData(html: string, chartType: string): boolean {
+  if (["donut_chart", "pie_chart", "sunburst_chart", "map_chart"].includes(chartType)) {
+    return false;
+  }
   try {
     // Match "x": or "y": followed by a FLAT array (no nested brackets).
     // This skips layout colorscale/colorway arrays which ARE nested.
@@ -724,6 +728,8 @@ export default function DynamicDashboard({
       const dashboardOnly = prev.filter(c => !nextCompIds.has(c.id) && c.id.startsWith("custom_"));
       const merged = [...nextComponents, ...dashboardOnly];
       saveSnapshot({ dbId, components: merged, title: title || `AI Insights · ${dbName}` });
+      saveDashboardLayout({ db_id: dbId, components: merged, title: title || `AI Insights · ${dbName}` })
+        .catch(err => console.error("Failed to save layout:", err));
       return merged;
     });
     // Build selectedIds from the authoritative prev state so we never lose IDs
@@ -748,6 +754,8 @@ export default function DynamicDashboard({
     setComponents(prev => {
       const next = [...prev, widget];
       saveSnapshot({ dbId, components: next, title: title || `AI Insights · ${dbName}` });
+      saveDashboardLayout({ db_id: dbId, components: next, title: title || `AI Insights · ${dbName}` })
+        .catch(err => console.error("Failed to save layout:", err));
       return next;
     });
     setSelectedIds(prev => new Set([...prev, widget.id]));

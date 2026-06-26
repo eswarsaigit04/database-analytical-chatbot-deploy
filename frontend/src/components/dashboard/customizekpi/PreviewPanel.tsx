@@ -1,19 +1,17 @@
 "use client";
 import React from "react";
-import { X } from "lucide-react";
+import { X, Eye } from "lucide-react";
 import type { DashboardComponentResult } from "@/lib/types";
 import { KpiCard } from "../dynamic/KpiCard";
 import { DynamicChart } from "../dynamic/DynamicChart";
 import { DynamicDataTable } from "../dynamic/DynamicDataTable";
 
 interface Props {
-  selectedKpis: DashboardComponentResult[];
-  selectedChartsAndTables: DashboardComponentResult[];
   previewWidget?: DashboardComponentResult | null;
   onClearPreview?: () => void;
 }
 
-export function PreviewPanel({ selectedKpis, selectedChartsAndTables, previewWidget, onClearPreview }: Props) {
+export function PreviewPanel({ previewWidget, onClearPreview }: Props) {
   return (
     <div style={{
       flex: 1, overflowY: "auto", padding: "24px",
@@ -26,15 +24,12 @@ export function PreviewPanel({ selectedKpis, selectedChartsAndTables, previewWid
         display: "flex", justifyContent: "space-between", alignItems: "center",
       }}>
         <span>Live Preview</span>
-        <span style={{ fontSize: "0.65rem", textTransform: "none", color: "var(--primary)" }}>
-          {selectedKpis.length + selectedChartsAndTables.length} widgets active
-        </span>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 20, flex: 1, justifyContent: !previewWidget ? "center" : "flex-start", alignItems: !previewWidget ? "center" : "stretch" }}>
 
         {/* Builder preview slot — always overwrites when Preview is clicked */}
-        {previewWidget && (
+        {previewWidget ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
               <span style={{ fontSize: "0.65rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--primary)" }}>Builder Preview</span>
@@ -59,27 +54,15 @@ export function PreviewPanel({ selectedKpis, selectedChartsAndTables, previewWid
               )}
             </div>
           </div>
-        )}
-
-        {selectedKpis.length > 0 && (
-          <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(selectedKpis.length, 4)}, 1fr)`, gap: 12 }}>
-            {selectedKpis.map(comp => (
-              <KpiCard key={comp.id} title={comp.title} value={comp.kpi_value} format={comp.kpi_format} error={comp.error} icon={comp.icon} />
-            ))}
-          </div>
-        )}
-
-        {selectedChartsAndTables.length > 0 && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12, alignItems: "stretch" }}>
-            {selectedChartsAndTables.map(comp => (
-              <div key={comp.id} style={{ gridColumn: comp.size === "large" ? "span 2" : "span 1", minHeight: 300, display: "flex", flexDirection: "column" }}>
-                {comp.type === "data_table" ? (
-                  <DynamicDataTable title={comp.title} rows={comp.table_data} columns={comp.table_columns} error={comp.error} />
-                ) : (
-                  <DynamicChart title={comp.title} plotly_html={comp.plotly_html} size={comp.size} error={comp.error} />
-                )}
-              </div>
-            ))}
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, color: "var(--muted)", padding: 40, textAlign: "center" }}>
+            <div style={{ width: 48, height: 48, borderRadius: "50%", background: "rgba(99,102,241,0.06)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--primary)", marginBottom: 4 }}>
+              <Eye size={20} />
+            </div>
+            <div style={{ fontWeight: 600, fontSize: "0.8rem", color: "var(--foreground)" }}>No Active Preview</div>
+            <div style={{ fontSize: "0.7rem", maxWidth: 220, lineHeight: 1.4 }}>
+              Configure the options on the left and click <strong>Preview</strong> to generate the live widget.
+            </div>
           </div>
         )}
 

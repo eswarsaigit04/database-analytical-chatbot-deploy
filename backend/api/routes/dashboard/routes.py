@@ -531,3 +531,31 @@ def update_dashboard_component():
 
     dashboard_store.save_dashboard(org_id, db_id, title, components, user_id=user_id)
     return jsonify({"success": True, "component": updated_comp}), 200
+
+
+@dashboard_blueprint.route("/api/dashboard/save_layout", methods=["POST"])
+@require_auth
+def save_dashboard_layout():
+    """
+    POST /api/dashboard/save_layout
+    Body: { db_id, components, title? }
+    Saves the complete list of components (including custom widgets) to the cached store.
+    """
+    data        = request.get_json() or {}
+    org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
+    user_id     = getattr(g, "user_id", None)
+    db_id       = data.get("db_id", "")
+    components  = data.get("components", [])
+    title       = data.get("title")
+
+    if not db_id:
+        return jsonify({"success": False, "message": "db_id is required"}), 400
+
+    cached = dashboard_store.get_dashboard(org_id, db_id, user_id=user_id)
+    if not cached:
+        return jsonify({"success": False, "message": "No cached dashboard found. Generate first."}), 404
+
+    db_title = title or cached.get("title", "Database Dashboard")
+    dashboard_store.save_dashboard(org_id, db_id, db_title, components, user_id=user_id)
+    return jsonify({"success": True}), 200
+

@@ -220,6 +220,8 @@ def save_dashboard(
     Persist execution-verified SQL + error state per component into
     dashboard_llm_configs.verified_components.
     Only _sql and error are stored — no rendered HTML, no row data.
+    Also synchronizes component layout metadata back into llm_config
+    so custom widgets persist across reloads.
     """
     try:
         verified_map = {
@@ -230,16 +232,60 @@ def save_dashboard(
         with db_cursor(commit=True) as cur:
             cur.execute(
                 """
+                SELECT llm_config FROM dashboard_llm_configs
+                WHERE org_id = %s AND db_id = %s AND user_id = %s
+                """,
+                (org_id, db_id, user_id or ""),
+            )
+            row = cur.fetchone()
+            llm_config = row[0] if row else {}
+            if not llm_config:
+                llm_config = {"components": []}
+            if "components" not in llm_config:
+                llm_config["components"] = []
+
+            # Sync component metadata into llm_config components
+            new_plan_components = []
+            for comp in (components or []):
+                comp_id = comp.get("id")
+                if not comp_id:
+                    continue
+                metadata = {
+                    "id": comp_id,
+                    "type": comp.get("type"),
+                    "title": comp.get("title"),
+                    "size": comp.get("size", "medium"),
+                    "icon": comp.get("icon"),
+                    "sql": comp.get("_sql") or comp.get("sql"),
+                    "x_key": comp.get("_x_key") or comp.get("x_key") or comp.get("_label_key") or comp.get("label_key"),
+                    "y_key": comp.get("_y_key") or comp.get("y_key") or comp.get("_value_key") or comp.get("value_key"),
+                    "label_key": comp.get("_label_key") or comp.get("label_key") or comp.get("_x_key") or comp.get("x_key"),
+                    "value_key": comp.get("_value_key") or comp.get("value_key") or comp.get("_y_key") or comp.get("y_key"),
+                    "format": comp.get("kpi_format") or comp.get("_format") or comp.get("format"),
+                    "time_column": comp.get("_time_column") or comp.get("time_column"),
+                    "x_label": comp.get("x_label") or comp.get("_x_label"),
+                    "y_label": comp.get("y_label") or comp.get("_y_label"),
+                    "filter": comp.get("filter"),
+                    "good_direction": comp.get("good_direction"),
+                    "alert_threshold": comp.get("alert_threshold"),
+                }
+                new_plan_components.append(metadata)
+
+            llm_config["components"] = new_plan_components
+
+            cur.execute(
+                """
                 UPDATE dashboard_llm_configs
                 SET verified_components = %s,
+                    llm_config = %s,
                     title = COALESCE(%s, title)
                 WHERE org_id = %s AND db_id = %s AND user_id = %s
                 """,
-                (_jsonb(verified_map), title or None, org_id, db_id, user_id or ""),
+                (_jsonb(verified_map), _jsonb(llm_config), title or None, org_id, db_id, user_id or ""),
             )
         logger.info(
             f"dashboard_store: saved verified_components ({len(verified_map)} components) "
-            f"for org={org_id} db={db_id} user={user_id}"
+            f"and updated llm_config for org={org_id} db={db_id} user={user_id}"
         )
     except Exception as e:
         logger.error(f"dashboard_store.save_dashboard failed — {e}")

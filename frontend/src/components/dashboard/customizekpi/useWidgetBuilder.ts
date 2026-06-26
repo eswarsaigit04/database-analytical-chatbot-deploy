@@ -314,20 +314,23 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
 
   // Save: builds widget, sends it directly to the dashboard, clears the preview slot
   const handleSaveWidget = async () => {
-    if (!selectedTable) return;
+    if (!previewWidget) return;
     setSaveGenerating(true);
     try {
-      const result = await _buildWidgetResult();
-      if (!result) return;
+      const result = {
+        ...previewWidget,
+        id: `custom_${Date.now()}`,
+      };
       onWidgetCreated(result);
-      setPreviewWidget(null);
-      setAppliedConditions([]); setCondCol(""); setCondVal(""); setCondValMin(""); setCondValMax(""); setIsRange(false);
+      resetSelections();
+      setSelectedTable("");
     } catch (err) {
       console.error("[saveWidget] exception:", err);
     } finally {
       setSaveGenerating(false);
     }
   };
+
 
   const clearPreview = () => setPreviewWidget(null);
 

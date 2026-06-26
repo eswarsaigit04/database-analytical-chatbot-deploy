@@ -141,6 +141,31 @@ export function liveRefreshDashboard(
   return controller;
 }
 
+export async function saveDashboardLayout(
+  params: {
+    db_id: string;
+    components: DashboardComponentResult[];
+    title?: string;
+  }
+): Promise<{ success: boolean; message?: string }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/dashboard/save_layout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+      credentials: "include",
+    });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      return { success: false, message: json.message || "Failed to save layout" };
+    }
+    return await res.json();
+  } catch (err) {
+    return { success: false, message: String(err) };
+  }
+}
+
+
 export interface DashboardStatusResponse {
   success: boolean;
   cached: boolean;

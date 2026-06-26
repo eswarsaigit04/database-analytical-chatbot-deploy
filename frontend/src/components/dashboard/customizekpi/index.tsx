@@ -100,8 +100,6 @@ export function CustomizeKpiModal({
     }
   };
 
-  const selectedKpis = localComponents.filter(c => c.type === "kpi_card" && localSelectedIds.has(c.id) && c.id.startsWith("custom_") && !justSavedIds.has(c.id));
-  const selectedChartsAndTables = localComponents.filter(c => c.type !== "kpi_card" && localSelectedIds.has(c.id) && c.id.startsWith("custom_") && !justSavedIds.has(c.id));
 
   return (
     <div
@@ -199,7 +197,7 @@ export function CustomizeKpiModal({
             </div>
 
             {/* Right panel */}
-            <PreviewPanel selectedKpis={selectedKpis} selectedChartsAndTables={selectedChartsAndTables} previewWidget={builder.previewWidget} onClearPreview={builder.clearPreview} />
+            <PreviewPanel previewWidget={builder.previewWidget} onClearPreview={builder.clearPreview} />
           </div>
         )}
 
