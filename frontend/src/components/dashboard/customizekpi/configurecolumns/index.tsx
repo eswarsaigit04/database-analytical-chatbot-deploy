@@ -19,7 +19,7 @@ type Props = Pick<BuilderState,
   | "selectedAgg" | "setSelectedAgg"
   | "selectedIcon" | "setSelectedIcon"
   | "showIconPicker" | "setShowIconPicker"
-  | "histogramInterval" | "setHistogramInterval"
+  | "histogramInterval" | "setHistogramInterval" | "suggestedHistogramInterval"
   | "donutMeasureCol" | "setDonutMeasureCol"
   | "selectedCols" | "setSelectedCols"
   | "tableAggMode" | "setTableAggMode"
@@ -148,7 +148,11 @@ export function ConfigureColumns(s: Props) {
 
       {/* Histogram bin size */}
       {dropdowns.includes("bin_size") && (
-        <BinSizeInput value={s.histogramInterval} onChange={s.setHistogramInterval} />
+        <BinSizeInput
+          value={s.histogramInterval}
+          onChange={s.setHistogramInterval}
+          suggested={s.suggestedHistogramInterval}
+        />
       )}
 
       {/* Data table — full custom UI */}

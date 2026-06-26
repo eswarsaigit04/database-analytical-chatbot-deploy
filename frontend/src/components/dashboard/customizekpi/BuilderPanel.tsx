@@ -153,6 +153,13 @@ export function BuilderPanel(s: Props) {
         </button>
       </div>
 
+      {/* Backend error from last Preview attempt */}
+      {s.previewError && (
+        <div style={{ padding: "8px 12px", borderRadius: 8, background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.25)", fontSize: "0.68rem", color: "#b91c1c", lineHeight: 1.5, wordBreak: "break-word" }}>
+          <strong>Preview failed:</strong> {s.previewError}
+        </div>
+      )}
+
       {/* Hint */}
       <div style={{ display: "flex", alignItems: "flex-start", gap: 6, padding: "6px 8px", borderRadius: 6, background: "rgba(99,102,241,0.04)", border: "1px solid rgba(99,102,241,0.1)" }}>
         <Info size={11} style={{ color: "var(--primary, #6366f1)", flexShrink: 0, marginTop: 1 }} />

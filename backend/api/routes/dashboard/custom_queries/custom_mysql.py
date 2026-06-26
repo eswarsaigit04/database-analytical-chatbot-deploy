@@ -343,11 +343,15 @@ def table_agg_query_generator(
 
     return f"SELECT {col_expr} AS `{result_alias}` FROM {table_ref}"
 
-def histogram_query_generator(table_name: str, schema_name: str, col_name: str, interval: float) -> dict:
+def histogram_query_generator(
+    table_name: str, schema_name: str, col_name: str, interval: float,
+    y_col: str = None, agg: str = "COUNT",
+) -> dict:
     """
     Generates a MySQL query and keys for Histogram widgets.
-    Uses proper back-quoting and alias mapping.
-    Bins numeric values into string ranges (e.g., '0-4') based on the interval.
+    Bins x_col into string ranges (e.g. '0-999') based on interval.
+    Optional y_col: if provided, aggregates that column per bin (SUM/AVG/MIN/MAX).
+    When y_col is absent or '*', defaults to COUNT(*).
     """
     def q(ident: str) -> str:
         if not ident or ident == "*":
@@ -356,40 +360,45 @@ def histogram_query_generator(table_name: str, schema_name: str, col_name: str, 
         return f"`{escaped}`"
 
     quoted_schema = q(schema_name)
-    quoted_table = q(table_name)
-    quoted_col = q(col_name)
+    quoted_table  = q(table_name)
+    quoted_col    = q(col_name)
+    interval_val  = float(interval)
 
-    if quoted_schema and quoted_schema != "*":
-        table_ref = f"{quoted_schema}.{quoted_table}"
-    else:
-        table_ref = quoted_table
-
+    table_ref = f"{quoted_schema}.{quoted_table}" if (quoted_schema and quoted_schema != "*") else quoted_table
     bin_alias = "bin_range"
-    count_alias = "count"
 
-    # MySQL: FLOOR(col / interval) * interval
-    # We use CONCAT to build the range string.
-    
-    interval_val = float(interval)
-    
+    # Determine Y aggregation
+    use_y = y_col and y_col != "*"
+    agg_upper = (agg or "COUNT").upper()
+    if use_y:
+        quoted_y = q(y_col)
+        y_col_clean = y_col.lower().replace(" ", "_").replace("/", "_").replace("-", "_")
+        if agg_upper == "COUNT":
+            agg_expr = "COUNT(*)"
+            y_alias  = "count"
+        else:
+            agg_expr = f"{agg_upper}({quoted_y})"
+            y_alias  = f"{y_col_clean}_{agg_upper.lower()}"
+    else:
+        agg_expr = "COUNT(*)"
+        y_alias  = "count"
+
     sql = (
         f"SELECT "
         f"CONCAT(FLOOR({quoted_col} / {interval_val}) * {interval_val}, "
         f"'-', "
         f"FLOOR({quoted_col} / {interval_val}) * {interval_val} + {interval_val} - 1) AS {q(bin_alias)}, "
-        f"COUNT(*) AS {q(count_alias)} "
+        f"{agg_expr} AS {q(y_alias)} "
         f"FROM {table_ref} "
         f"WHERE {quoted_col} IS NOT NULL "
         f"GROUP BY {q(bin_alias)} "
         f"ORDER BY MIN({quoted_col}) ASC"
     )
 
-    title = f"Histogram of {col_name} (interval: {interval_val})"
+    if use_y and agg_upper != "COUNT":
+        title = f"{agg_upper.capitalize()} of {y_col} by {col_name} (interval: {interval_val})"
+    else:
+        title = f"Histogram of {col_name} (interval: {interval_val})"
 
-    return {
-        "sql": sql,
-        "x_key": bin_alias,
-        "y_key": count_alias,
-        "title": title
-    }
+    return {"sql": sql, "x_key": bin_alias, "y_key": y_alias, "title": title}
 

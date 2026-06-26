@@ -26,6 +26,40 @@ export interface WidgetConfig {
   tableCols?:    (cols: ColMeta[]) => ColMeta[];
 }
 
+// ── Shared slice-chart column filters (donut + pie) ────────────────────────────
+const _sliceXCols = (cols: ColMeta[]): ColMeta[] =>
+  cols.filter(c => {
+    if (isDateCol(c)) return false;
+    const isContinuousFloat = ["float","decimal","double","real","money","numeric"]
+      .some(k => (c.type || "").toLowerCase().includes(k));
+    if (isContinuousFloat) return false;
+    if (isIdCol(c)) return false;
+    if (isAuditCol(c)) return false;
+    const dc = c.distinct_count ?? c.unique_values?.length;
+    if (dc !== undefined) {
+      if (dc < 2 || dc > 20) return false;
+    } else {
+      if (!c.is_categorical) return false;
+      if (!c.unique_values || c.unique_values.length < 2 || c.unique_values.length > 20) return false;
+    }
+    if (isBooleanCol(c) && c.unique_values !== undefined && c.unique_values.length < 2) return false;
+    return true;
+  });
+
+const _sliceXColWarnings = (cols: ColMeta[]): Record<string, string> => {
+  const warnings: Record<string, string> = {};
+  cols.forEach(c => {
+    const dc = c.distinct_count ?? c.unique_values?.length;
+    if (dc === undefined) return;
+    if (dc >= 8 && dc <= 10) {
+      warnings[c.name] = `${dc} categories — chart may feel crowded; consider a bar chart.`;
+    } else if (dc >= 11 && dc <= 20) {
+      warnings[c.name] = `${dc} categories — top 10 shown, rest grouped as "Other".`;
+    }
+  });
+  return warnings;
+};
+
 export const WIDGET_CONFIG: Partial<Record<DashboardComponentType, WidgetConfig>> = {
 
   // ── KPI Card ───────────────────────────────────────────────────────────────
@@ -102,76 +136,23 @@ export const WIDGET_CONFIG: Partial<Record<DashboardComponentType, WidgetConfig>
 
   // ── Donut Chart ────────────────────────────────────────────────────────────
   //
-  // Rules applied:
-  //   Rule 2  — Cardinality-first: any column type is eligible if distinct_count is in [2..20].
-  //             is_categorical is NOT required — integer columns with few values (e.g. 0/1 flags,
-  //             status codes) are valid donut slices. Continuous floats always blocked by type.
+  // ── Shared slice-chart helpers (donut + pie use identical rules) ─────────────
+  //   Rule 2  — Cardinality-first: any column type eligible if distinct_count in [2..20].
+  //             is_categorical NOT required — integer flags/status codes are valid slices.
+  //             Continuous floats always blocked.
   //   Rule 3  — Max cardinality: soft warn 8–10, soft warn+top-N note 11–20, hard block >20.
   //   Rule 4  — Min cardinality: hard block distinct_count < 2.
   //   Rule 6  — Identifier heuristic (isIdCol + isAuditCol): hard block.
-  //   Rule 8  — Raw date/datetime: hard block (isDateCol).
-  //   Rule 9  — Continuous numeric (price, score etc.): hard block via float/decimal type check.
-  //   Rule 10 — Boolean with only one observed value: hard block via unique_values check.
-  //
-  //   Not implementable yet (schema gaps):
-  //   Rule 1  — Minimum rows (total_rows not in schema).
-  //   Rule 5  — Uniqueness ratio (needs total_rows for unique/row_count calculation).
-  //   Rule 11 — Null ratio > 50% soft warn (null_ratio not stored per column).
-  //   Rule 12 — Dominance/skew > 90% soft warn (per-category counts not stored).
+  //   Rule 8  — Raw date/datetime: hard block.
+  //   Rule 9  — Continuous numeric: hard block via float/decimal type check.
+  //   Rule 10 — Boolean with only one observed value: hard block.
   // ──────────────────────────────────────────────────────────────────────────
+
   donut_chart: {
     dropdowns: ["x_col"],
-
-    xCols: (cols) =>
-      cols.filter(c => {
-        // Rule 8: raw date columns are not categories
-        if (isDateCol(c)) return false;
-
-        // Rule 9: continuous floats/decimals are not categories
-        const isContinuousFloat = ["float","decimal","double","real","money","numeric"]
-          .some(k => (c.type || "").toLowerCase().includes(k));
-        if (isContinuousFloat) return false;
-
-        // Rule 6: identifier / audit columns
-        if (isIdCol(c)) return false;
-        if (isAuditCol(c)) return false;
-
-        // Determine effective cardinality
-        const dc = c.distinct_count ?? c.unique_values?.length;
-
-        // Rule 2: cardinality-first gate — use known distinct_count when available
-        if (dc !== undefined) {
-          if (dc < 2) return false;                   // Rule 4: too few values
-          if (dc > 20) return false;                  // Rule 3: too many slices
-        } else {
-          // No distinct_count from schema — fall back to is_categorical + unique_values
-          if (!c.is_categorical) return false;
-          if (!c.unique_values || c.unique_values.length < 2) return false;
-          if (c.unique_values.length > 20) return false;
-        }
-
-        // Rule 10: boolean must have both values observed
-        if (isBooleanCol(c) && c.unique_values !== undefined && c.unique_values.length < 2) return false;
-
-        return true;
-      }),
-
-    // Rule 3 soft warns — returned per column name for UI display
-    xColWarnings: (cols) => {
-      const warnings: Record<string, string> = {};
-      cols.forEach(c => {
-        const dc = c.distinct_count ?? c.unique_values?.length;
-        if (dc === undefined) return;
-        if (dc >= 8 && dc <= 10) {
-          warnings[c.name] = `${dc} categories — donut may feel crowded; consider a bar chart.`;
-        } else if (dc >= 11 && dc <= 20) {
-          warnings[c.name] = `${dc} categories — top 10 shown, rest grouped as "Other".`;
-        }
-      });
-      return warnings;
-    },
-
-    yCols: undefined, // donut value sizing handled by DonutOperationConfig
+    xCols:        _sliceXCols,
+    xColWarnings: _sliceXColWarnings,
+    yCols: undefined,
   },
 
   // ── Scatter Chart ──────────────────────────────────────────────────────────
@@ -211,11 +192,14 @@ export const WIDGET_CONFIG: Partial<Record<DashboardComponentType, WidgetConfig>
 
   // ── Histogram ─────────────────────────────────────────────────────────────
   //
-  // Rule — Flat column: hard block when min === max (nothing to bin).
+  // x_col  — numeric column to bin (required).
+  // y_col  — optional numeric column to aggregate per bin (defaults to COUNT(*)).
+  // agg_func — SUM / AVG / MIN / MAX (shown only when y_col is selected).
+  // Rule — Flat x column: hard block when min === max (nothing to bin).
   // Rule — Very low cardinality: soft warn when dc <= 5 (bar chart is clearer).
   // ──────────────────────────────────────────────────────────────────────────
   histogram: {
-    dropdowns: ["x_col", "bin_size"],
+    dropdowns: ["x_col", "y_col", "agg_func", "bin_size"],
     xCols: (cols) =>
       cols.filter(c => {
         if (!isNumericCol(c)) return false;
@@ -239,53 +223,14 @@ export const WIDGET_CONFIG: Partial<Record<DashboardComponentType, WidgetConfig>
       });
       return warnings;
     },
+    // Optional Y column: any numeric non-ID/audit column (excluding the x_col)
+    yCols: (cols) => excludeIdAudit(cols).filter(isNumericCol),
   },
 
-  // ── Pie Chart ─────────────────────────────────────────────────────────────
-  //
-  // Identical eligibility rules to donut_chart — same data shape, different render.
-  //   Rule — Type: must be marked categorical; continuous floats blocked.
-  //   Rule — Date: raw date columns are not categories.
-  //   Rule — Identifier: hard block ID / audit columns.
-  //   Rule — Cardinality min 2, max 20 hard block (>20 slices unreadable).
-  //   Rule — Boolean: must have both values observed.
-  //   Soft warns at 8–10 slices (crowded) and 11–20 slices (top-10 + "Other").
-  // ──────────────────────────────────────────────────────────────────────────
   pie_chart: {
     dropdowns: ["x_col"],
-    xCols: (cols) =>
-      cols.filter(c => {
-        if (isDateCol(c)) return false;
-        const isContinuousFloat = ["float","decimal","double","real","money","numeric"]
-          .some(k => (c.type || "").toLowerCase().includes(k));
-        if (isContinuousFloat) return false;
-        if (isIdCol(c)) return false;
-        if (isAuditCol(c)) return false;
-        const dc = c.distinct_count ?? c.unique_values?.length;
-        if (dc !== undefined) {
-          if (dc < 2) return false;
-          if (dc > 20) return false;
-        } else {
-          if (!c.is_categorical) return false;
-          if (!c.unique_values || c.unique_values.length < 2) return false;
-          if (c.unique_values.length > 20) return false;
-        }
-        if (isBooleanCol(c) && c.unique_values !== undefined && c.unique_values.length < 2) return false;
-        return true;
-      }),
-    xColWarnings: (cols) => {
-      const warnings: Record<string, string> = {};
-      cols.forEach(c => {
-        const dc = c.distinct_count ?? c.unique_values?.length;
-        if (dc === undefined) return;
-        if (dc >= 8 && dc <= 10) {
-          warnings[c.name] = `${dc} slices — pie may feel crowded; consider a bar chart.`;
-        } else if (dc >= 11 && dc <= 20) {
-          warnings[c.name] = `${dc} slices — top 10 shown, rest grouped as "Other".`;
-        }
-      });
-      return warnings;
-    },
+    xCols:        _sliceXCols,
+    xColWarnings: _sliceXColWarnings,
     yCols: undefined,
   },
 

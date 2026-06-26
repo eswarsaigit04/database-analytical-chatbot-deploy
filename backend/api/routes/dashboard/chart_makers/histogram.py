@@ -33,8 +33,10 @@ def _validate_chart_data(
 
 def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
     try:
-        x_key = comp.get("x_key") or comp.get("_x_key")
+        x_key       = comp.get("x_key") or comp.get("_x_key")
+        y_key       = comp.get("y_key") or comp.get("_y_key")
         x_label_title = comp.get("x_label") or comp.get("_x_label")
+        y_label_title = comp.get("y_label") or comp.get("_y_label")
         nbins = int(comp.get("_bins") or comp.get("default_bins") or 30)
 
         x_key = _resolve_column(df, x_key)
@@ -44,18 +46,15 @@ def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
             if x_key:
                 logger.info(f"[histogram] x_key fallback to first numeric column '{x_key}' id='{comp.get('id')}'")
 
+        y_key_resolved = _resolve_column(df, y_key) if y_key else None
+        is_preagg = bool(y_key_resolved and y_key_resolved in df.columns)
+
         is_valid, err = _validate_chart_data(df, x_key)
         if not is_valid:
             logger.error(f"[histogram] VALIDATION FAILED id='{comp.get('id')}' | {err}")
             return "", f"{_INVALID_DATA_PREFIX}{err}"
 
-        labels = {
-            x_key: x_label_title if x_label_title else _readable_label(x_key),
-            "count": "Frequency",
-        }
-
-        fig = px.histogram(df, x=x_key, nbins=nbins, labels=labels, color_discrete_sequence=["#6366f1"])
-        fig.update_layout(
+        layout = dict(
             template="plotly_white",
             margin=dict(l=40, r=20, t=20, b=40),
             hovermode="x unified",
@@ -64,6 +63,31 @@ def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
             showlegend=False,
             bargap=0.05,
         )
+
+        if is_preagg:
+            # Pre-aggregated data from custom widget: (bin_range → metric).
+            # Use px.bar so the actual Y values are rendered correctly.
+            # Preserve SQL row order via category_orders to avoid lexicographic sorting.
+            labels = {
+                x_key:         x_label_title or _readable_label(x_key),
+                y_key_resolved: y_label_title or _readable_label(y_key_resolved),
+            }
+            category_orders = {x_key: list(df[x_key])}
+            fig = px.bar(
+                df, x=x_key, y=y_key_resolved,
+                labels=labels,
+                category_orders=category_orders,
+                color_discrete_sequence=["#6366f1"],
+            )
+        else:
+            # Raw data from AI pipeline: let Plotly auto-bin.
+            labels = {
+                x_key: x_label_title or _readable_label(x_key),
+                "count": "Frequency",
+            }
+            fig = px.histogram(df, x=x_key, nbins=nbins, labels=labels, color_discrete_sequence=["#6366f1"])
+
+        fig.update_layout(**layout)
         html = fig.to_html(include_plotlyjs="cdn", full_html=False, config={"responsive": True})
         logger.info(f"[histogram] SUCCESS id='{comp.get('id')}' title='{comp.get('title')}' rows={len(df)}")
         return html, ""

@@ -121,11 +121,14 @@ def build_widget():
             except (ValueError, TypeError):
                 interval_val = 5.0
 
+            effective_y = y_col if (y_col and y_col != "*") else None
             spec = histogram_query_generator(
                 table_name=table_name,
                 schema_name=schema_name,
                 col_name=x_col,
-                interval=interval_val
+                interval=interval_val,
+                y_col=effective_y,
+                agg=agg,
             )
             comp_id = f"custom_{int(time.time() * 1000)}"
             comp = {
@@ -137,7 +140,7 @@ def build_widget():
                 "x_key":       spec["x_key"],
                 "y_key":       spec["y_key"],
                 "x_label":     x_col,
-                "y_label":     "Frequency",
+                "y_label":     f"{agg.capitalize()} of {effective_y}" if effective_y and agg.upper() != "COUNT" else "Frequency",
                 "label_key":   None,
                 "value_key":   None,
                 "icon":        None,
