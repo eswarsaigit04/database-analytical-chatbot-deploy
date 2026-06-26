@@ -54,11 +54,14 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     data            JSONB,
     charts          JSONB,
     is_error        BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    steps           JSONB,
+    duration        DOUBLE PRECISION
 );
 
 CREATE INDEX IF NOT EXISTS idx_chat_msgs_conv
     ON chat_messages (conversation_id, created_at);
+
 """
 
 
@@ -68,6 +71,36 @@ def ensure_chat_tables() -> None:
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute(_DDL)
+
+        # Migrate chat_messages columns added after initial schema
+        cur.execute("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS steps JSONB;")
+        cur.execute("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS duration DOUBLE PRECISION;")
+
+        # recommendation_queries: drop and recreate if schema is out of date
+        # (this is a cache table — data loss is acceptable)
+        cur.execute("""
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_name = 'recommendation_queries'
+              AND column_name IN ('db_id', 'recommendations')
+        """)
+        present = {r[0] for r in cur.fetchall()}
+        if present != {'db_id', 'recommendations'}:
+            cur.execute("DROP TABLE IF EXISTS recommendation_queries;")
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS recommendation_queries (
+                id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                org_id          TEXT NOT NULL,
+                user_id         UUID NOT NULL,
+                db_id           TEXT NOT NULL DEFAULT 'default',
+                recommendations JSONB NOT NULL,
+                created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+                UNIQUE (org_id, user_id, db_id)
+            );
+        """)
+
         conn.commit()
         cur.close()
         logger.info("chat_store: tables ensured.")
@@ -118,7 +151,7 @@ def _row_to_conv(row) -> Dict[str, Any]:
 
 
 def _row_to_msg(row) -> Dict[str, Any]:
-    return {
+    msg = {
         "message_id":     str(row[0]),
         "role":           row[1],
         "content":        row[2],
@@ -130,6 +163,11 @@ def _row_to_msg(row) -> Dict[str, Any]:
         "is_error":       bool(row[8]),
         "created_at":     row[9].isoformat() if row[9] else None,
     }
+    if len(row) > 10:
+        msg["steps"] = row[10]
+    if len(row) > 11:
+        msg["duration"] = row[11]
+    return msg
 
 
 # ---------------------------------------------------------------------------
@@ -306,6 +344,8 @@ def add_message(
     data: Any = None,
     charts: Any = None,
     is_error: bool = False,
+    steps: Any = None,
+    duration: Optional[float] = None,
 ) -> Dict[str, Any]:
     conn = None
     try:
@@ -315,15 +355,15 @@ def add_message(
             """
             INSERT INTO chat_messages
                 (conversation_id, role, content, sql, query_type,
-                 understanding, data, charts, is_error)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 understanding, data, charts, is_error, steps, duration)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING message_id, role, content, sql, query_type,
-                      understanding, data, charts, is_error, created_at
+                      understanding, data, charts, is_error, created_at, steps, duration
             """,
             (
                 conversation_id, role, content or "", sql, query_type,
                 _jsonb(understanding), _jsonb(data), _jsonb(charts),
-                bool(is_error),
+                bool(is_error), _jsonb(steps), duration,
             ),
         )
         row = cur.fetchone()
@@ -355,7 +395,7 @@ def list_messages(conversation_id: str, org_id: str, user_id: str) -> Optional[L
         cur.execute(
             """
             SELECT message_id, role, content, sql, query_type,
-                   understanding, data, charts, is_error, created_at
+                   understanding, data, charts, is_error, created_at, steps, duration
             FROM chat_messages
             WHERE conversation_id = %s
             ORDER BY created_at ASC, message_id ASC
@@ -365,6 +405,87 @@ def list_messages(conversation_id: str, org_id: str, user_id: str) -> Optional[L
         rows = cur.fetchall()
         cur.close()
         return [_row_to_msg(r) for r in rows]
+    finally:
+        if conn:
+            release_db_connection(conn)
+
+
+# ---------------------------------------------------------------------------
+# Recommendation queries cache
+# ---------------------------------------------------------------------------
+
+def get_stored_recommendations(
+    org_id: str,
+    user_id: str,
+    db_id: str,
+) -> Optional[List[Dict[str, Any]]]:
+    """
+    Fetch cached recommendations from recommendation_queries for the given
+    (org_id, user_id, db_id) tuple. Returns the recommendations list or None
+    if no cached entry exists.
+    """
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT recommendations
+            FROM recommendation_queries
+            WHERE org_id = %s AND user_id = %s AND db_id = %s
+            """,
+            (org_id, user_id, db_id),
+        )
+        row = cur.fetchone()
+        cur.close()
+        if row is None:
+            return None
+        recommendations = row[0]
+        if isinstance(recommendations, list):
+            return recommendations
+        return None
+    except Exception as e:
+        logger.error(f"chat_store.get_stored_recommendations failed — {e}")
+        return None
+    finally:
+        if conn:
+            release_db_connection(conn)
+
+
+def save_recommendations(
+    org_id: str,
+    user_id: str,
+    db_id: str,
+    recommendations: List[Dict[str, Any]],
+) -> bool:
+    """
+    Upsert recommendations into recommendation_queries for the given
+    (org_id, user_id, db_id) tuple. Updates updated_at on conflict.
+    Returns True on success.
+    """
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            """
+            INSERT INTO recommendation_queries (org_id, user_id, db_id, recommendations)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (org_id, user_id, db_id)
+            DO UPDATE SET
+                recommendations = EXCLUDED.recommendations,
+                updated_at      = now()
+            """,
+            (org_id, user_id, db_id, _jsonb(recommendations)),
+        )
+        conn.commit()
+        cur.close()
+        return True
+    except Exception as e:
+        logger.error(f"chat_store.save_recommendations failed — {e}")
+        if conn:
+            conn.rollback()
+        return False
     finally:
         if conn:
             release_db_connection(conn)

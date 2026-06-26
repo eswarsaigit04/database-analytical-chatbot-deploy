@@ -604,19 +604,32 @@ def _clean_columns(df) -> None:
 
 def sanitize_dataset_columns(df) -> None:
     """
-    Rename the column names of datasets in-place:
-    - Convert all column names to lowercase.
-    - Replace spaces in column names with underscores.
-    - Resolve duplicate column names by appending _1, _2, etc.
+    Normalize DataFrame column names for safe, unquoted SQL usage:
+    - Lowercase all names
+    - Replace every non-alphanumeric character (spaces, /, -, ., (, ) …) with _
+    - Collapse consecutive underscores into one
+    - Strip leading/trailing underscores
+    - Prepend 'col_' if the name starts with a digit
+    - Resolve duplicates by appending _1, _2, etc.
+
+    Result: every column name is a plain lowercase snake_case identifier that
+    PostgreSQL/MySQL accept without double-quoting.
     """
     new_columns = []
     seen = {}
     for col in df.columns:
         c_str = str(col).strip().lower()
-        c_str = re.sub(r'\s+', '_', c_str)
+        # Replace every character that is not a-z, 0-9 with an underscore
+        c_str = re.sub(r'[^a-z0-9]+', '_', c_str)
+        # Collapse consecutive underscores
+        c_str = re.sub(r'_+', '_', c_str)
+        # Strip leading/trailing underscores
         c_str = c_str.strip('_')
         if not c_str:
             c_str = "column"
+        # SQL identifiers must not start with a digit
+        if c_str[0].isdigit():
+            c_str = f"col_{c_str}"
         if c_str in seen:
             seen[c_str] += 1
             c_str = f"{c_str}_{seen[c_str]}"

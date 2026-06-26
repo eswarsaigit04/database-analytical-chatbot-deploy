@@ -21,7 +21,7 @@ import { KpiCard }           from "./KpiCard";
 import { KpiSelector }       from "./KpiSelector";
 import { DynamicChart }      from "./DynamicChart";
 import { DynamicDataTable }  from "./DynamicDataTable";
-import { CustomizeKpiModal } from "./CustomizeKpiModal";
+import { CustomizeKpiModal } from "../customizekpi";
 import { ChartFilterPanel, type ChartFilter } from "./ChartFilterPanel";
 import { ToastContainer, useToast } from "@/components/ui";
 
@@ -717,12 +717,42 @@ export default function DynamicDashboard({
   const [reviewState, setReviewState] = useState<DashboardReviewState>(emptyReview);
 
   const handleSaveCustomization = (nextSelectedIds: Set<string>, nextComponents: DashboardComponentResult[]) => {
-    setComponents(nextComponents);
-    setSelectedIds(nextSelectedIds);
+    const nextCompIds = new Set(nextComponents.map(c => c.id));
+    // Use a single functional update on components so we can derive the merged
+    // selected IDs inside the same closure, reading the authoritative prev state.
+    setComponents(prev => {
+      const dashboardOnly = prev.filter(c => !nextCompIds.has(c.id) && c.id.startsWith("custom_"));
+      const merged = [...nextComponents, ...dashboardOnly];
+      saveSnapshot({ dbId, components: merged, title: title || `AI Insights · ${dbName}` });
+      return merged;
+    });
+    // Build selectedIds from the authoritative prev state so we never lose IDs
+    // that handleWidgetAdded already added — even if the modal closure is stale.
+    setSelectedIds(prev => {
+      // Union of modal selections + dashboard's prev selections.
+      // Restrict non-custom IDs to only those present in nextComponents
+      // (removes orphan AI-generated IDs if the modal deleted a component).
+      const merged = new Set([...nextSelectedIds, ...prev]);
+      for (const id of merged) {
+        if (!nextCompIds.has(id) && !id.startsWith("custom_")) merged.delete(id);
+      }
+      return merged;
+    });
     userCustomizedRef.current = true;
-    saveSnapshot({ dbId, components: nextComponents, title: title || `AI Insights · ${dbName}` });
     setIsCustomizeOpen(false);
   };
+
+  // Called immediately when a widget is created inside the modal —
+  // adds it to the main dashboard list and KPI selector without closing the modal
+  const handleWidgetAdded = useCallback((widget: DashboardComponentResult) => {
+    setComponents(prev => {
+      const next = [...prev, widget];
+      saveSnapshot({ dbId, components: next, title: title || `AI Insights · ${dbName}` });
+      return next;
+    });
+    setSelectedIds(prev => new Set([...prev, widget.id]));
+    userCustomizedRef.current = true;
+  }, [dbId, title, dbName, saveSnapshot]); // eslint-disable-line
 
   const abortRef          = useRef<AbortController | null>(null);
   const liveAbortRef      = useRef<AbortController | null>(null);
@@ -1181,6 +1211,7 @@ export default function DynamicDashboard({
           schemaName={schemaName}
           onClose={() => setIsCustomizeOpen(false)}
           onSave={handleSaveCustomization}
+          onWidgetAdded={handleWidgetAdded}
           reviewMode={reviewMode}
           kpiReviews={reviewState.kpi_reviews}
           onRestoreKpi={handleRestoreKpi}

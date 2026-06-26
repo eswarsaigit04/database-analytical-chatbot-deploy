@@ -7,13 +7,22 @@ SQL RULES — PostgreSQL
   Quarter bucket   : DATE_TRUNC('quarter', date_col)::DATE AS quarter
   Year bucket      : DATE_TRUNC('year', date_col)::DATE  AS year
   Week bucket      : DATE_TRUNC('week', date_col)::DATE  AS week
-  ROUND on float   : ROUND(<expr>::NUMERIC, 2)   -- ROUND(double, int) does not exist
+  ROUND on float   : ROUND(<expr>::NUMERIC, 2)   -- ROUND(double, int) does not exist; cast first
+  AVG / SUM        : Take exactly ONE argument — never AVG(col, n) or SUM(col, n)
+  EXTRACT          : EXTRACT(YEAR FROM date_col) — second arg must be a column, never an integer
+  INTERVAL in AVG  : Never AVG(end_col - start_col); use EXTRACT(EPOCH FROM …)/86400 for days
+  GROUP BY         : Every non-aggregated SELECT column must appear in GROUP BY verbatim
+                     (aliases from SELECT cannot be reused in GROUP BY — repeat the expression)
+  UNION ORDER BY   : ORDER BY only allowed at the outermost query level — never inside a UNION branch
+  NULLIF           : NULLIF(a,b) is a scalar; never wrap in extra parens that form a record type
+                     Wrong: ROUND((val / NULLIF(x,0), 0) * 100 ...)
+                     Right: ROUND(val / NULLIF(x,0)::NUMERIC * 100, 2)
+  Column names     : Use ONLY the exact column names shown in DATABASE SCHEMA above —
+                     never invent names or change capitalisation
   Case-insensitive : col ILIKE 'value'
   NULL safe        : COALESCE(col, 0)
   Distinct count   : COUNT(DISTINCT col)
   Boolean count    : COUNT(*) FILTER (WHERE cond)   -- preferred over SUM(CASE)
-  Duration (days)  : ROUND(AVG(EXTRACT(EPOCH FROM (end_col - start_col)) / 86400)::NUMERIC, 1)
-                     -- NEVER use (end_col - start_col) in AVG directly; that returns an INTERVAL
 
   *** MANDATORY for trend charts ***
   Any line_chart or bar_chart with a time_column MUST bucket dates with

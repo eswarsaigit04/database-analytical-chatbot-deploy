@@ -100,19 +100,31 @@ class SchemaExtractor:
                 if not meta["columns"]:
                     logger.warning(f"SchemaExtractor: Table {schema_name}.{table} contains zero columns.")
     
+                # Table-level: total row count (used for uniqueness-ratio and L0 gates)
+                meta["total_rows"] = self._extract_total_rows(schema_name, table, conn)
+
                 for col in meta["columns"]:
                     col["sample_values"] = self._extract_sample_values(
                         schema_name, table, col["name"], conn=conn
                     )
                     if col["is_categorical"]:
-                        distinct_count, unique_vals = self._extract_unique_values(
+                        distinct_count, unique_vals, null_count = self._extract_unique_values(
                             schema_name, table, col["name"], conn=conn
                         )
                         col["distinct_count"] = distinct_count
                         col["unique_values"]  = unique_vals
-                    col.update(self._extract_column_stats(
-                        schema_name, table, col["name"], col["type"], conn=conn
-                    ))
+                        col["null_count"]     = null_count
+                        # Still pull numeric/date stats if the column happens to be typed that way
+                        extra = self._extract_column_stats(
+                            schema_name, table, col["name"], col["type"], conn=conn
+                        )
+                        extra.pop("distinct_count", None)  # don't overwrite what _extract_unique_values already set
+                        extra.pop("null_count", None)
+                        col.update(extra)
+                    else:
+                        col.update(self._extract_column_stats(
+                            schema_name, table, col["name"], col["type"], conn=conn
+                        ))
     
                 # Reshape column-level stats into the table-level blocks that
                 # dashboard_agent._format_schema_for_prompt() reads directly.
@@ -122,19 +134,23 @@ class SchemaExtractor:
                     cname = col["name"]
                     if "min_value" in col or "max_value" in col:
                         meta["column_stats"][cname] = {
-                            "min_val":    col.get("min_value"),
-                            "max_val":    col.get("max_value"),
-                            "cardinality": col.get("distinct_count"),
+                            "min_val":      col.get("min_value"),
+                            "max_val":      col.get("max_value"),
+                            "cardinality":  col.get("distinct_count"),
+                            "null_count":   col.get("null_count"),
                         }
                     if "first_date" in col or "last_date" in col:
                         meta["temporal_coverage"][cname] = {
-                            "min_date": col.get("first_date"),
-                            "max_date": col.get("last_date"),
+                            "min_date":   col.get("first_date"),
+                            "max_date":   col.get("last_date"),
+                            "cardinality": col.get("distinct_count"),
+                            "null_count":  col.get("null_count"),
                         }
                     if col.get("is_categorical") and "distinct_count" in col:
                         entry = meta["column_stats"].setdefault(cname, {})
                         entry["cardinality"]     = col["distinct_count"]
                         entry["distinct_values"] = col.get("unique_values", [])
+                        entry["null_count"]      = col.get("null_count")
     
                 return meta
             finally:
@@ -287,6 +303,26 @@ class SchemaExtractor:
             if cur:
                 cur.close()
 
+    def _extract_total_rows(self, schema: str, table: str, conn) -> int:
+        """Returns COUNT(*) for the table. Used for uniqueness-ratio and L0 row-count gate."""
+        cur = None
+        try:
+            cur = conn.cursor()
+            if self.db_type == "postgresql":
+                cur.execute("SET statement_timeout = '10s'")
+            if self.db_type == "sqlite":
+                q = f'SELECT COUNT(*) FROM "{table}"'
+            else:
+                q = f'SELECT COUNT(*) FROM "{schema}"."{table}"'
+            cur.execute(q)
+            return int(cur.fetchone()[0])
+        except Exception as e:
+            logger.warning(f"SchemaExtractor: Could not fetch total_rows for {table} — {e}")
+            return 0
+        finally:
+            if cur:
+                cur.close()
+
     def _extract_sample_values(
         self, schema: str, table: str, column: str, conn, limit: int = 5
     ) -> List[str]:
@@ -317,24 +353,33 @@ class SchemaExtractor:
     def _extract_unique_values(
         self, schema: str, table: str, column: str, conn
     ):
-        """Returns (distinct_count, unique_values_list)."""
+        """Returns (distinct_count, unique_values_list, null_count).
+        Fetches distinct_count and null_count in a single query.
+        """
         cur = None
         try:
             cur = conn.cursor()
             if self.db_type == "postgresql":
                 cur.execute("SET statement_timeout = '10s'")
             if self.db_type == "sqlite":
-                count_q = f'SELECT COUNT(DISTINCT "{column}") FROM "{table}"'
+                count_q = (
+                    f'SELECT COUNT(DISTINCT "{column}"), '
+                    f'COUNT(*) - COUNT("{column}") '
+                    f'FROM "{table}"'
+                )
             else:
                 count_q = (
-                    f'SELECT COUNT(DISTINCT "{column}") '
+                    f'SELECT COUNT(DISTINCT "{column}"), '
+                    f'COUNT(*) - COUNT("{column}") '
                     f'FROM "{schema}"."{table}"'
                 )
             cur.execute(count_q)
-            count = int(cur.fetchone()[0])
+            row = cur.fetchone()
+            count      = int(row[0])
+            null_count = int(row[1])
 
             if count > MAX_CATEGORICAL_DISTINCT:
-                return count, []
+                return count, [], null_count
 
             if self.db_type == "sqlite":
                 q = (
@@ -349,13 +394,13 @@ class SchemaExtractor:
                     f'LIMIT {MAX_UNIQUE_VALUES_STORED}'
                 )
             cur.execute(q)
-            return count, [str(r[0]) for r in cur.fetchall()]
+            return count, [str(r[0]) for r in cur.fetchall()], null_count
         except Exception as e:
             logger.warning(
                 f"SchemaExtractor: Could not fetch unique values for "
                 f"{table}.{column} — {e}"
             )
-            return 0, []
+            return 0, [], 0
         finally:
             if cur:
                 cur.close()
@@ -364,12 +409,15 @@ class SchemaExtractor:
         self, schema: str, table: str, column: str, col_type: str, conn
     ) -> Dict[str, Any]:
         """
-        Returns type-appropriate stats for a column:
-          numeric   → { min_value, max_value }
-          date/time → { first_date, last_date }
-          other     → {}
+        Returns type-appropriate stats for a column.
+        All branches now include distinct_count and null_count.
+
+          numeric   → { min_value, max_value, distinct_count, null_count }
+          date/time → { first_date, last_date, distinct_count, null_count }
+          other     → { distinct_count, null_count }
         """
         base_type = str(col_type).lower().split("(")[0].strip()
+        tbl_ref = f'"{table}"' if self.db_type == "sqlite" else f'"{schema}"."{table}"'
         cur = None
         try:
             cur = conn.cursor()
@@ -377,26 +425,54 @@ class SchemaExtractor:
                 cur.execute("SET statement_timeout = '10s'")
 
             if base_type in _NUMERIC_TYPES:
-                if self.db_type == "sqlite":
-                    q = f'SELECT MIN("{column}"), MAX("{column}") FROM "{table}"'
-                else:
-                    q = f'SELECT MIN("{column}"), MAX("{column}") FROM "{schema}"."{table}"'
+                q = (
+                    f'SELECT MIN("{column}"), MAX("{column}"), '
+                    f'COUNT(DISTINCT "{column}"), COUNT(*) - COUNT("{column}") '
+                    f'FROM {tbl_ref}'
+                )
                 cur.execute(q)
                 row = cur.fetchone()
                 if row and row[0] is not None:
-                    return {"min_value": str(row[0]), "max_value": str(row[1])}
+                    return {
+                        "min_value":      str(row[0]),
+                        "max_value":      str(row[1]),
+                        "distinct_count": int(row[2]),
+                        "null_count":     int(row[3]),
+                    }
+                return {"distinct_count": int(row[2]) if row else 0,
+                        "null_count":     int(row[3]) if row else 0}
 
             elif base_type in _DATE_TYPES:
-                if self.db_type == "sqlite":
-                    q = f'SELECT MIN("{column}"), MAX("{column}") FROM "{table}"'
-                else:
-                    q = f'SELECT MIN("{column}"), MAX("{column}") FROM "{schema}"."{table}"'
+                q = (
+                    f'SELECT MIN("{column}"), MAX("{column}"), '
+                    f'COUNT(DISTINCT "{column}"), COUNT(*) - COUNT("{column}") '
+                    f'FROM {tbl_ref}'
+                )
                 cur.execute(q)
                 row = cur.fetchone()
                 if row and row[0] is not None:
-                    return {"first_date": str(row[0]), "last_date": str(row[1])}
+                    return {
+                        "first_date":     str(row[0]),
+                        "last_date":      str(row[1]),
+                        "distinct_count": int(row[2]),
+                        "null_count":     int(row[3]),
+                    }
+                return {"distinct_count": int(row[2]) if row else 0,
+                        "null_count":     int(row[3]) if row else 0}
 
-            return {}
+            else:
+                # text / other non-categorical columns not handled by _extract_unique_values
+                q = (
+                    f'SELECT COUNT(DISTINCT "{column}"), COUNT(*) - COUNT("{column}") '
+                    f'FROM {tbl_ref}'
+                )
+                cur.execute(q)
+                row = cur.fetchone()
+                return {
+                    "distinct_count": int(row[0]) if row else 0,
+                    "null_count":     int(row[1]) if row else 0,
+                }
+
         except Exception as e:
             logger.warning(
                 f"SchemaExtractor: Could not fetch stats for "

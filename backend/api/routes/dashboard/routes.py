@@ -108,8 +108,10 @@ def refresh_dashboard():
     db_type     = data.get("db_type") or "postgresql"
     schema_name = data.get("schema_name") or "public"
 
-    if db_id:
-        dashboard_store.delete_dashboard(org_id, db_id)
+    if db_id and user_id:
+        dashboard_store.delete_all_dashboard_data(org_id, db_id, user_id=user_id)
+    else:
+        return jsonify({"success": False, "message": "db_id and user_id are required"}), 400
 
     def worker(event_q, SENTINEL):
         _run_pipeline(org_id, db_id, db_type, schema_name, True, event_q, SENTINEL, user_id=user_id)
@@ -131,6 +133,7 @@ def filter_dashboard():
     """
     data        = request.get_json() or {}
     org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
+    user_id     = getattr(g, "user_id", None)
     db_id       = data.get("db_id", "")
     db_type     = data.get("db_type") or "postgresql"
     schema_name = data.get("schema_name") or "public"
@@ -139,7 +142,7 @@ def filter_dashboard():
     if not db_id:
         return jsonify({"success": False, "message": "db_id is required"}), 400
 
-    cached = dashboard_store.get_dashboard(org_id, db_id)
+    cached = dashboard_store.get_dashboard(org_id, db_id, user_id=user_id)
     if not cached:
         return jsonify({"success": False, "message": "No cached dashboard. Generate first."}), 404
 
@@ -177,6 +180,7 @@ def rebucket_dashboard():
     """
     data        = request.get_json() or {}
     org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
+    user_id     = getattr(g, "user_id", None)
     db_id       = data.get("db_id", "")
     db_type     = data.get("db_type") or "postgresql"
     schema_name = data.get("schema_name") or "public"
@@ -189,7 +193,7 @@ def rebucket_dashboard():
     if granularity not in VALID_GRANULARITIES:
         return jsonify({"success": False, "message": f"Invalid granularity '{granularity}'"}), 400
 
-    cached = dashboard_store.get_dashboard(org_id, db_id)
+    cached = dashboard_store.get_dashboard(org_id, db_id, user_id=user_id)
     if not cached:
         return jsonify({"success": False, "message": "No cached dashboard. Generate first."}), 404
 
@@ -260,6 +264,7 @@ def filter_bins_endpoint():
     """
     data        = request.get_json() or {}
     org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
+    user_id     = getattr(g, "user_id", None)
     db_id       = data.get("db_id", "")
     db_type     = data.get("db_type") or "postgresql"
     schema_name = data.get("schema_name") or "public"
@@ -273,7 +278,7 @@ def filter_bins_endpoint():
     if not db_id or not comp_id:
         return jsonify({"success": False, "message": "db_id and comp_id are required"}), 400
 
-    cached = dashboard_store.get_dashboard(org_id, db_id)
+    cached = dashboard_store.get_dashboard(org_id, db_id, user_id=user_id)
     if not cached:
         return jsonify({"success": False, "message": "No cached dashboard. Generate first."}), 404
 
@@ -305,6 +310,7 @@ def filter_categories_endpoint():
     """
     data          = request.get_json() or {}
     org_id        = getattr(g, "org_id", None) or data.get("org_id", "default")
+    user_id       = getattr(g, "user_id", None)
     db_id         = data.get("db_id", "")
     db_type       = data.get("db_type", "postgresql")
     schema_name   = data.get("schema_name", "public")
@@ -315,7 +321,7 @@ def filter_categories_endpoint():
     if not db_id or not comp_id:
         return jsonify({"success": False, "message": "db_id and comp_id are required"}), 400
 
-    cached = dashboard_store.get_dashboard(org_id, db_id)
+    cached = dashboard_store.get_dashboard(org_id, db_id, user_id=user_id)
     if not cached:
         return jsonify({"success": False, "message": "No cached dashboard. Generate first."}), 404
 
@@ -365,11 +371,12 @@ def filter_categories_endpoint():
 @require_auth
 def dashboard_status():
     """GET /api/dashboard/status?db_id=... — Returns whether a cached dashboard exists."""
-    org_id = getattr(g, "org_id", None) or request.args.get("org_id") or "default"
-    db_id  = request.args.get("db_id") or "default"
+    org_id  = getattr(g, "org_id", None) or request.args.get("org_id") or "default"
+    user_id = getattr(g, "user_id", None)
+    db_id   = request.args.get("db_id") or "default"
     if not db_id:
         return jsonify({"success": False, "message": "db_id is required"}), 400
-    status = dashboard_store.get_dashboard_status(org_id, db_id)
+    status = dashboard_store.get_dashboard_status(org_id, db_id, user_id=user_id)
     return jsonify({"success": True, **status}), 200
 
 
@@ -387,6 +394,7 @@ def live_refresh_dashboard():
     """
     data        = request.get_json() or {}
     org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
+    user_id     = getattr(g, "user_id", None)
     db_id       = data.get("db_id", "")
     db_type     = data.get("db_type") or "postgresql"
     schema_name = data.get("schema_name") or "public"
@@ -404,7 +412,7 @@ def live_refresh_dashboard():
         }), 429
     context._live_refresh_last[rate_key] = now
 
-    cached = dashboard_store.get_dashboard(org_id, db_id)
+    cached = dashboard_store.get_dashboard(org_id, db_id, user_id=user_id)
     if not cached:
         return jsonify({"success": False, "message": "No cached dashboard. Generate first."}), 404
 
@@ -480,6 +488,7 @@ def update_dashboard_component():
     """
     data         = request.get_json() or {}
     org_id       = getattr(g, "org_id", None) or data.get("org_id", "default")
+    user_id      = getattr(g, "user_id", None)
     db_id        = data.get("db_id", "")
     component_id = data.get("component_id", "")
     new_type     = data.get("type", "")
@@ -489,7 +498,7 @@ def update_dashboard_component():
     if not db_id or not component_id or not new_type:
         return jsonify({"success": False, "message": "db_id, component_id, and type are required"}), 400
 
-    cached = dashboard_store.get_dashboard(org_id, db_id)
+    cached = dashboard_store.get_dashboard(org_id, db_id, user_id=user_id)
     if not cached:
         return jsonify({"success": False, "message": "No cached dashboard found. Generate first."}), 404
 
@@ -520,5 +529,5 @@ def update_dashboard_component():
     if not updated_comp:
         return jsonify({"success": False, "message": "Component not found"}), 404
 
-    dashboard_store.save_dashboard(org_id, db_id, title, components)
+    dashboard_store.save_dashboard(org_id, db_id, title, components, user_id=user_id)
     return jsonify({"success": True, "component": updated_comp}), 200

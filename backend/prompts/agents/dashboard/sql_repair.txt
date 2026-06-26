@@ -9,3 +9,10 @@ CRITICAL rules that must hold in the repaired SQL:
 2. The y-axis must return a plain NUMERIC value (SUM, AVG, COUNT, ROUND, etc.).
    NEVER return a DATE, TIMESTAMP, INTERVAL, or TIMEDELTA as a y-axis.
    For duration metrics use DATEDIFF / EXTRACT(EPOCH ...) / JULIANDAY to produce a number.
+3. PRESERVE the exact column aliases (x_key, y_key, value_key, label_key) declared in the
+   component plan — never rename them to x_key / y_key generics.
+4. PostgreSQL ROUND: always cast to NUMERIC — ROUND(expr::NUMERIC, 2). Never ROUND(double, int).
+5. AVG / SUM take ONE argument only. EXTRACT second arg must be a date/timestamp column.
+6. Every non-aggregated SELECT column must appear in GROUP BY (repeat the expression, not the alias).
+7. ORDER BY is forbidden inside UNION branches — only at the outermost query level.
+8. Use ONLY column names that appear verbatim in the provided schema. Do not invent or rename columns.

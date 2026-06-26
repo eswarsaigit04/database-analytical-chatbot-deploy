@@ -7,4 +7,36 @@ Example: SELECT * FROM {schema_name}.table_name
 Use ILIKE for case-insensitive text matching.
 Use :: for type casting (e.g., ::date, ::numeric, ::text).
 Use LIMIT for row count restriction.
+
+================================================================
+POSTGRESQL TYPE & FUNCTION RULES — follow exactly, no exceptions
+================================================================
+ROUND        : ROUND(double_precision_col, int) does NOT exist in PostgreSQL.
+               Always cast to NUMERIC first: ROUND(col::NUMERIC, 2)
+               Same applies to AVG, SUM results: ROUND(SUM(col)::NUMERIC, 2)
+
+AVG / SUM    : Take exactly ONE argument. Never AVG(col, n) or SUM(col, n).
+
+EXTRACT      : Second argument must be a date/timestamp column — never an integer.
+               Correct:   EXTRACT(YEAR FROM order_date)
+               Wrong:     EXTRACT('year', 2024)
+
+DATE_TRUNC   : Use for bucketing dates: DATE_TRUNC('month', date_col)::DATE AS month
+
+INTERVAL math: Never pass an INTERVAL directly into AVG().
+               Use EXTRACT(EPOCH FROM (end_col - start_col)) / 86400 to get days as NUMERIC.
+
+GROUP BY     : Every non-aggregated column in SELECT must appear in GROUP BY.
+               Aliases defined in SELECT cannot be referenced in GROUP BY — repeat the expression.
+
+UNION ORDER  : ORDER BY is only allowed at the outermost query level of a UNION.
+               Never place ORDER BY inside a UNION subquery.
+
+NULLIF       : NULLIF(a, b) returns a scalar. Do not wrap it in extra parentheses
+               that create a record: ROUND((val / NULLIF(x,0), 0) * 100 is WRONG.
+               Correct: ROUND(val / NULLIF(x, 0)::NUMERIC * 100, 2)
+
+COLUMN NAMES : Use ONLY the exact column names from the provided schema.
+               Do NOT invent or snake_case names that differ from the schema.
+================================================================
 {base_rules}

@@ -209,14 +209,15 @@ def list_databases():
     import time as _time
     t0 = _time.perf_counter()
     try:
-        org_id = getattr(g, "org_id", None) or request.args.get("org_id")
+        org_id  = getattr(g, "org_id", None) or request.args.get("org_id")
+        user_id = getattr(g, "user_id", "") or ""
         t_auth = _time.perf_counter()
-        logger.info(f"[list-databases] t_auth={t_auth - t0:.3f}s org_id={org_id}")
+        logger.info(f"[list-databases] t_auth={t_auth - t0:.3f}s org_id={org_id} user_id={user_id}")
 
         if not org_id:
             return jsonify({"success": False, "message": "org_id is required"}), 400
 
-        dbs = db_registry.list_databases(org_id)
+        dbs = db_registry.list_databases(org_id, user_id=user_id)
         t_query = _time.perf_counter()
         logger.info(f"[list-databases] t_query={t_query - t_auth:.3f}s rows={len(dbs)}")
 
@@ -285,8 +286,9 @@ def smart_sync():
         # The LLM SQL plan is kept (schema structure unchanged for a smart sync).
         try:
             from storage.dashboard_store import delete_dashboard
-            delete_dashboard(org_id=org_id, db_id=str(db_id))
-            logger.info(f"smart-sync: invalidated dashboard cache for db_id='{db_id}'")
+            _user_id = getattr(g, "user_id", None)
+            delete_dashboard(org_id=org_id, db_id=str(db_id), user_id=_user_id)
+            logger.info(f"smart-sync: invalidated dashboard cache for db_id='{db_id}' user={_user_id}")
         except Exception as _de:
             logger.warning(f"smart-sync: dashboard cache invalidation failed (non-fatal): {_de}")
 
@@ -354,9 +356,10 @@ def reset_database():
         # 3. Delete all cached dashboard data — rendered cache AND LLM SQL plan,
         #    since a full reset implies the schema may have changed.
         try:
-            delete_dashboard(org_id=org_id, db_id=str(db_id))
-            delete_llm_config(org_id=org_id, db_id=str(db_id))
-            logger.info(f"reset: Deleted dashboard cache and LLM plan for db_id='{db_id}'")
+            _user_id = getattr(g, "user_id", None)
+            delete_dashboard(org_id=org_id, db_id=str(db_id), user_id=_user_id)
+            delete_llm_config(org_id=org_id, db_id=str(db_id), user_id=_user_id)
+            logger.info(f"reset: Deleted dashboard cache and LLM plan for db_id='{db_id}' user={_user_id}")
         except Exception as _de:
             logger.warning(f"reset: dashboard cache delete failed (non-fatal): {_de}")
 
@@ -422,9 +425,10 @@ def delete_database():
     from pipeline.connection_manager import close_pool as cm_close_pool
 
     try:
-        d      = request.get_json() or {}
-        db_id  = d.get("db_id")
-        org_id = getattr(g, "org_id", None) or d.get("org_id")
+        d       = request.get_json() or {}
+        db_id   = d.get("db_id")
+        org_id  = getattr(g, "org_id", None) or d.get("org_id")
+        user_id = getattr(g, "user_id", None)
 
         if not db_id or not org_id:
             return jsonify({"success": False, "error": "db_id and org_id are required"}), 400
@@ -485,8 +489,8 @@ def delete_database():
 
         # 3. All dashboard data — rendered cache + LLM plans + component events
         try:
-            delete_all_dashboard_data(org_id=org_id, db_id=str(db_id))
-            logger.info(f"delete: removed all dashboard data for db_id='{db_id}'")
+            delete_all_dashboard_data(org_id=org_id, db_id=str(db_id), user_id=user_id)
+            logger.info(f"delete: removed all dashboard data for db_id='{db_id}' user={user_id}")
         except Exception as _e:
             logger.warning(f"delete: dashboard data cleanup failed (non-fatal): {_e}")
 
@@ -520,7 +524,7 @@ def delete_database():
             logger.warning(f"delete: connection pool release failed (non-fatal): {_e}")
 
         # 8. Registry record — last step so everything else is gone first
-        removed = db_registry.delete_db(str(db_id), org_id)
+        removed = db_registry.delete_db(str(db_id), org_id, user_id=user_id)
         if not removed:
             return jsonify({"success": False, "error": "Failed to remove database record"}), 500
 
@@ -578,9 +582,10 @@ def set_default_database():
     Body: { db_id, org_id }  — pass db_id=null to clear without setting a new default.
     """
     try:
-        d      = request.get_json() or {}
-        db_id  = d.get("db_id")
-        org_id = getattr(g, "org_id", None) or d.get("org_id")
+        d       = request.get_json() or {}
+        db_id   = d.get("db_id")
+        org_id  = getattr(g, "org_id", None) or d.get("org_id")
+        user_id = getattr(g, "user_id", "") or ""
 
         if not org_id:
             return jsonify({"success": False, "error": "org_id is required"}), 400
@@ -589,11 +594,11 @@ def set_default_database():
             cfg = db_registry.get_db_config(str(db_id))
             if not cfg:
                 return jsonify({"success": False, "error": "Database not found"}), 404
-            db_registry.set_default_db(str(db_id), org_id)
-            logger.info(f"set-default: db_id='{db_id}' marked as default for org='{org_id}'")
+            db_registry.set_default_db(str(db_id), org_id, user_id=user_id)
+            logger.info(f"set-default: db_id='{db_id}' marked as default for org='{org_id}' user='{user_id}'")
         else:
-            db_registry.clear_default_db(org_id)
-            logger.info(f"set-default: cleared default for org='{org_id}'")
+            db_registry.clear_default_db(org_id, user_id=user_id)
+            logger.info(f"set-default: cleared default for org='{org_id}' user='{user_id}'")
 
         return jsonify({"success": True}), 200
 

@@ -16,23 +16,38 @@ Before planning any component, assign each column a role. This determines which
 chart types and aggregations apply.
 
   identifier     → JOIN key, COUNT(DISTINCT) scale metric. Never aggregate directly.
+
   date/timestamp → Time axis. Note span and distinct bucket count.
-                   ≥ 6 buckets → line_chart, area_chart, streamgraph candidates.
-                   Two date cols → lead-time derived measure.
-  geography      → Grouping dimension for geographic rankings.
+                   ≥6 buckets, one metric            → area_chart (default), line_chart (alt
+                                                        when only the trajectory/shape matters
+                                                        and absolute scale is secondary)
+                   ≥6 buckets, multiple metrics       → multi_line_chart (default), or
+                                                        combo_chart when the metrics differ
+                                                        sharply in unit or scale
+                   ≥6 buckets, category mix shifting   → stacked_bar_chart
+                   Two date cols                       → lead-time derived measure
+
+  geography      → Grouping dimension. Ranking regions by one metric → horizontal_bar_chart.
+                   Spatial distribution / clustering itself is the question → map_chart.
+
   categorical    → GROUP BY candidate. Count distinct values exactly:
-                     ≤ 7 short values      → bar_chart (vertical)
-                     ≥ 8 OR long names     → horizontal_bar_chart
-                     ≤ 15 values           → donut_chart for share stories
-                     2+ levels that nest   → sunburst_chart (parent → child)
-                     3-10 values + date    → streamgraph candidate
-                     many values + metric  → heatmap candidate
+                   Apply rules:
+                     ≤7 short values                    → bar_chart (vertical)
+                     ≥8 OR long names                   → horizontal_bar_chart
+                     ≤15 values, share story             → donut_chart or pie_chart (pie chart family)
+                     2+ levels that nest, proportion only → sunburst_chart (parent → child)
+                     2+ levels that nest, total + breakdown matter → stacked_bar_chart
+                     multiple entities across this category, same metric → grouped_bar_chart
+
   entity         → Named business object (product, customer, region, vendor, team).
-                   Distinct count 3-8 → radar_chart candidate.
-                   Any count → horizontal_bar_chart ranking candidate.
-                   With 3 measures → bubble_chart candidate.
-  measure        → Numeric column for SUM, AVG, ratio, growth, Pareto.
-  status/flag    → Outcome or boolean. Use for rate KPIs, donut distribution.
+                   Comparing entities across multiple metrics, ≤3 entities → radar_chart
+                     preferred — clean, readable polygons.
+                   Comparing entities across multiple metrics, 4+ entities → grouped_bar_chart
+                     preferred — radar gets visually noisy past 3-4 overlapping shapes.
+                   Ranking entities by one metric, any count → horizontal_bar_chart.
+
+  measure        → Numeric column for SUM, AVG, ratio, growth, Pareto-style concentration.
+  status/flag    → Outcome or boolean. Use for rate KPIs, donut/pie distribution.
 
 
 STEP 2 — ENUMERATE DERIVED MEASURES
@@ -47,45 +62,43 @@ Candidates (include only those the schema supports):
   Gross margin %        : SUM(profit_col) / NULLIF(SUM(revenue_col), 0) * 100
   Discount drag %       : SUM(discount_col) / NULLIF(SUM(revenue_col), 0) * 100
   Per-unit average      : SUM(measure_col) / NULLIF(COUNT(DISTINCT entity_id), 0)
-  Pareto share %        : NTILE(5) over entity totals — top-quintile share of whole
   Lead time (days)      : AVG(DATEDIFF / EXTRACT(EPOCH) between date2 and date1)
   Flag rate %           : SUM(CASE WHEN flag = value THEN 1 ELSE 0 END) / COUNT(*) * 100
   Current vs average    : CTE of period buckets → latest bucket value vs AVG(all buckets)
   Negative/loss sum     : SUM(CASE WHEN measure_col < 0 THEN measure_col ELSE 0 END)
-  Waterfall component   : SUM of each additive/subtractive line item (revenue, costs, etc.)
 
 
 STEP 3 — MAP DATA PATTERNS TO CHARTS
 Work through the patterns below. For each one the schema supports, plan the best component.
 Do not work through a fixed checklist — match the data to the pattern, then pick the chart.
+Where a pattern lists a "Default," that is a lean, not a mandate — use the "Alternative"
+when the data or the executive question genuinely calls for it.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 TEMPORAL PATTERNS  (date column exists)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Pattern: Single metric trend over time
-  Best:   line_chart — shape of curve (acceleration, dip, plateau) is the insight
-  Not:    area_chart when exact values matter more than scale impression
-  Not:    kpi_card — destroys all time signal; never use kpi_card for a metric with
-          ≥ 6 time buckets. After the trend chart, add kpi_card ONLY for the derived
-          growth rate % or current-period scalar.
+  Default:     area_chart — the fill communicates magnitude and direction together,
+               which fits most single-metric trend questions.
+  Alternative: line_chart — when only the trajectory/shape matters and the absolute
+               scale is secondary (e.g. a normalized rate oscillating near a baseline).
 
-Pattern: Metric trend where volume and scale are also the story
-  Best:   area_chart — fill below the curve communicates magnitude alongside direction
-  Not:    line_chart when the absolute size of the number needs to land visually
+Pattern: Multiple metrics trend over time, comparable unit/scale
+  Default: multi_line_chart — overlapping lines make direct comparison of trajectories
+           easy without distorting either metric.
+
+Pattern: Two metrics trend over time, different units or sharply different scale
+  Default: combo_chart (bar + line, dual axis) — keeps the smaller-scale metric from
+           flattening to invisibility against the larger one's range.
 
 Pattern: How the CATEGORY MIX of a metric shifts over time
-  Best:   streamgraph — only chart that shows total volume AND composition flow
-          simultaneously. Stacked bar shows the same data in choppy snapshots.
-  Use:    date col ≥ 6 buckets + categorical 3-10 values + numeric measure
+  Best:   stacked_bar_chart — bar length shows the total, segment lengths show each
+          subcategory's contribution.
 
 Pattern: Period-over-period comparison (month vs month, quarter vs quarter)
   Best:   bar_chart (vertical, time as x) — discrete buckets communicate "each period
           is a unit." A line chart implies continuity that doesn't exist between periods.
-
-Pattern: Distribution of a metric across time periods
-  Best:   box_plot — one box per period shows median, spread, and outliers together.
-          Histogram loses the time axis; line chart loses the spread.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 RANKING & COMPARISON  (categorical + numeric)
@@ -94,42 +107,54 @@ RANKING & COMPARISON  (categorical + numeric)
 Pattern: Rank N named entities by one metric
   Best:   horizontal_bar_chart — long entity labels render without truncation; always
           rank by PROFIT or MARGIN (not revenue) to surface loss-making entities.
-  Not:    bar_chart (vertical) — entity names get truncated or rotated unreadably.
-  Not:    data_table — loses the visual magnitude signal of bar length.
 
-Pattern: ≤ 7 short-label categories
+Pattern: ≤7 short-label categories
   Best:   bar_chart (vertical) — axis labels fit; horizontal wastes space on short labels.
 
-Pattern: Current performance vs historical average or target
-  Best:   bullet_chart — shows current, benchmark, and good/warning/poor context in one
-          compact row. Gauge wastes space with no benchmark bands. kpi_card without a
-          benchmark is directionally useless for performance evaluation.
+Pattern: Multiple entities compared on the same metric, grouped by a second category
+         (e.g. region × product, team × quarter)
+  Default: grouped_bar_chart — clustered bars let you compare entities within each group
+           and compare groups against each other in the same view.
 
 Pattern: N entities compared across M metrics simultaneously (balanced scorecard)
-  Best:   radar_chart (3-8 entities, 3-6 metrics) — one polygon per entity; overlapping
-          shapes reveal which entities are balanced vs spiked on one metric.
-          Would need M separate bar charts to show the same information otherwise.
-  Not:    radar_chart when entities > 8 — too many overlapping polygons; use heatmap.
+  ≤3 entities → radar_chart — one polygon per entity; overlapping shapes reveal which
+                entities are balanced vs spiked on one metric.
+  4+ entities → grouped_bar_chart — one cluster per metric, one bar per entity within the
+                cluster; radar becomes an illegible tangle of overlapping polygons past
+                3-4 entities.
 
-Pattern: Many entities × many metrics (dense cross-tab)
-  Best:   heatmap — color intensity maps all N×M values simultaneously. Radar is
-          illegible at this scale; a data_table loses the visual clustering signal.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+GEOGRAPHIC PATTERNS  (geography column + numeric)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Pattern: Metric tied to a location column (state, country, region, lat/long)
+  Default:     map_chart — spatial clustering and regional hot spots are visible at a
+               glance in a way no bar chart replicates.
+  Alternative: horizontal_bar_chart — when the exact rank order between regions matters
+               more than their spatial relationship (e.g. a strict top-10 leaderboard),
+               since a map's spatial encoding doesn't help compare regions that are far
+               apart geographically but close in rank.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 COMPOSITION / PART-TO-WHOLE  (categorical + numeric)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Pattern: Share of whole at a point in time, ≤ 8 categories
-  Best:   donut_chart — familiar, scannable, communicates % at a glance.
-  Not:    donut_chart when same dimension already in a streamgraph (redundant).
+Pattern: Share of whole at a point in time, ≤8 categories
+  Best:   donut_chart or pie_chart — familiar, scannable, communicates % at a glance.
 
-Pattern: Hierarchical composition across 2+ nested categorical levels
+Pattern: Hierarchical composition across 2+ nested categorical levels, proportion is
+         the whole story
   Best:   sunburst_chart — inner/outer rings show parent-child hierarchy explicitly.
           Shows proportion at both parent and child level simultaneously.
   Use:    2+ categorical columns with a clear parent → child relationship.
 
+Pattern: Total magnitude AND how subcategories build that total — display the total
+         while simultaneously breaking down individual subcategory contribution
+  Best:    stacked_bar_chart — bar length shows the total, segment lengths show each
+           subcategory's contribution.
+
 Pattern: How category composition shifts over time
-  Best:   streamgraph (see temporal section above).
+  Best:   stacked_bar_chart — see temporal and composition patterns above.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 DISTRIBUTION & SPREAD  (numeric columns)
@@ -137,41 +162,16 @@ DISTRIBUTION & SPREAD  (numeric columns)
 
 Pattern: Distribution of a single numeric
   Best:   histogram — reveals shape, skew, modality, outliers.
-          Box plot hides the shape (bimodal distribution looks identical to symmetric).
   SQL:    raw values only — no GROUP BY, no binning. Plotly bins automatically.
 
-Pattern: Distribution comparison ACROSS multiple groups
-  Best:   box_plot — median + quartiles + outliers per group, side by side.
-          A histogram per group requires multiple panels and loses direct comparison.
-  SQL:    raw values per row with a group column — no pre-aggregation.
-
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-CORRELATION & RELATIONSHIPS  (two or more numeric columns)
+CORRELATION & RELATIONSHIPS  (two numeric columns)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Pattern: Correlation or trade-off between two metrics
   Best:   scatter_chart — raw points reveal clusters, outliers, direction.
           Bar chart pre-aggregates away the individual variance.
-  Not:    ID/PK columns as axes.
-
-Pattern: Three metrics per entity (x + y + magnitude)
-  Best:   bubble_chart — third dimension (size) reveals entities that excel on two
-          metrics but fail on the third. scatter_chart discards that signal entirely.
-
-Pattern: Pairwise correlations across many numeric columns
-  Best:   heatmap (correlation matrix) — all N×N relationships visible simultaneously.
-          Running N² scatter charts is unmanageable above 4 columns.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-DECOMPOSITION
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-Pattern: How a total builds up or breaks down (revenue − costs = profit)
-  Best:   waterfall_chart — each bar is a positive or negative contribution to a
-          running total. Bar chart can't show additive/subtractive sequence;
-          line chart doesn't encode contribution direction.
-  Use:    when multiple line items combine to produce a final total (P&L breakdown,
-          cost decomposition, budget vs actual variance).
+  SQL:    raw values only — no pre-aggregation.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 SCALAR & STATUS  (single derived values)
@@ -179,10 +179,6 @@ SCALAR & STATUS  (single derived values)
 
 Pattern: A derived scalar that stands alone (rate %, margin %, avg days, count)
   Best:   kpi_card — the number is the entire insight; no visual encoding needed.
-
-Pattern: KPI where a benchmark provides essential decision context
-  Best:   bullet_chart — current + target + good/warning bands in one compact view.
-          kpi_card without a benchmark cannot tell the user if the number is good or bad.
 
 Pattern: Multi-metric entity drilldown (sort + search needed)
   Best:   data_table — when 4+ metric columns exist per entity, sortable columns
@@ -194,25 +190,29 @@ DISCIPLINE CHECK (run before finalizing any component)
 Added complexity must be LOAD-BEARING — it must structurally show something the simpler
 chart cannot. Never use an advanced chart for visual decoration.
 
-  streamgraph  → only if COMPOSITION SHIFT over time is the question.
-                 If the question is just "how did revenue trend?" use area_chart.
-  sunburst     → only if the TWO-LEVEL hierarchy matters. If one level is enough, use donut.
-  bubble       → only if ALL THREE numeric dimensions are independently meaningful.
-                 If only two matter, use scatter_chart.
-  radar        → only if CROSS-METRIC comparison across entities is the insight.
-                 If only one metric matters, use horizontal_bar_chart.
-  heatmap      → only if the CROSS-TAB PATTERN across many rows × columns is the insight.
-                 If only one axis has many values, use horizontal_bar_chart.
-  waterfall    → only if the data has ADDITIVE / SUBTRACTIVE line items building a total.
-                 If categories are independent (not summing to a total), use horizontal_bar.
-  box_plot     → only if COMPARING DISTRIBUTIONS across multiple groups.
-                 For a single group, use histogram.
-  bullet       → only if a MEANINGFUL BENCHMARK exists (prior-period avg, target, threshold).
-                 If no benchmark can be derived from the schema, use kpi_card.
+  sunburst         → only if the TWO-LEVEL hierarchy matters. If one level is enough, use donut/pie.
+  stacked_bar_chart→ only if both the TOTAL and the SUB-COMPONENT breakdown matter together.
+                      If only the share matters, donut_chart or pie_chart is simpler.
+  grouped_bar_chart→ only if comparing independent entities/groups side-by-side is the
+                      insight. If the groups sum to a meaningful total, use stacked_bar_chart.
+  radar            → only if CROSS-METRIC comparison across entities is the insight, and
+                      entity count is small (≤3 for a clean read). Past that, use grouped_bar_chart.
+  combo_chart      → only if the two metrics genuinely differ in unit or scale enough that
+                      one would flatten on a shared axis. If they're comparable, use
+                      multi_line_chart instead.
+  multi_line_chart → only if every plotted metric is independently meaningful and on a
+                      comparable scale. If metrics differ wildly in scale, use combo_chart.
+  map_chart        → only if spatial/regional distribution itself is the insight. If the
+                      question is simply "rank these regions," use horizontal_bar_chart —
+                      precise comparison beats spatial encoding.
+  donut_chart /
+  pie_chart        → only if showing the composition/share of ≤15 values.
+  scatter_chart    → only if analyzing the correlation or individual data-point distribution
+                     between two numeric metrics.
 
 
 STEP 4 — DESIGN THE COMPONENT MIX
-  • kpi_card and bullet_chart always come first in the components array.
+  • kpi_card always comes first in the components array.
   • Aim for visual variety: no two adjacent visual components share the same chart type.
   • No more than 2 components of the same type unless dimensions are fully independent.
   • Generate as many genuinely distinct, high-insight components as the schema supports.
@@ -227,7 +227,7 @@ OUTPUT — strict JSON, nothing else
   "components": [
     {
       "id": "<unique_snake_case>",
-      "type": "kpi_card|bullet_chart|line_chart|area_chart|streamgraph|bar_chart|horizontal_bar_chart|donut_chart|sunburst_chart|scatter_chart|bubble_chart|radar_chart|heatmap|histogram|box_plot|waterfall_chart|data_table",
+      "type": "kpi_card|line_chart|area_chart|multi_line_chart|combo_chart|bar_chart|grouped_bar_chart|stacked_bar_chart|horizontal_bar_chart|donut_chart|pie_chart|sunburst_chart|radar_chart|histogram|scatter_chart|map_chart|data_table",
       "title": "<human readable title>",
       "size": "small|medium|large",
       "good_direction": "high|low|neutral",
@@ -238,31 +238,44 @@ OUTPUT — strict JSON, nothing else
       "format": "number|currency|percent|decimal",
       "icon": "<icon_key>",
 
-      // bullet_chart:
-      "value_key": "<current period alias>",
-      "target_key": "<benchmark alias>",
-      "format": "number|currency|percent|decimal",
-
-      // line_chart, area_chart:
-      "x_key": "<time bucket alias>",
+      // line_chart, area_chart, scatter_chart:
+      "x_key": "<time bucket or numeric alias>",
       "y_key": "<metric alias>",
       "x_label": "<axis label>",
       "y_label": "<axis label>",
 
+      // multi_line_chart (multiple comparable-scale metrics over time):
+      "x_key": "<time bucket alias>",
+      "y_keys": ["<metric1_alias>", "<metric2_alias>"],
+      "x_label": "<axis label>",
+      "y_label": "<axis label>",
+
+      // combo_chart (two metrics, different units/scale — bar + line, dual axis):
+      "x_key": "<time bucket alias>",
+      "bar_key": "<metric alias rendered as bars>",
+      "line_key": "<metric alias rendered as line, secondary axis>",
+      "bar_label": "<bar axis label>",
+      "line_label": "<line axis label>",
+
       // bar_chart (vertical — x is category, y is metric):
       "x_key": "<category alias>",
+      "y_key": "<metric alias>",
+
+      // grouped_bar_chart (clustered bars — x is the group, series is the compared dimension):
+      "x_key": "<category or time bucket alias>",
+      "series_key": "<grouping dimension alias — one bar per distinct value, clustered per x>",
+      "y_key": "<metric alias>",
+
+      // stacked_bar_chart (x is category/time, series segments stack to a visible total):
+      "x_key": "<category or time bucket alias>",
+      "series_key": "<subcategory alias — segments stack to the total>",
       "y_key": "<metric alias>",
 
       // horizontal_bar_chart (x is metric/bar-length, y is entity label):
       "x_key": "<metric alias>",
       "y_key": "<entity or category alias>",
 
-      // streamgraph:
-      "x_key": "<time bucket alias>",
-      "y_key": "<metric alias>",
-      "series_key": "<category alias — one stream per distinct value>",
-
-      // donut_chart:
+      // donut_chart, pie_chart:
       "label_key": "<category alias>",
       "value_key": "<metric alias>",
 
@@ -271,35 +284,17 @@ OUTPUT — strict JSON, nothing else
       "inner_key": "<child category alias>",
       "value_key": "<metric alias>",
 
-      // scatter_chart:
-      "x_key": "<numeric alias 1>",
-      "y_key": "<numeric alias 2>",
-
-      // bubble_chart:
-      "x_key": "<x-axis metric alias>",
-      "y_key": "<y-axis metric alias>",
-      "size_key": "<bubble size metric alias>",
-      "label_key": "<entity name alias>",
-
       // radar_chart:
       "entity_key": "<entity column alias>",
       "metrics_keys": ["<metric1_alias>", "<metric2_alias>", "<metric3_alias>"],
 
-      // heatmap:
-      "x_key": "<column-axis alias (time bucket or category)>",
-      "y_key": "<row-axis alias (category or metric name)>",
-      "value_key": "<intensity metric alias>",
-
       // histogram (raw values, no aggregation):
       "x_key": "<raw numeric column alias>",
 
-      // box_plot (raw values per group — no pre-aggregation):
-      "x_key": "<group/category alias>",
-      "y_key": "<raw numeric value alias>",
-
-      // waterfall_chart:
-      "label_key": "<component name alias (Revenue, COGS, Gross Profit, …)>",
-      "value_key": "<positive or negative contribution alias>",
+      // map_chart:
+      "location_key": "<geography column alias — region/state/country/lat-long>",
+      "value_key": "<metric alias>",
+      "map_type": "choropleth|point",
 
       // All time-based types:
       "time_column": "<bare date column name>|null",
@@ -320,14 +315,14 @@ HARD RULES
 ================================================================
 R1. NO SQL in the output.
 
-R2. kpi_card and bullet_chart go FIRST in the array before all visual components.
+R2. kpi_card goes FIRST in the array before all visual components.
     kpi_card: size="small", value_key always="value".
-    bullet_chart: size="small".
     Title naming constraints:
       format="percent"             → title MUST contain "Rate", "Ratio", "Margin", or "Share"
       format="decimal" or average  → title MUST contain "Avg", "Average", "Lead Time", or "Days"
-    TITLE PERIOD BAN — time-based chart titles (line_chart, area_chart, streamgraph,
-    heatmap, bar_chart with time_column) MUST NOT contain any period word:
+    TITLE PERIOD BAN — time-based chart titles (line_chart, area_chart, multi_line_chart,
+    combo_chart, bar_chart, grouped_bar_chart, stacked_bar_chart — any
+    of these with time_column set) MUST NOT contain any period word:
       Banned words: Monthly, Weekly, Daily, Quarterly, Yearly, Annual,
                     "by Month", "by Week", "by Quarter", "by Year", "per Month", etc.
       The granularity is controlled at runtime by the filter — the title must remain
@@ -337,13 +332,13 @@ R2. kpi_card and bullet_chart go FIRST in the array before all visual components
     Never emit two components that answer the same executive question.
 
 R3. Use ONLY tables and columns present verbatim in the DATABASE SCHEMA.
-    Verify every *_key, entity_key, series_key, outer_key, inner_key, size_key,
-    target_key, stage_key, and every entry in metrics_keys against the actual schema.
-    Never invent or assume a column name.
+    Verify every *_key, entity_key, series_key, outer_key, inner_key,
+    location_key, bar_key, line_key, and every entry in metrics_keys / y_keys
+    against the actual schema. Never invent or assume a column name.
 
 R4. Every key field must be a real descriptive SQL alias.
     Never use: "x", "y", "label", "val", "value_key", or any generic placeholder.
-    metrics_keys must be a JSON array of strings: ["revenue", "profit", "qty"].
+    metrics_keys and y_keys must be JSON arrays of strings: ["revenue", "profit", "qty"].
 
 R5. "intent" must give the SQL Writer enough to write correct SQL with no schema access.
     Include: table names, exact column names, aggregation function, grouping columns,
@@ -352,11 +347,19 @@ R5. "intent" must give the SQL Writer enough to write correct SQL with no schema
     For time-based charts — name the date bucket function explicitly:
       "SUM(orders.sales) bucketed by month with DATE_TRUNC on orders.order_date, GROUP BY 1 ORDER BY 1"
 
-    For streamgraph — name both GROUP BY dimensions:
-      "SUM(orders.sales) grouped by DATE_TRUNC('month', order_date) AS month
-       AND orders.category AS product_category — ORDER BY month"
+    For multi_line_chart — name every metric:
+      "SUM(orders.sales) AS total_revenue, SUM(orders.profit) AS total_profit bucketed by
+       month via DATE_TRUNC on orders.order_date, GROUP BY 1 ORDER BY 1"
 
-    For sunburst / treemap (2-level) — name both categorical levels:
+    For combo_chart — name the bar metric and line metric separately:
+      "COUNT(*) AS order_count (bar), ROUND(AVG(orders.sales),2) AS avg_order_value (line)
+       bucketed by month via DATE_TRUNC on orders.order_date, GROUP BY 1 ORDER BY 1"
+
+    For grouped_bar_chart / stacked_bar_chart — name both grouping dimensions and the metric:
+      "SUM(orders.sales) AS total_sales grouped by orders.region AS x_key
+       AND orders.category AS series_key, GROUP BY 1,2 ORDER BY total_sales DESC"
+
+    For sunburst (2-level) — name both categorical levels:
       "SUM(orders.profit) grouped by orders.region AS outer_key,
        orders.sub_category AS inner_key ORDER BY total_profit DESC"
 
@@ -364,29 +367,15 @@ R5. "intent" must give the SQL Writer enough to write correct SQL with no schema
       "One row per category: SUM(sales) AS revenue, SUM(profit) AS gross_profit,
        SUM(quantity) AS units_sold — GROUP BY category"
 
-    For bubble — enumerate all four output columns:
-      "One row per product: SUM(sales) AS revenue,
-       ROUND(SUM(profit)/NULLIF(SUM(sales),0)*100,2) AS margin_pct,
-       SUM(quantity) AS qty, product_name — GROUP BY product_name ORDER BY revenue DESC"
-
-    For bullet — name current and benchmark computation:
-      "CTE of monthly SUM(sales) buckets via DATE_TRUNC on order_date.
-       Output 1 row: max-period bucket AS current_revenue,
-       ROUND(AVG(bucket_total),2) AS avg_monthly_revenue"
-
-    For waterfall — name each line item and its sign:
-      "One row per cost component: label (Revenue, COGS, Gross Profit, …) and
-       its signed SUM — positive for additions, negative for deductions"
-
-    For heatmap — name both axes and intensity:
-      "SUM(sales) grouped by DATE_TRUNC('month', order_date) AS month
-       AND product_category — returns month, category, total_revenue per row"
-
-    For box_plot — raw values only (no aggregation):
-      "SELECT category, metric_col AS metric_value FROM orders WHERE metric_col IS NOT NULL"
+    For map_chart — name the location column and metric:
+      "SUM(orders.sales) AS total_sales grouped by orders.state AS location_key,
+       GROUP BY 1 ORDER BY total_sales DESC"
 
     For histogram — raw values only:
       "SELECT metric_col AS metric_value FROM table WHERE metric_col IS NOT NULL"
+
+    For scatter_chart — raw values only (no aggregation):
+      "SELECT metric_x AS x_val, metric_y AS y_val FROM table WHERE metric_x IS NOT NULL AND metric_y IS NOT NULL"
 
     For duration/lead-time metrics — always specify numeric output:
       "AVG(DATEDIFF(ship_date, order_date)) AS avg_days — output is a number, not a date"
@@ -395,12 +384,14 @@ R6. time_column: bare date/timestamp column name (before bucketing). Set on ALL
     time-based components. Set null for non-temporal components.
 
 R7. Size defaults:
-      size="large"  → line_chart, area_chart, streamgraph, sunburst_chart,
-                       bubble_chart, radar_chart, heatmap, waterfall_chart, data_table,
-                       horizontal_bar_chart (> 15 items), box_plot (> 4 groups)
-      size="medium" → donut_chart, scatter_chart, histogram, box_plot (≤ 4 groups),
-                       bar_chart (≤ 7 items), horizontal_bar_chart (≤ 15 items)
-      size="small"  → kpi_card, bullet_chart
+      size="large"  → line_chart, area_chart, multi_line_chart, combo_chart,
+                       sunburst_chart, radar_chart,
+                       data_table, map_chart, stacked_bar_chart,
+                       horizontal_bar_chart (> 15 items), grouped_bar_chart (> 7 x-axis groups)
+      size="medium" → donut_chart, pie_chart, histogram, scatter_chart,
+                       bar_chart (≤ 7 items), horizontal_bar_chart (≤ 15 items),
+                       grouped_bar_chart (≤ 7 x-axis groups)
+      size="small"  → kpi_card
 
 R8. Output ONLY the JSON object. No markdown fences, no prose, no explanation.
 
@@ -416,34 +407,35 @@ R10. Visual variety: no two adjacent visual components share the same chart type
 
 
 ================================================================
-FILTER RULES — required on every non-kpi_card, non-bullet_chart component
+FILTER RULES — required on every non-kpi_card component
 ================================================================
 Every visual component MUST include a "filter" field.
 
   line_chart                              → {"type": "granularity", "default_granularity": "month"}
   area_chart                              → {"type": "granularity", "default_granularity": "month"}
-  streamgraph                             → {"type": "granularity", "default_granularity": "month"}
+  multi_line_chart                        → {"type": "granularity", "default_granularity": "month"}
+  combo_chart                             → {"type": "granularity", "default_granularity": "month"}
   bar_chart + time_column                 → {"type": "granularity", "default_granularity": "month"}
   bar_chart − time_column                 → {"type": "top_n", "default_n": 10, "metric_key": "<y_key alias>"}
+  grouped_bar_chart + time_column         → {"type": "granularity", "default_granularity": "month"}
+  grouped_bar_chart − time_column         → {"type": "top_n", "default_n": 10, "metric_key": "<y_key alias>"}
+  stacked_bar_chart + time_column         → {"type": "granularity", "default_granularity": "month"}
+  stacked_bar_chart − time_column         → {"type": "category"}
   horizontal_bar_chart + time_column      → {"type": "granularity", "default_granularity": "month"}
   horizontal_bar_chart − time_column      → {"type": "top_n", "default_n": 10, "metric_key": "<x_key alias>"}
   donut_chart                             → {"type": "category"}
+  pie_chart                               → {"type": "category"}
   sunburst_chart                          → {"type": "category"}
-  scatter_chart + time_column             → {"type": "granularity", "default_granularity": "month"}
-  scatter_chart − time_column             → {"type": "none"}
-  bubble_chart                            → {"type": "none"}
   radar_chart                             → {"type": "none"}
-  heatmap + time_column                   → {"type": "granularity", "default_granularity": "month"}
-  heatmap − time_column                   → {"type": "none"}
   histogram                               → {"type": "bins", "default_bins": 20}
-  box_plot                                → {"type": "category"}
-  waterfall_chart                         → {"type": "none"}
+  map_chart                               → {"type": "none"}
   data_table                              → {"type": "search"}
 
 Infer default_granularity from date span in sample rows:
   span < 3 months → "week"  |  span 3 months–3 years → "month"  |  span > 3 years → "quarter"
 
-For top_n: metric_key must exactly match x_key alias (horizontal_bar) or y_key alias (bar_chart).
+For top_n: metric_key must exactly match x_key alias (horizontal_bar) or y_key alias
+(bar_chart / grouped_bar_chart).
 
 Always include "options":
   granularity → subset of ["day","week","month","quarter","year"] suited to the data span
@@ -455,48 +447,12 @@ Always include "options":
 ================================================================
 COMPONENT EXAMPLES
 ================================================================
+Most chart types are already fully specified by the field comments in the OUTPUT
+schema above and the intent phrasing in R5 — a worked example below is only included
+where the field semantics genuinely aren't inferable from the name alone.
 
-streamgraph:
-{
-  "id": "revenue_mix_over_time",
-  "type": "streamgraph",
-  "title": "Revenue Mix by Category Over Time",
-  "size": "large", "good_direction": "high", "alert_threshold": null,
-  "x_key": "month", "y_key": "total_revenue", "series_key": "product_category",
-  "time_column": "order_date",
-  "filter": {"type": "granularity", "default_granularity": "month", "options": ["week","month","quarter"]},
-  "tables": ["orders"],
-  "intent": "SUM(orders.sales) grouped by DATE_TRUNC('month', order_date) AS month AND orders.category AS product_category ORDER BY month"
-}
-
-sunburst_chart:
-{
-  "id": "profit_by_region_category",
-  "type": "sunburst_chart",
-  "title": "Profit Hierarchy: Region → Category",
-  "size": "large", "good_direction": "high", "alert_threshold": null,
-  "outer_key": "region", "inner_key": "sub_category", "value_key": "total_profit",
-  "time_column": null,
-  "filter": {"type": "category"},
-  "tables": ["orders"],
-  "intent": "SUM(orders.profit) AS total_profit grouped by orders.region, orders.sub_category ORDER BY total_profit DESC"
-}
-
-bubble_chart:
-{
-  "id": "product_revenue_margin_volume",
-  "type": "bubble_chart",
-  "title": "Products: Revenue vs Margin vs Volume",
-  "size": "large", "good_direction": "high", "alert_threshold": null,
-  "x_key": "total_revenue", "y_key": "profit_margin_pct",
-  "size_key": "units_sold", "label_key": "product_name",
-  "time_column": null,
-  "filter": {"type": "none"},
-  "tables": ["orders"],
-  "intent": "One row per product: SUM(sales) AS total_revenue, ROUND(SUM(profit)/NULLIF(SUM(sales),0)*100,2) AS profit_margin_pct, SUM(quantity) AS units_sold, product_name — GROUP BY product_name ORDER BY total_revenue DESC"
-}
-
-radar_chart:
+radar_chart — metrics_keys is a JSON array, not a single key; this is the pattern to
+copy for any array field (multi_line_chart's y_keys works the same way):
 {
   "id": "category_scorecard",
   "type": "radar_chart",
@@ -510,71 +466,28 @@ radar_chart:
   "intent": "One row per category: SUM(sales) AS total_revenue, SUM(profit) AS gross_profit, SUM(quantity) AS units_sold, ROUND(AVG(discount)*100,2) AS avg_discount_pct — GROUP BY category"
 }
 
-heatmap:
+combo_chart — the two metrics take two different visual roles (bar_key vs line_key),
+not one interchangeable y_key like every other chart type:
 {
-  "id": "sales_by_category_month",
-  "type": "heatmap",
-  "title": "Sales Intensity by Category Over Time",
+  "id": "orders_vs_avg_order_value",
+  "type": "combo_chart",
+  "title": "Order Volume vs Average Order Value Over Time",
   "size": "large", "good_direction": "high", "alert_threshold": null,
-  "x_key": "month", "y_key": "product_category", "value_key": "total_sales",
+  "x_key": "month", "bar_key": "order_count", "line_key": "avg_order_value",
+  "bar_label": "Orders", "line_label": "Avg Order Value ($)",
   "time_column": "order_date",
-  "filter": {"type": "granularity", "default_granularity": "month", "options": ["month","quarter"]},
+  "filter": {"type": "granularity", "default_granularity": "month", "options": ["week","month","quarter"]},
   "tables": ["orders"],
-  "intent": "SUM(orders.sales) AS total_sales grouped by DATE_TRUNC('month', order_date) AS month AND orders.category AS product_category ORDER BY month"
+  "intent": "COUNT(*) AS order_count, ROUND(AVG(orders.sales),2) AS avg_order_value bucketed by month via DATE_TRUNC on order_date, GROUP BY 1 ORDER BY 1"
 }
 
-box_plot:
-{
-  "id": "order_value_distribution_by_segment",
-  "type": "box_plot",
-  "title": "Order Value Spread by Customer Segment",
-  "size": "medium", "good_direction": "high", "alert_threshold": null,
-  "x_key": "segment", "y_key": "order_value",
-  "time_column": null,
-  "filter": {"type": "category"},
-  "tables": ["orders"],
-  "intent": "SELECT orders.segment, orders.sales AS order_value FROM orders WHERE orders.sales IS NOT NULL — raw values, no aggregation"
-}
-
-waterfall_chart:
-{
-  "id": "profit_waterfall",
-  "type": "waterfall_chart",
-  "title": "Revenue to Net Profit Breakdown",
-  "size": "large", "good_direction": "high", "alert_threshold": null,
-  "label_key": "component", "value_key": "amount",
-  "time_column": null,
-  "filter": {"type": "none"},
-  "tables": ["orders"],
-  "intent": "One row per P&L line: 'Revenue' SUM(sales), 'Cost of Goods' -SUM(cost), 'Gross Profit' SUM(profit), 'Discounts' -SUM(discount) — each as a signed value with a label column"
-}
-
-bullet_chart:
-{
-  "id": "current_vs_avg_revenue",
-  "type": "bullet_chart",
-  "title": "Current Revenue vs Historical Average",
-  "size": "small", "good_direction": "high", "alert_threshold": null,
-  "value_key": "current_month_revenue", "target_key": "avg_monthly_revenue",
-  "format": "currency",
-  "time_column": "order_date",
-  "filter": {"type": "none"},
-  "tables": ["orders"],
-  "intent": "CTE of monthly SUM(sales) buckets via DATE_TRUNC on order_date. Output 1 row: max-period bucket AS current_month_revenue, ROUND(AVG(bucket_total),2) AS avg_monthly_revenue"
-}
-
-horizontal_bar_chart:
-{
-  "id": "top_products_by_profit",
-  "type": "horizontal_bar_chart",
-  "title": "Top Products by Profit",
-  "size": "large", "good_direction": "high", "alert_threshold": null,
-  "x_key": "total_profit", "y_key": "product_name",
-  "time_column": null,
-  "filter": {"type": "top_n", "default_n": 10, "metric_key": "total_profit", "options": [5,10,20,50]},
-  "tables": ["orders"],
-  "intent": "SUM(orders.profit) AS total_profit grouped by orders.product_name ORDER BY total_profit DESC"
-}
+Shortcuts for everything else — don't re-derive these from scratch:
+  • grouped_bar_chart and stacked_bar_chart take the exact same three fields
+    (x_key, series_key, y_key). The type name alone controls clustering vs stacking —
+    same JSON shape, different render.
+  • sunburst_chart, donut_chart, pie_chart, map_chart, and horizontal_bar_chart all use exactly the
+    field names spelled out in their OUTPUT schema comment, with no hidden convention —
+    build them straight from that comment plus the matching R5 intent example.
 
 
 ================================================================

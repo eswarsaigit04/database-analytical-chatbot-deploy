@@ -49,14 +49,15 @@ def bar_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_c
     y_col_clean = y_col.lower().replace(" ", "_").replace("/", "_").replace("-", "_") if (y_col and y_col != "*") else ""
     
     agg_upper = agg.upper() if agg else "SUM"
-    use_distinct = (agg_upper == "COUNT")
 
     if agg_upper == "NONE":
         y_alias = y_col_clean if y_col_clean else "value"
+    elif agg_upper == "COUNT":
+        y_alias = "count"
     elif not y_col_clean:
-        y_alias = "distinct_count" if use_distinct else agg_upper.lower()
+        y_alias = agg_upper.lower()
     else:
-        y_alias = f"{y_col_clean}_distinct_count" if use_distinct else f"{y_col_clean}_{agg_upper.lower()}"
+        y_alias = f"{y_col_clean}_{agg_upper.lower()}"
 
     if quoted_schema and quoted_schema != "*":
         table_ref = f"{quoted_schema}.{quoted_table}"
@@ -66,15 +67,14 @@ def bar_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_c
     if agg_upper == "NONE":
         sql = f"SELECT {quoted_x} AS {q(x_alias)}, {quoted_y} AS {q(y_alias)} FROM {table_ref} ORDER BY {quoted_x} ASC LIMIT 200"
     else:
-        if use_distinct:
-            agg_expr = f"COUNT(DISTINCT {quoted_y})" if y_col != "*" else "COUNT(*)"
+        if agg_upper == "COUNT":
+            agg_expr = "COUNT(*)"
         else:
             agg_expr = f"{agg_upper}({quoted_y})" if y_col != "*" else f"{agg_upper}(*)"
         sql = f"SELECT {quoted_x} AS {q(x_alias)}, {agg_expr} AS {q(y_alias)} FROM {table_ref} GROUP BY {quoted_x} ORDER BY {quoted_x} ASC LIMIT 200"
 
     title_y = y_col if (y_col and y_col != "*") else "Items"
-    title_agg = "Distinct Count" if use_distinct else agg_upper.capitalize()
-    title = f"{title_agg} of {title_y} by {x_col}" if agg_upper != "NONE" else f"{title_y} by {x_col}"
+    title = f"{agg_upper.capitalize()} of {title_y} by {x_col}" if agg_upper != "NONE" else f"{title_y} by {x_col}"
 
     return {
         "sql": sql,
@@ -112,14 +112,15 @@ def pie_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_c
     y_col_clean = y_col.lower().replace(" ", "_").replace("/", "_").replace("-", "_") if (y_col and y_col != "*") else ""
     
     agg_upper = agg.upper() if agg else "SUM"
-    use_distinct = (agg_upper == "COUNT")
 
     if agg_upper == "NONE":
         y_alias = y_col_clean if y_col_clean else "value"
+    elif agg_upper == "COUNT":
+        y_alias = "count"
     elif not y_col_clean:
-        y_alias = "distinct_count" if use_distinct else agg_upper.lower()
+        y_alias = agg_upper.lower()
     else:
-        y_alias = f"{y_col_clean}_distinct_count" if use_distinct else f"{y_col_clean}_{agg_upper.lower()}"
+        y_alias = f"{y_col_clean}_{agg_upper.lower()}"
 
     if quoted_schema and quoted_schema != "*":
         table_ref = f"{quoted_schema}.{quoted_table}"
@@ -129,15 +130,14 @@ def pie_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_c
     if agg_upper == "NONE":
         sql = f"SELECT {quoted_x} AS {q(x_alias)}, {quoted_y} AS {q(y_alias)} FROM {table_ref} ORDER BY {q(y_alias)} DESC LIMIT 50"
     else:
-        if use_distinct:
-            agg_expr = f"COUNT(DISTINCT {quoted_y})" if y_col != "*" else "COUNT(*)"
+        if agg_upper == "COUNT":
+            agg_expr = "COUNT(*)"
         else:
             agg_expr = f"{agg_upper}({quoted_y})" if y_col != "*" else f"{agg_upper}(*)"
         sql = f"SELECT {quoted_x} AS {q(x_alias)}, {agg_expr} AS {q(y_alias)} FROM {table_ref} GROUP BY {quoted_x} ORDER BY {q(y_alias)} DESC LIMIT 50"
 
     title_y = y_col if (y_col and y_col != "*") else "Items"
-    title_agg = "Distinct Count" if use_distinct else agg_upper.capitalize()
-    title = f"{title_agg} of {title_y} by {x_col}" if agg_upper != "NONE" else f"{title_y} by {x_col}"
+    title = f"{agg_upper.capitalize()} of {title_y} by {x_col}" if agg_upper != "NONE" else f"{title_y} by {x_col}"
 
     return {
         "sql": sql,
