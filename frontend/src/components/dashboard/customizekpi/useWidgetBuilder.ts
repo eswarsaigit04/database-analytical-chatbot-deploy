@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, Dispatch, SetStateAction } from "react";
-import type { DashboardComponentType, DashboardComponentResult } from "@/lib/types";
+import type { DashboardComponentType, DashboardComponentResult, DashboardComponentSize } from "@/lib/types";
 import { ColMeta, isNumericCol as _isNumericCol, normaliseColumns, isValidColumnName, isIdCol, isAuditCol, applyL1GlobalFilter } from "./colHelpers";
 import { WIDGET_CONFIG } from "./widgetConfig";
 import { useApp } from "@/context/AppContext";
@@ -73,6 +73,9 @@ export interface BuilderState {
   histogramInterval: string;
   setHistogramInterval: (v: string) => void;
 
+  selectedSize: DashboardComponentSize;
+  setSelectedSize: (s: DashboardComponentSize) => void;
+
   saveGenerating: boolean;
   previewWidget: DashboardComponentResult | null;
   previewGenerating: boolean;
@@ -133,6 +136,7 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
   const [tableAggFunc, setTableAggFunc] = useState("COUNT");
 
   const [histogramInterval, setHistogramInterval] = useState("");
+  const [selectedSize, setSelectedSize] = useState<DashboardComponentSize>("medium");
   const [previewWidget, setPreviewWidget] = useState<DashboardComponentResult | null>(null);
   const [previewGenerating, setPreviewGenerating] = useState(false);
 
@@ -216,6 +220,7 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
     setTableAggFunc("COUNT");
     setDonutOperation("count");
     setDonutMeasureCol("");
+    setSelectedSize("medium");
     setPreviewWidget(null);
   };
 
@@ -283,8 +288,9 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
           : { db_id: dbId, db_type: dbType, schema_name: schemaName, table_name: selectedTable, columns: selectedCols.length > 0 ? selectedCols : ["*"], conditions: finalConditions }
       );
     } else {
-      const effectiveYCol = widgetType === "donut_chart" ? (donutMeasureCol || "*") : (selectedYCol || selectedValCol);
-      const effectiveAgg  = widgetType === "donut_chart" ? (donutMeasureCol ? "SUM" : "COUNT") : selectedAgg;
+      const isSliceChart   = widgetType === "donut_chart" || widgetType === "pie_chart";
+      const effectiveYCol  = isSliceChart ? (donutMeasureCol || "*") : (selectedYCol || selectedValCol);
+      const effectiveAgg   = isSliceChart ? (donutMeasureCol ? "SUM" : "COUNT") : selectedAgg;
       res = await buildWidget({
         db_id: dbId, db_type: dbType, schema_name: schemaName,
         widget_type: widgetType, table_name: selectedTable,
@@ -298,13 +304,18 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
     return { ...res.component, id: newId, icon: res.component.icon ?? (widgetType === "kpi_card" ? selectedIcon : undefined) };
   };
 
-  // Preview: builds and overwrites the same preview slot (never adds to the list)
+  // Preview: builds and overwrites the same preview slot (never adds to the list).
+  // Stamps the current size so the preview reflects the size chosen at that moment.
   const handlePreviewWidget = async () => {
     if (!selectedTable) return;
     setPreviewGenerating(true);
     try {
       const result = await _buildWidgetResult();
-      if (result) setPreviewWidget({ ...result, id: "builder_preview" });
+      if (result) setPreviewWidget({
+        ...result,
+        id:   "builder_preview",
+        size: widgetType === "kpi_card" ? "small" : selectedSize,
+      });
     } catch (err) {
       console.error("[previewWidget] exception:", err);
     } finally {
@@ -312,14 +323,15 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
     }
   };
 
-  // Save: builds widget, sends it directly to the dashboard, clears the preview slot
+  // Save: stamps the previewed widget with a fresh ID + chosen size, sends to dashboard
   const handleSaveWidget = async () => {
     if (!previewWidget) return;
     setSaveGenerating(true);
     try {
-      const result = {
+      const result: DashboardComponentResult = {
         ...previewWidget,
         id: `custom_${Date.now()}`,
+        size: widgetType === "kpi_card" ? "small" : selectedSize,
       };
       onWidgetCreated(result);
       resetSelections();
@@ -347,6 +359,7 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
     isRange, setIsRange, appliedConditions, setAppliedConditions, handleApplyCondition,
     tableAggMode, setTableAggMode, tableAggCol, setTableAggCol, tableAggFunc, setTableAggFunc,
     histogramInterval, setHistogramInterval,
+    selectedSize, setSelectedSize,
     saveGenerating, previewWidget, previewGenerating,
     totalRows: getTotalRows(),
     getKpiValCols, getXCols, getXColWarnings, getYCols, getTableCols, getDonutMeasureCols,

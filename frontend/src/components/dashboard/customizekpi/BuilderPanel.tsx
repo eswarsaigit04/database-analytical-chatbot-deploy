@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { Database, Save, Loader2, Eye, Info } from "lucide-react";
-import type { DashboardComponentType } from "@/lib/types";
+import type { DashboardComponentType, DashboardComponentSize } from "@/lib/types";
 import type { BuilderState } from "./useWidgetBuilder";
 import { ConfigureColumns } from "./configurecolumns";
 
@@ -94,7 +94,31 @@ export function BuilderPanel(s: Props) {
       {/* Step 3: Configure Columns */}
       {s.selectedTable && !tableEmpty && <ConfigureColumns {...s} />}
 
-      {/* Preview + Create buttons */}
+      {/* Step 4: Size — hidden for kpi_card (always small) */}
+      {s.selectedTable && !tableEmpty && s.widgetType !== "kpi_card" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <label style={{ fontSize: "0.7rem", fontWeight: 600, color: "var(--muted)" }}>4. Widget Size</label>
+          <div style={{ display: "flex", gap: 6 }}>
+            {(["small", "medium", "large"] as DashboardComponentSize[]).map(sz => (
+              <button
+                key={sz}
+                onClick={() => s.setSelectedSize(sz)}
+                style={{
+                  flex: 1, padding: "6px 0", borderRadius: 7, fontSize: "0.72rem", fontWeight: 600,
+                  border: s.selectedSize === sz ? "1.5px solid var(--primary)" : "1px solid rgba(0,0,0,0.12)",
+                  background: s.selectedSize === sz ? "var(--primary-bg, rgba(99,102,241,0.08))" : "#ffffff",
+                  color: s.selectedSize === sz ? "var(--primary)" : "var(--muted)",
+                  cursor: "pointer", transition: "all 0.15s",
+                }}
+              >
+                {sz.charAt(0).toUpperCase() + sz.slice(1)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Preview + Save buttons */}
       <div style={{ display: "flex", gap: 8 }}>
         <button
           onClick={s.handlePreviewWidget}
@@ -133,7 +157,7 @@ export function BuilderPanel(s: Props) {
       <div style={{ display: "flex", alignItems: "flex-start", gap: 6, padding: "6px 8px", borderRadius: 6, background: "rgba(99,102,241,0.04)", border: "1px solid rgba(99,102,241,0.1)" }}>
         <Info size={11} style={{ color: "var(--primary, #6366f1)", flexShrink: 0, marginTop: 1 }} />
         <span style={{ fontSize: "0.63rem", color: "var(--muted)", lineHeight: 1.45 }}>
-          Click <strong style={{ color: "var(--foreground)" }}>Preview</strong> to see how the widget will look. If it looks good, click <strong style={{ color: "var(--foreground)" }}>Create</strong> to add it to your dashboard.
+          Click <strong style={{ color: "var(--foreground)" }}>Preview</strong> to see how the widget will look. Choose a size, then click <strong style={{ color: "var(--foreground)" }}>Save</strong> to add it to your dashboard.
         </span>
       </div>
     </div>

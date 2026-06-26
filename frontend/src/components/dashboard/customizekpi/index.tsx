@@ -1,13 +1,10 @@
 "use client";
 import React, { useState } from "react";
 import { X, Settings, XCircle } from "lucide-react";
-import type { DashboardComponentResult, DashboardComponentType, DashboardComponentSize, KpiReview } from "@/lib/types";
+import type { DashboardComponentResult, KpiReview } from "@/lib/types";
 import { RejectedKpiTab } from "../dynamic/RejectedKpiTab";
-import { previewChart } from "@/lib/api/dashboard";
-import { useApp } from "@/context/AppContext";
 import { useWidgetBuilder } from "./useWidgetBuilder";
 import { BuilderPanel } from "./BuilderPanel";
-import { WidgetList } from "./WidgetList";
 import { PreviewPanel } from "./PreviewPanel";
 
 interface CustomizeKpiModalProps {
@@ -18,8 +15,6 @@ interface CustomizeKpiModalProps {
   schemaName:          string;
   onClose:             () => void;
   onSave:              (selectedIds: Set<string>, updatedComponents: DashboardComponentResult[]) => void;
-  // Called immediately when Create is clicked — syncs the new widget to the
-  // main dashboard list without closing the modal
   onWidgetAdded?:      (widget: DashboardComponentResult) => void;
   reviewMode?:         boolean;
   kpiReviews?:         Record<string, KpiReview>;
@@ -32,78 +27,27 @@ export function CustomizeKpiModal({
   onClose, onSave, onWidgetAdded,
   reviewMode = false, kpiReviews = {}, onRestoreKpi, onToggleReviewMode,
 }: CustomizeKpiModalProps) {
-  const { orgId } = useApp();
-
   const [activeTab, setActiveTab] = useState<"customize" | "rejected">("customize");
-  const [localComponents, setLocalComponents] = useState<DashboardComponentResult[]>(() => components.map(c => ({ ...c })));
-  const [localSelectedIds, setLocalSelectedIds] = useState<Set<string>>(() => new Set(selectedIds));
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [runningQueries, setRunningQueries] = useState<Record<string, boolean>>({});
-  // IDs saved via the builder Save button — kept in localComponents/localSelectedIds for
-  // correct modal-close sync, but filtered from the preview panel so the panel stays clean
-  const [justSavedIds, setJustSavedIds] = useState<Set<string>>(new Set());
 
   const builder = useWidgetBuilder({
     dbId, dbType, schemaName,
     onWidgetCreated: (widget) => {
-      // Track the saved ID so we can hide it from the preview panel
-      setJustSavedIds(prev => { const next = new Set(prev); next.add(widget.id); return next; });
-      // Keep localComponents + localSelectedIds in sync so modal-close doesn't wipe the widget
-      setLocalComponents(prev => [...prev, widget]);
-      setLocalSelectedIds(prev => { const next = new Set(prev); next.add(widget.id); return next; });
-      // Add to main dashboard immediately
       onWidgetAdded?.(widget);
     },
   });
 
-  const toggleSelect = (id: string) => {
-    setLocalSelectedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        if (next.size <= 1) return prev;
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
+  const handleClose = () => {
+    // Pass original props back — handleSaveCustomization merge logic preserves any
+    // custom widgets already added to the dashboard via handleWidgetAdded
+    onSave(selectedIds, components);
+    onClose();
   };
 
-  const handleTitleChange  = (id: string, v: string) => setLocalComponents(prev => prev.map(c => c.id === id ? { ...c, title: v } : c));
-  const handleTypeChange   = (id: string, t: DashboardComponentType) => setLocalComponents(prev => prev.map(c => c.id === id ? { ...c, type: t } : c));
-  const handleSizeChange   = (id: string, s: DashboardComponentSize) => setLocalComponents(prev => prev.map(c => c.id === id ? { ...c, size: s } : c));
-  const handleSqlChange    = (id: string, sql: string) => setLocalComponents(prev => prev.map(c => c.id === id ? { ...c, _sql: sql } : c));
-  const handleFormatChange = (id: string, fmt: "number" | "currency" | "percent" | "decimal") => setLocalComponents(prev => prev.map(c => c.id === id ? { ...c, kpi_format: fmt } : c));
-  const handleIconChange   = (id: string, icon: string) => setLocalComponents(prev => prev.map(c => c.id === id ? { ...c, icon } : c));
-
-  const handleDeleteWidget = (id: string) => {
-    setLocalComponents(prev => prev.filter(c => c.id !== id));
-    setLocalSelectedIds(prev => { const next = new Set(prev); next.delete(id); return next; });
-    if (editingId === id) setEditingId(null);
-  };
-
-  const runQueryPreview = async (id: string) => {
-    const comp = localComponents.find(c => c.id === id);
-    if (!comp) return;
-    setRunningQueries(prev => ({ ...prev, [id]: true }));
-    try {
-      const res = await previewChart({ db_id: dbId, db_type: dbType, schema_name: schemaName, component: comp, type: comp.type });
-      if (res.success && res.component) {
-        setLocalComponents(prev => prev.map(c => c.id === id ? { ...c, kpi_value: res.component?.kpi_value, kpi_format: res.component?.kpi_format, plotly_html: res.component?.plotly_html, table_data: res.component?.table_data, table_columns: res.component?.table_columns, error: null } : c));
-      } else {
-        setLocalComponents(prev => prev.map(c => c.id === id ? { ...c, error: res.message || "Failed to execute query." } : c));
-      }
-    } catch (err) {
-      setLocalComponents(prev => prev.map(c => c.id === id ? { ...c, error: String(err) } : c));
-    } finally {
-      setRunningQueries(prev => ({ ...prev, [id]: false }));
-    }
-  };
-
+  const rejectedCount = components.filter(c => kpiReviews[c.id]?.status === "rejected").length;
 
   return (
     <div
-      onClick={() => { onSave(localSelectedIds, localComponents); onClose(); }}
+      onClick={handleClose}
       style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(15,23,42,0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, animation: "fadeIn 0.2s ease-out" }}
     >
       <div
@@ -116,10 +60,8 @@ export function CustomizeKpiModal({
             <span style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--foreground)" }}>
               Configure &amp; Customize Dashboard Widgets
             </span>
-            {/* Tabs */}
             <div style={{ display: "flex", gap: 0 }}>
               {(["customize", "rejected"] as const).map(tab => {
-                const rejectedCount = localComponents.filter(c => kpiReviews[c.id]?.status === "rejected").length;
                 const isActive = activeTab === tab;
                 return (
                   <button
@@ -159,48 +101,31 @@ export function CustomizeKpiModal({
                 </div>
               </div>
             )}
-            <button onClick={() => { onSave(localSelectedIds, localComponents); onClose(); }} style={{ background: "rgba(0,0,0,0.05)", border: "none", borderRadius: "50%", width: 28, height: 28, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--muted)", transition: "background 0.15s" }}>
+            <button onClick={handleClose} style={{ background: "rgba(0,0,0,0.05)", border: "none", borderRadius: "50%", width: 28, height: 28, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--muted)", transition: "background 0.15s" }}>
               <X size={14} />
             </button>
           </div>
         </div>
 
-        {/* Rejected tab body */}
+        {/* Rejected tab */}
         {activeTab === "rejected" && (
           <div style={{ flex: 1, display: "flex", overflow: "hidden", minHeight: 0 }}>
-            <RejectedKpiTab components={localComponents} kpiReviews={kpiReviews} onRestore={onRestoreKpi ?? (() => {})} />
+            <RejectedKpiTab components={components} kpiReviews={kpiReviews} onRestore={onRestoreKpi ?? (() => {})} />
           </div>
         )}
 
-        {/* Customize tab body */}
+        {/* Customize tab */}
         {activeTab === "customize" && (
           <div style={{ flex: 1, display: "flex", overflow: "hidden", minHeight: 0 }}>
-            {/* Left panel */}
-            <div style={{ width: 380, flexShrink: 0, borderRight: "1px solid rgba(0,0,0,0.08)", background: "#f8f9fb", display: "flex", flexDirection: "column", overflowY: "auto", padding: "16px", gap: 16 }}>
+            {/* Left panel — builder only */}
+            <div style={{ width: 400, flexShrink: 0, borderRight: "1px solid rgba(0,0,0,0.08)", background: "#f8f9fb", display: "flex", flexDirection: "column", overflowY: "auto", padding: "16px" }}>
               <BuilderPanel {...builder} />
-              <WidgetList
-                localComponents={localComponents}
-                localSelectedIds={localSelectedIds}
-                editingId={editingId}
-                runningQueries={runningQueries}
-                onToggleSelect={toggleSelect}
-                onSetEditingId={setEditingId}
-                onTitleChange={handleTitleChange}
-                onTypeChange={handleTypeChange}
-                onSizeChange={handleSizeChange}
-                onSqlChange={handleSqlChange}
-                onFormatChange={handleFormatChange}
-                onIconChange={handleIconChange}
-                onRunQuery={runQueryPreview}
-                onDelete={handleDeleteWidget}
-              />
             </div>
 
-            {/* Right panel */}
+            {/* Right panel — live preview */}
             <PreviewPanel previewWidget={builder.previewWidget} onClearPreview={builder.clearPreview} />
           </div>
         )}
-
       </div>
     </div>
   );

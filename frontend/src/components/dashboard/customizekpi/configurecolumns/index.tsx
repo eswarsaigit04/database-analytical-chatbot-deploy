@@ -93,8 +93,8 @@ export function ConfigureColumns(s: Props) {
             />
       )}
 
-      {/* Donut: optional value column — slices sized by SUM(col) if selected, COUNT(*) otherwise */}
-      {s.widgetType === "donut_chart" && xCols.length > 0 && (
+      {/* Donut / Pie: optional value column — slices sized by SUM(col) if selected, COUNT(*) otherwise */}
+      {(s.widgetType === "donut_chart" || s.widgetType === "pie_chart") && xCols.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <label style={{ fontSize: "0.7rem", fontWeight: 600, color: "var(--foreground)" }}>
             Value Column

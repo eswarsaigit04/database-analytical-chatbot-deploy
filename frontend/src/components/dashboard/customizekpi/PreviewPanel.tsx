@@ -1,10 +1,16 @@
 "use client";
-import React from "react";
 import { X, Eye } from "lucide-react";
-import type { DashboardComponentResult } from "@/lib/types";
+import type { DashboardComponentResult, DashboardComponentSize } from "@/lib/types";
 import { KpiCard } from "../dynamic/KpiCard";
 import { DynamicChart } from "../dynamic/DynamicChart";
 import { DynamicDataTable } from "../dynamic/DynamicDataTable";
+
+// Mirrors dashboard's 4-col grid: small=1col, medium=2col, large=4col
+const SIZE_WIDTH: Record<DashboardComponentSize, string> = {
+  small:  "25%",
+  medium: "50%",
+  large:  "100%",
+};
 
 interface Props {
   previewWidget?: DashboardComponentResult | null;
@@ -12,6 +18,8 @@ interface Props {
 }
 
 export function PreviewPanel({ previewWidget, onClearPreview }: Props) {
+  // Size is stamped onto previewWidget when Preview is clicked — not live
+  const effectiveSize: DashboardComponentSize = (previewWidget?.size as DashboardComponentSize) ?? "medium";
   return (
     <div style={{
       flex: 1, overflowY: "auto", padding: "24px",
@@ -36,6 +44,9 @@ export function PreviewPanel({ previewWidget, onClearPreview }: Props) {
               <span style={{ fontSize: "0.6rem", color: "var(--muted)", background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.15)", borderRadius: 99, padding: "1px 7px" }}>
                 not saved yet
               </span>
+              <span style={{ fontSize: "0.6rem", fontWeight: 600, color: "var(--primary)", background: "rgba(99,102,241,0.06)", border: "1px solid rgba(99,102,241,0.15)", borderRadius: 99, padding: "1px 7px" }}>
+                {effectiveSize}
+              </span>
               <button
                 onClick={onClearPreview}
                 title="Clear preview"
@@ -44,7 +55,7 @@ export function PreviewPanel({ previewWidget, onClearPreview }: Props) {
                 <X size={13} />
               </button>
             </div>
-            <div style={{ borderRadius: 10, overflow: "hidden", border: "1.5px dashed rgba(99,102,241,0.3)" }}>
+            <div style={{ width: SIZE_WIDTH[effectiveSize], minWidth: 180, transition: "width 0.25s ease", borderRadius: 10, overflow: "hidden", border: "1.5px dashed rgba(99,102,241,0.3)" }}>
               {previewWidget.type === "kpi_card" ? (
                 <KpiCard title={previewWidget.title} value={previewWidget.kpi_value} format={previewWidget.kpi_format} error={previewWidget.error} icon={previewWidget.icon} />
               ) : previewWidget.type === "data_table" ? (
