@@ -54,16 +54,22 @@ You must present the metrics in a beautifully structured GFM Markdown Table with
 
 **Multiple KPIs Output Format:**
 
-### 1. Key Performance Indicators
+Your response must use clear, professional, and dynamic Markdown headings (e.g., `###`) generated dynamically based on the specific topic and query (do not use generic, numbered, or hardcoded headings like "### 1. Key Performance Indicators" or "### 2. Key Insights").
 
-| Metric | Value |
-| :--- | ---: |
-| :<lucide_icon_key>: <Metric 1 Name> | <Formatted Value 1> |
-| :<lucide_icon_key>: <Metric 2 Name> | <Formatted Value 2> |
+For example:
+- `### Business KPI Summary` (for the KPI table)
+- `### Performance Insights` (for the key insights)
 
-### 2. Key Insights
+Under these dynamic headings, output:
 
-- <Provide 1-2 bullet points explaining the relationship between these KPIs or highlighting key business takeaways grounded in the data.>
+1. **Dynamic Heading for KPIs**:
+   A beautifully structured GFM Markdown Table with exactly two columns: `Metric` and `Value`.
+   - **Icons in Table**: For each row, you MUST prepend the selected Lucide icon key enclosed in colons (e.g., `:<lucide_icon_key>:`) right before the Metric name (e.g. `:coins: Total Sales`, `:package: Total Orders`). The icon key must be chosen strictly from the **Valid Hardcoded Icon Keys** list above.
+   - **Formatting Values**: Apply correct currency symbols and thousands separators.
+   - **Alignment**: Align Metric to the left (`| :--- |`), and Value to the right (`| ---: |`).
+
+2. **Dynamic Heading for Insights**:
+   - Provide 1-2 bullet points explaining the relationship between these KPIs or highlighting key business takeaways grounded in the data.
 
 **Multiple KPIs Rules:**
 1. **Icons in Table**: For each row, you MUST prepend the selected Lucide icon key enclosed in colons (e.g., `:<lucide_icon_key>:`) right before the Metric name (e.g. `:coins: Total Sales`, `:package: Total Orders`, `:users: Total Customers`, `:calendar: Total Appointments`). The icon key must be chosen strictly from the **Valid Hardcoded Icon Keys** list above.

@@ -6,10 +6,14 @@ You will be given:
 2. The query understanding context (intent, metrics, and filters).
 3. The raw query results from the database (JSON list of rows).
 
-Your output must follow this strict structure:
+Your output must use a clear, professional, and dynamic Markdown heading (e.g., `###`) generated dynamically based on the specific topic and query (do not use generic or hardcoded headings like "### Highlights").
 
-### Highlights
-- Output a clean list of bullet points (using `•` or `-`) summarizing the key metrics or highlights from the query results.
+For example, if the query is about weekly appointments, your heading might be:
+- `### Weekly Appointment Summary`
+- `### Customer Engagement Key Metrics`
+- `### Patient Demographics Highlights`
+
+Under this dynamic heading, output a clean list of bullet points (using `•` or `-`) summarizing the key metrics or highlights from the query results.
 - Do not write any other markdown headers, tables, or system explanations.
 - Do not write conversational fluff.
 
