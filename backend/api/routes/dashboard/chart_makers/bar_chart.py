@@ -59,12 +59,18 @@ def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
         }
 
         fig = px.bar(df, x=x_key, y=y_key, labels=labels, color_discrete_sequence=["#6366f1"])
+        
+        x_col_type = df[x_key].dtype
+        xaxis_opts = dict(showgrid=True, gridcolor="rgba(0,0,0,0.05)")
+        if pd.api.types.is_object_dtype(x_col_type) or pd.api.types.is_string_dtype(x_col_type):
+            xaxis_opts["type"] = "category"
+
         fig.update_layout(
             template="plotly_white",
             margin=dict(l=40, r=20, t=20, b=40),
             hovermode="x unified",
-            xaxis=dict(showgrid=True, gridcolor="rgba(0,0,0,0.05)"),
-            yaxis=dict(showgrid=True, gridcolor="rgba(0,0,0,0.05)"),
+            xaxis=xaxis_opts,
+            yaxis=dict(showgrid=True, gridcolor="rgba(0,0,0,0.05)", type="linear"),
         )
         html = fig.to_html(include_plotlyjs="cdn", full_html=False, config={"responsive": True})
         logger.info(f"[bar-chart] SUCCESS id='{comp.get('id')}' title='{comp.get('title')}' rows={len(df)}")
