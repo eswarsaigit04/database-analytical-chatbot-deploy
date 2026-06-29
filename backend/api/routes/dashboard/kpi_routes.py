@@ -27,7 +27,9 @@ def build_widget():
     data        = request.get_json() or {}
     org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
     db_id       = data.get("db_id", "")
-    db_type     = data.get("db_type", "postgresql")
+    db_type     = data.get("db_type", "postgresql").lower()
+    if db_type == "postgres":
+        db_type = "postgresql"
     schema_name = data.get("schema_name", "public")
     widget_type = data.get("widget_type", "bar_chart")
     table_name  = data.get("table_name", "")
@@ -51,12 +53,12 @@ def build_widget():
         target = next((t for t in tables if t.get("table_name") == table_name), None)
         columns_context = target.get("columns", []) if target else []
 
-        if widget_type == "kpi_card" and db_type in ("postgresql", "mysql"):
+        if widget_type == "kpi_card":
             # Bypass LLM and use local query generator
-            if db_type == "postgresql":
-                from .custom_queries.custom_postgres import kpi_query_generator
-            else:
+            if db_type == "mysql":
                 from .custom_queries.custom_mysql import kpi_query_generator
+            else:
+                from .custom_queries.custom_postgres import kpi_query_generator
 
             sql = kpi_query_generator(
                 table_name=table_name,
@@ -81,12 +83,12 @@ def build_widget():
                 "value_key":   "value",
                 "icon":        icon or "activity",
             }
-        elif widget_type == "bar_chart" and db_type in ("postgresql", "mysql"):
+        elif widget_type == "bar_chart":
             # Bypass LLM and use local query generator for bar chart
-            if db_type == "postgresql":
-                from .custom_queries.custom_postgres import bar_chart_query_generator
-            else:
+            if db_type == "mysql":
                 from .custom_queries.custom_mysql import bar_chart_query_generator
+            else:
+                from .custom_queries.custom_postgres import bar_chart_query_generator
 
             spec = bar_chart_query_generator(
                 table_name=table_name,
@@ -108,12 +110,12 @@ def build_widget():
                 "value_key":   None,
                 "icon":        None,
             }
-        elif widget_type == "histogram" and db_type in ("postgresql", "mysql"):
+        elif widget_type == "histogram":
             # Bypass LLM and use local query generator for histogram
-            if db_type == "postgresql":
-                from .custom_queries.custom_postgres import histogram_query_generator
-            else:
+            if db_type == "mysql":
                 from .custom_queries.custom_mysql import histogram_query_generator
+            else:
+                from .custom_queries.custom_postgres import histogram_query_generator
 
             try:
                 interval_val = float(interval)
@@ -146,12 +148,12 @@ def build_widget():
                 "icon":        None,
                 "cleaning_config": {"max_categorical_cardinality": 999999},
             }
-        elif widget_type == "line_chart" and db_type in ("postgresql", "mysql"):
+        elif widget_type == "line_chart":
             # Bypass LLM and use local query generator for line chart
-            if db_type == "postgresql":
-                from .custom_queries.custom_postgres import line_chart_query_generator
-            else:
+            if db_type == "mysql":
                 from .custom_queries.custom_mysql import line_chart_query_generator
+            else:
+                from .custom_queries.custom_postgres import line_chart_query_generator
 
             spec = line_chart_query_generator(
                 table_name=table_name,
@@ -173,12 +175,12 @@ def build_widget():
                 "value_key":   None,
                 "icon":        None,
             }
-        elif widget_type in ("donut_chart", "pie_chart") and db_type in ("postgresql", "mysql"):
+        elif widget_type in ("donut_chart", "pie_chart"):
             # Bypass LLM and use local query generator for donut/pie chart
-            if db_type == "postgresql":
-                from .custom_queries.custom_postgres import pie_chart_query_generator
-            else:
+            if db_type == "mysql":
                 from .custom_queries.custom_mysql import pie_chart_query_generator
+            else:
+                from .custom_queries.custom_postgres import pie_chart_query_generator
 
             spec = pie_chart_query_generator(
                 table_name=table_name,
@@ -201,32 +203,7 @@ def build_widget():
                 "icon":        None,
             }
         else:
-            # 2. LLM generates full component spec (SQL + axis keys + title)
-            spec = kpi_agent.build_from_selections(
-                widget_type=widget_type,
-                table_name=table_name,
-                schema_name=schema_name,
-                db_type=db_type,
-                x_col=x_col,
-                y_col=y_col,
-                agg=agg,
-                columns_context=columns_context,
-            )
-
-            # 3. Build a component dict that _execute_component understands
-            comp_id = f"custom_{int(time.time() * 1000)}"
-            comp = {
-                "id":          comp_id,
-                "type":        spec.get("type", widget_type),
-                "title":       spec.get("title", f"{table_name} {widget_type}"),
-                "size":        "small" if widget_type == "kpi_card" else "medium",
-                "_sql":        spec.get("sql", ""),
-                "x_key":       spec.get("x_key"),
-                "y_key":       spec.get("y_key"),
-                "label_key":   spec.get("label_key"),
-                "value_key":   spec.get("value_key"),
-                "icon":        spec.get("icon"),
-            }
+            return jsonify({"success": False, "message": f"Unsupported widget type: {widget_type}"}), 400
 
         if not comp["_sql"]:
             return jsonify({"success": False, "message": "SQL query was not generated"}), 500
