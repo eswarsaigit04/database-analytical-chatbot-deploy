@@ -355,7 +355,9 @@ def build_custom_table():
     data = request.get_json() or {}
     org_id = getattr(g, "org_id", None) or data.get("org_id", "default")
     db_id = data.get("db_id", "")
-    db_type = data.get("db_type", "postgresql")
+    db_type = data.get("db_type", "postgresql").lower()
+    if db_type == "postgres":
+        db_type = "postgresql"
     schema_name = data.get("schema_name", "public")
     table_name = data.get("table_name", "")
     columns = data.get("columns", [])
