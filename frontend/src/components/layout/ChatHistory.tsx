@@ -156,7 +156,12 @@ export default function ChatHistory({ activeId, onSelect, onNewChat, refreshKey,
           return (
             <div
               key={c.conversation_id}
-              onClick={() => !isEditing && onSelect(c.conversation_id)}
+              onClick={(e) => {
+                if (!isEditing) {
+                  onSelect(c.conversation_id);
+                  e.currentTarget.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+              }}
               style={{
                 display: "flex", alignItems: "center", gap: 7,
                 padding: "8px 10px", borderRadius: 8, cursor: isEditing ? "default" : "pointer",
