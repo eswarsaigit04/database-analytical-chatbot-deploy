@@ -24,6 +24,22 @@ export default function ChatHistory({ activeId, onSelect, onNewChat, refreshKey,
   const [confirmState, setConfirmState] = useState<ConfirmDialogState>(CONFIRM_CLOSED);
   const { toast, showToast, clearToast } = useToast();
 
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    sessionStorage.setItem("sidebar_scroll", String(e.currentTarget.scrollTop));
+  };
+
+  // Restore scroll position when list loads
+  useEffect(() => {
+    if (!loading && convs.length > 0) {
+      const saved = sessionStorage.getItem("sidebar_scroll");
+      if (saved && listRef.current) {
+        listRef.current.scrollTop = parseInt(saved, 10);
+      }
+    }
+  }, [loading, convs]);
+
   // Only re-fetch when refreshKey actually increments (new chat created)
   // Initialize to current value so mounting never triggers a reload
   const prevRefreshKey = useRef<number | undefined>(refreshKey);
@@ -138,7 +154,11 @@ export default function ChatHistory({ activeId, onSelect, onNewChat, refreshKey,
       </div>
 
       {/* List */}
-      <div style={{ flex: 1, overflowY: "auto", padding: "3px 8px 12px" }}>
+      <div
+        ref={listRef}
+        onScroll={handleScroll}
+        style={{ flex: 1, overflowY: "auto", padding: "3px 8px 12px" }}
+      >
         {loading ? (
           <div style={{ display: "flex", justifyContent: "center", padding: 20 }}>
             <Loader2 size={15} className="spin" style={{ color: "var(--primary)" }} />
@@ -159,7 +179,14 @@ export default function ChatHistory({ activeId, onSelect, onNewChat, refreshKey,
               onClick={(e) => {
                 if (!isEditing) {
                   onSelect(c.conversation_id);
-                  e.currentTarget.scrollIntoView({ behavior: "smooth", block: "start" });
+                  const container = listRef.current;
+                  if (container) {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const containerRect = container.getBoundingClientRect();
+                    const targetScroll = container.scrollTop + (rect.top - containerRect.top);
+                    sessionStorage.setItem("sidebar_scroll", String(targetScroll));
+                    container.scrollTop = targetScroll;
+                  }
                 }
               }}
               style={{
