@@ -513,6 +513,14 @@ def get_eligible_columns():
                 if is_numeric(col_type):
                     y_axis_eligible.append(col_name)
 
+            elif widget_type in ("histogram", "histogram_chart"):
+                # X-axis: only numeric columns
+                if is_numeric(col_type):
+                    x_axis_eligible.append(col_name)
+                # Y-axis: only numeric columns
+                if is_numeric(col_type):
+                    y_axis_eligible.append(col_name)
+
             elif widget_type in ("line", "line_chart"):
                 # Y-axis: only numeric columns
                 if is_numeric(col_type):

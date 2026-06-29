@@ -5,9 +5,11 @@ interface Props {
   value: string;
   onChange: (v: string) => void;
   suggested?: string;
+  minValue?: string | number;
+  maxValue?: string | number;
 }
 
-export function BinSizeInput({ value, onChange, suggested }: Props) {
+export function BinSizeInput({ value, onChange, suggested, minValue, maxValue }: Props) {
   const isAutoFilled = suggested && value === suggested;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -30,6 +32,12 @@ export function BinSizeInput({ value, onChange, suggested }: Props) {
         placeholder={suggested ? `Suggested: ${suggested}` : "e.g. 5 or 10"}
         style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none" }}
       />
+      {(minValue !== undefined || maxValue !== undefined) && (
+        <div style={{ fontSize: "0.65rem", color: "var(--muted)", marginTop: 1, display: "flex", gap: 12 }}>
+          {minValue !== undefined && minValue !== "" && <span><strong>Min:</strong> {minValue}</span>}
+          {maxValue !== undefined && maxValue !== "" && <span><strong>Max:</strong> {maxValue}</span>}
+        </div>
+      )}
     </div>
   );
 }

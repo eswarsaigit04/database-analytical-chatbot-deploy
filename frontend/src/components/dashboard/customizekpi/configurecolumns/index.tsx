@@ -147,13 +147,18 @@ export function ConfigureColumns(s: Props) {
       )}
 
       {/* Histogram bin size */}
-      {dropdowns.includes("bin_size") && (
-        <BinSizeInput
-          value={s.histogramInterval}
-          onChange={s.setHistogramInterval}
-          suggested={s.suggestedHistogramInterval}
-        />
-      )}
+      {dropdowns.includes("bin_size") && (() => {
+        const xCol = s.getXCols().find(c => c.name === s.selectedXCol);
+        return (
+          <BinSizeInput
+            value={s.histogramInterval}
+            onChange={s.setHistogramInterval}
+            suggested={s.suggestedHistogramInterval}
+            minValue={xCol?.min_value}
+            maxValue={xCol?.max_value}
+          />
+        );
+      })()}
 
       {/* Data table — full custom UI */}
       {s.widgetType === "data_table" && (
