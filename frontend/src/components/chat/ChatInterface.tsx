@@ -300,6 +300,7 @@ export default function ChatInterface({
   const [recsLoading, setRecsLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const isSwitchingRef = useRef(false);
 
   const [showSourcePicker, setShowSourcePicker] = useState(false);
   const sourcePickerRef = useRef<HTMLDivElement>(null);
@@ -356,6 +357,8 @@ export default function ChatInterface({
       return;
     }
 
+    isSwitchingRef.current = true;
+    setMessages([]); // Clear messages immediately to show a blank chat UI
     streamTokenRef.current++;
     const tokenAtLoad = streamTokenRef.current;
     setLoading(false);
@@ -366,7 +369,11 @@ export default function ChatInterface({
     if (!conversationId) { setMessages([WELCOME_MESSAGE]); return; }
 
     const cached = _msgCache.get(conversationId);
-    if (cached) { setMessages(cached); return; }
+    if (cached) {
+      setMessages(cached);
+      setHistoryLoading(false);
+      return;
+    }
 
     const mapMessages = (raw: any[]): Message[] =>
       raw.map((m: any) => ({
@@ -440,7 +447,14 @@ export default function ChatInterface({
     };
   }, [conversationId]);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, progress]);
+  useEffect(() => {
+    if (isSwitchingRef.current) {
+      endRef.current?.scrollIntoView({ behavior: "auto" });
+      isSwitchingRef.current = false;
+    } else {
+      endRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, progress]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -693,10 +707,7 @@ export default function ChatInterface({
       <div style={{ flex: 1, display: "flex", flexDirection: "column", height: "100%", minWidth: 0, transition: "all 0.4s cubic-bezier(0.4,0,0.2,1)" }}>
 
         {historyLoading ? (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>
-            <Loader2 size={28} className="spin" style={{ color: "var(--primary)" }} />
-            <p style={{ fontSize: "0.85rem", color: "var(--muted)", margin: 0 }}>Loading conversation…</p>
-          </div>
+          <div style={{ flex: 1 }} />
         ) : isWelcomeOnly ? (
           <WelcomeScreen
             onSelectPrompt={prompt => {
