@@ -448,6 +448,7 @@ export default function ChatInterface({
   }, [conversationId]);
 
   useEffect(() => {
+    if (messages.length === 0) return;
     if (isSwitchingRef.current) {
       endRef.current?.scrollIntoView({ behavior: "auto" });
       isSwitchingRef.current = false;
