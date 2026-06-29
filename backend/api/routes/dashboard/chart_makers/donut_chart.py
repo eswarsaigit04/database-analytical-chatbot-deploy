@@ -62,8 +62,8 @@ def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
                      color_discrete_sequence=px.colors.qualitative.Pastel)
         fig.update_layout(
             template="plotly_white",
-            margin=dict(l=40, r=40, t=30, b=50),
-            legend=dict(orientation="h", yanchor="bottom", y=-0.15, xanchor="center", x=0.5, itemwidth=80),
+            margin=dict(l=20, r=120, t=30, b=20),
+            legend=dict(orientation="v", yanchor="middle", y=0.5, xanchor="left", x=1.02),
         )
         html = fig.to_html(include_plotlyjs="cdn", full_html=False, config={"responsive": True})
         logger.info(f"[donut-chart] SUCCESS id='{comp.get('id')}' title='{comp.get('title')}' rows={len(df)}")
