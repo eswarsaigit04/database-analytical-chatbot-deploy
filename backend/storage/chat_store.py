@@ -56,7 +56,8 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     is_error        BOOLEAN NOT NULL DEFAULT FALSE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     steps           JSONB,
-    duration        DOUBLE PRECISION
+    duration        DOUBLE PRECISION,
+    follow_up_questions JSONB
 );
 
 CREATE INDEX IF NOT EXISTS idx_chat_msgs_conv
@@ -75,6 +76,7 @@ def ensure_chat_tables() -> None:
         # Migrate chat_messages columns added after initial schema
         cur.execute("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS steps JSONB;")
         cur.execute("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS duration DOUBLE PRECISION;")
+        cur.execute("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS follow_up_questions JSONB;")
 
         # recommendation_queries: drop and recreate if schema is out of date
         # (this is a cache table — data loss is acceptable)
@@ -167,6 +169,8 @@ def _row_to_msg(row) -> Dict[str, Any]:
         msg["steps"] = row[10]
     if len(row) > 11:
         msg["duration"] = row[11]
+    if len(row) > 12:
+        msg["follow_up_questions"] = row[12]
     return msg
 
 
@@ -346,6 +350,7 @@ def add_message(
     is_error: bool = False,
     steps: Any = None,
     duration: Optional[float] = None,
+    follow_up_questions: Any = None,
 ) -> Dict[str, Any]:
     conn = None
     try:
@@ -355,15 +360,15 @@ def add_message(
             """
             INSERT INTO chat_messages
                 (conversation_id, role, content, sql, query_type,
-                 understanding, data, charts, is_error, steps, duration)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 understanding, data, charts, is_error, steps, duration, follow_up_questions)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING message_id, role, content, sql, query_type,
-                      understanding, data, charts, is_error, created_at, steps, duration
+                      understanding, data, charts, is_error, created_at, steps, duration, follow_up_questions
             """,
             (
                 conversation_id, role, content or "", sql, query_type,
                 _jsonb(understanding), _jsonb(data), _jsonb(charts),
-                bool(is_error), _jsonb(steps), duration,
+                bool(is_error), _jsonb(steps), duration, _jsonb(follow_up_questions),
             ),
         )
         row = cur.fetchone()
@@ -395,7 +400,7 @@ def list_messages(conversation_id: str, org_id: str, user_id: str) -> Optional[L
         cur.execute(
             """
             SELECT message_id, role, content, sql, query_type,
-                   understanding, data, charts, is_error, created_at, steps, duration
+                   understanding, data, charts, is_error, created_at, steps, duration, follow_up_questions
             FROM chat_messages
             WHERE conversation_id = %s
             ORDER BY created_at ASC, message_id ASC
