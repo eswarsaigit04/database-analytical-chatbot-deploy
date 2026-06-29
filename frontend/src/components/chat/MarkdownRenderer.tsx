@@ -262,8 +262,8 @@ function buildComponents({
     ul: ({ children }: any) => (
       <ul style={{
         margin: "6px 0 8px",
-        paddingLeft: 0,
-        listStyle: "none",
+        paddingLeft: 18,
+        listStyle: "disc",
         display: "flex",
         flexDirection: "column" as const,
         gap: 4,
