@@ -326,7 +326,7 @@ export default function ChatInterface({
 
     fetch(url, { credentials: "include" })
       .then(res => {
-        if (!res.ok) throw new Error("Failed to fetch");
+        if (!res.ok) return { success: false, recommendations: [] };
         return res.json();
       })
       .then(data => {
