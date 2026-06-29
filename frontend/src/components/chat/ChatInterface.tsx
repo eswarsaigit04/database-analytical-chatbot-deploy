@@ -295,13 +295,13 @@ export default function ChatInterface({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const [progress, setProgress] = useState<{ step: string; label: string; status: "start" | "done" | "retry" }[]>([]);
   const [recommendations, setRecommendations] = useState<any[]>([]);
   const [recsLoading, setRecsLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const isSwitchingRef = useRef(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const [showSourcePicker, setShowSourcePicker] = useState(false);
   const sourcePickerRef = useRef<HTMLDivElement>(null);
@@ -359,7 +359,6 @@ export default function ChatInterface({
     }
 
     isSwitchingRef.current = true;
-    setIsTransitioning(true);
     setMessages([]); // Clear messages immediately to show a blank chat UI
     streamTokenRef.current++;
     const tokenAtLoad = streamTokenRef.current;
@@ -368,7 +367,7 @@ export default function ChatInterface({
 
     let cancelled = false;
     let pollIntervalId: ReturnType<typeof setInterval> | null = null;
-    if (!conversationId) { setMessages([WELCOME_MESSAGE]); setIsTransitioning(false); return; }
+    if (!conversationId) { setMessages([WELCOME_MESSAGE]); return; }
 
     const cached = _msgCache.get(conversationId);
     if (cached) {
@@ -451,15 +450,17 @@ export default function ChatInterface({
 
   useEffect(() => {
     if (messages.length === 0) return;
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
     if (isSwitchingRef.current) {
-      endRef.current?.scrollIntoView({ behavior: "auto" });
+      container.scrollTop = container.scrollHeight;
       isSwitchingRef.current = false;
-      const timer = setTimeout(() => {
-        setIsTransitioning(false);
-      }, 100);
-      return () => clearTimeout(timer);
     } else {
-      endRef.current?.scrollIntoView({ behavior: "smooth" });
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: "smooth"
+      });
     }
   }, [messages, progress]);
 
@@ -742,16 +743,10 @@ export default function ChatInterface({
             loading={recsLoading}
           />
         ) : (
-          <div style={{
-            flex: 1,
-            overflowY: "auto",
-            padding: compact ? "16px 0" : "28px 0",
-            display: "flex",
-            flexDirection: "column",
-            gap: 20,
-            opacity: isTransitioning ? 0 : 1,
-            transition: isTransitioning ? "none" : "opacity 0.15s ease-in-out",
-          }}>
+          <div
+            ref={scrollContainerRef}
+            style={{ flex: 1, overflowY: "auto", padding: compact ? "16px 0" : "28px 0", display: "flex", flexDirection: "column", gap: 20 }}
+          >
             <div style={{
               width: "100%", maxWidth: compact ? "100%" : 1000,
               margin: "0 auto", padding: compact ? "0 14px" : "0 40px",
