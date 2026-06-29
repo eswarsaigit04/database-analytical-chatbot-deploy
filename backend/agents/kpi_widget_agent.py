@@ -89,7 +89,7 @@ Schema Context: {json.dumps(schema_context, indent=2)}
         x_alias = x_col.lower().replace(" ", "_").replace("/", "_").replace("-", "_") if x_col else "label"
         y_col_clean = y_col.lower().replace(" ", "_").replace("/", "_").replace("-", "_") if (y_col and y_col != "*") else ""
         
-        use_distinct = (widget_type in ("line_chart", "bar_chart", "donut_chart")) and (agg.upper() == "COUNT")
+        use_distinct = (widget_type in ("line_chart", "bar_chart", "donut_chart", "pie_chart")) and (agg.upper() == "COUNT")
         display_agg = "COUNT(DISTINCT)" if use_distinct else agg
 
         if agg.upper() == "NONE":
@@ -116,7 +116,7 @@ Schema Context: {json.dumps(schema_context, indent=2)}
                     f'- GROUP BY "{x_col}", ORDER BY "{x_col}" ASC, LIMIT 200.\n'
                     f'- In JSON set: "x_key": "{x_alias}", "y_key": "{y_alias}", "label_key": null, "value_key": null.'
                 )
-        elif widget_type == "donut_chart":
+        elif widget_type in ("donut_chart", "pie_chart"):
             if agg.upper() == "NONE":
                 axis_rules = (
                     f'- Category column: "{x_col}"  → alias as "{x_alias}".\n'

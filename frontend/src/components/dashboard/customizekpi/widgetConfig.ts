@@ -149,10 +149,10 @@ export const WIDGET_CONFIG: Partial<Record<DashboardComponentType, WidgetConfig>
   // ──────────────────────────────────────────────────────────────────────────
 
   donut_chart: {
-    dropdowns: ["x_col"],
+    dropdowns: ["x_col", "y_col", "agg_func"],
     xCols:        _sliceXCols,
     xColWarnings: _sliceXColWarnings,
-    yCols: undefined,
+    yCols: (cols) => excludeIdAudit(cols).filter(isNumericCol),
   },
 
   // ── Scatter Chart ──────────────────────────────────────────────────────────
@@ -228,10 +228,10 @@ export const WIDGET_CONFIG: Partial<Record<DashboardComponentType, WidgetConfig>
   },
 
   pie_chart: {
-    dropdowns: ["x_col"],
+    dropdowns: ["x_col", "y_col", "agg_func"],
     xCols:        _sliceXCols,
     xColWarnings: _sliceXColWarnings,
-    yCols: undefined,
+    yCols: (cols) => excludeIdAudit(cols).filter(isNumericCol),
   },
 
   // ── Data Table ─────────────────────────────────────────────────────────────
