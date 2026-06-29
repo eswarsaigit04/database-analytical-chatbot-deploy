@@ -143,7 +143,7 @@ class SummaryAgent:
                     retrieved_schemas=retrieved_schemas,
                     reason="The query results require additional clarification or details.",
                 )
-                return answer, "type1_plain"
+                return answer, "type7_sectioned"
 
             if "pros_and_cons_response_agent" in selected_agent:
                 logger.info("SummaryAgent: delegating response to ProsAndConsResponseAgent")
