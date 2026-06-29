@@ -26,7 +26,7 @@ STEP 2 — Connect to the Droplet using PuTTY
 1. Open PuTTY on your machine.
 
 2. In the "Host Name" field enter your Droplet IP address.
-   Example: 168.144.180.32
+   Example: 139.59.21.103
 
 3. Port should be 22. Connection type should be SSH.
 

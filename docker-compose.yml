@@ -2,7 +2,7 @@ version: "3.9"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Database Analytics Chatbot — Production Compose
-# Droplet IP: 168.144.180.32
+# Droplet IP: 139.59.21.103
 #
 # Services:
 #   supertokens  — auth core (connects to DO managed PostgreSQL)
@@ -15,10 +15,9 @@ services:
   # ── SuperTokens Core ────────────────────────────────────────────────────────
   supertokens:
     image: registry.supertokens.io/supertokens/supertokens-postgresql:9.3
-    container_name: analytics_supertokens
+    container_name: analytics-supertokens
     environment:
-      #POSTGRESQL_CONNECTION_URI: "postgresql://doadmin:AVNS_hFkQoEOX71rdlUuvqjr@db-pgsql-blr1-00736-do-user-37471283-0.m.db.ondigitalocean.com:25061/defaultdb?sslmode=require"
-      POSTGRESQL_CONNECTION_URI: "postgresql://postgres:Arvya2025@host.docker.internal:5432/sample_db"
+      POSTGRESQL_CONNECTION_URI: "postgresql://doadmin:AVNS_hFkQoEOX71rdlUuvqjr@db-pgsql-blr1-00736-do-user-37471283-0.m.db.ondigitalocean.com:25060/defaultdb?sslmode=require"
       POSTGRESQL_CONNECTION_POOL_SIZE: 3
     ports:
       - "3567:3567"
@@ -63,7 +62,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://168.144.180.32:5000}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://139.59.21.103:5000}
     container_name: analytics_frontend
     ports:
       - "3000:3000"

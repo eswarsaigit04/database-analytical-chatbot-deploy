@@ -1,17 +1,16 @@
 import time
 import pandas as pd
 import plotly.express as px
-from pathlib import Path
 from utils.logger import logger
 from storage import dashboard_store
 from tools.sql_execution_tool import SQLExecutionTool
 from services.preprocessor import preprocess_dataframe
 from services.schema_config_builder import load_cleaning_config
 
-# Parent imports for pipeline reuse
 from ..sql_helpers import _sanitize_pg_round, _fix_nullif, _strip_limits, _inject_period_where
-from ..chart_helpers import _resolve_column, _readable_label, _INVALID_DATA_PREFIX
+from ..chart_helpers import _resolve_column, _INVALID_DATA_PREFIX
 from ..executor import _run_sql_with_repair
+
 
 def _validate_chart_data(
     df: pd.DataFrame,
@@ -19,33 +18,32 @@ def _validate_chart_data(
     lon_key: str | None,
     location_key: str | None,
 ) -> tuple:
-    """Validate that geographical map data has either coordinate columns or a regional name column."""
     if df.empty:
         return False, "No data returned."
-    
-    if (lat_key and lon_key) and (lat_key in df.columns and lon_key in df.columns):
+    if lat_key and lon_key and lat_key in df.columns and lon_key in df.columns:
         if df[lat_key].isna().all():
             return False, f"The latitude column '{lat_key}' contains only NULL values."
         if df[lon_key].isna().all():
             return False, f"The longitude column '{lon_key}' contains only NULL values."
         return True, ""
-        
     if location_key and location_key in df.columns:
         if df[location_key].isna().all():
             return False, f"The location column '{location_key}' contains only NULL values."
         return True, ""
+    return False, "Expected map coordinates (lat/lon) or a location column (country/state/region), but none were found."
 
-    return False, "Expected map coordinates (latitude/longitude) or a location names column (country, state, region), but none were found."
 
 def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
-    """Render an interactive geographical Map Chart in Plotly Express."""
     try:
         lat_key = comp.get("lat_key") or comp.get("lat") or comp.get("_lat_key")
         lon_key = comp.get("lon_key") or comp.get("lon") or comp.get("lng") or comp.get("_lon_key")
-        location_key = comp.get("location_key") or comp.get("location") or comp.get("country") or comp.get("state")
-        color_key = comp.get("color") or comp.get("_color") or comp.get("value_key") or comp.get("y_key")
+        # location_key is the planner's field name; also check legacy aliases
+        location_key = (comp.get("location_key") or comp.get("location") or
+                        comp.get("country") or comp.get("state"))
+        # value_key is the planner's metric field; also check color aliases
+        color_key = (comp.get("value_key") or comp.get("color") or comp.get("_color") or comp.get("y_key"))
 
-        # Auto-detect coordinates
+        # Auto-detect coordinate columns
         if not lat_key or not lon_key:
             for col in df.columns:
                 c_low = str(col).lower()
@@ -54,7 +52,7 @@ def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
                 elif c_low in ("lon", "longitude", "lng"):
                     lon_key = col
 
-        # Auto-detect location columns
+        # Auto-detect location column
         if not location_key:
             for col in df.columns:
                 c_low = str(col).lower()
@@ -68,48 +66,39 @@ def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
 
         is_valid, err = _validate_chart_data(df, lat_key, lon_key, location_key)
         if not is_valid:
+            logger.error(f"[map-chart] VALIDATION FAILED id='{comp.get('id')}' | {err}")
             return "", f"{_INVALID_DATA_PREFIX}{err}"
 
-        # Build Mapbox Scatter Map
         if lat_key and lon_key:
             size_key = None
-            numeric_cols = list(df.select_dtypes(include='number').columns)
-            if len(numeric_cols) > 2:
-                # Find a third numeric column for marker sizing
-                for nc in numeric_cols:
-                    if nc not in (lat_key, lon_key, color_key):
-                        size_key = nc
-                        break
-
-            fig = px.scatter_mapbox(
-                df, lat=lat_key, lon=lon_key, color=color_key, size=size_key,
-                mapbox_style="carto-positron", zoom=1.5,
-                color_continuous_scale=px.colors.sequential.Purples
-            )
+            numeric_cols = list(df.select_dtypes(include="number").columns)
+            for nc in numeric_cols:
+                if nc not in (lat_key, lon_key, color_key):
+                    size_key = nc
+                    break
+            fig = px.scatter_mapbox(df, lat=lat_key, lon=lon_key, color=color_key, size=size_key,
+                                    mapbox_style="carto-positron", zoom=1.5,
+                                    color_continuous_scale=px.colors.sequential.Purples)
             fig.update_layout(margin=dict(l=0, r=0, t=0, b=0))
-
-        # Build Choropleth Map
         else:
             loc_mode = "country names"
-            # If state column, switch mode
             first_val = str(df[location_key].dropna().iloc[0]).upper() if not df[location_key].dropna().empty else ""
             if len(first_val) == 2 and first_val.isalpha():
-                # US State Abbreviations fallback
                 loc_mode = "USA-states"
-
-            fig = px.choropleth(
-                df, locations=location_key, locationmode=loc_mode, color=color_key,
-                color_continuous_scale=px.colors.sequential.Purples
-            )
+            fig = px.choropleth(df, locations=location_key, locationmode=loc_mode, color=color_key,
+                                color_continuous_scale=px.colors.sequential.Purples)
             fig.update_layout(
                 margin=dict(l=0, r=0, t=0, b=0),
-                geo=dict(showframe=False, showcoastlines=True, projection_type='equirectangular')
+                geo=dict(showframe=False, showcoastlines=True, projection_type="equirectangular"),
             )
 
         html = fig.to_html(include_plotlyjs="cdn", full_html=False, config={"responsive": True})
+        logger.info(f"[map-chart] SUCCESS id='{comp.get('id')}' title='{comp.get('title')}' rows={len(df)}")
         return html, ""
     except Exception as e:
+        logger.error(f"[map-chart] EXCEPTION id='{comp.get('id')}' title='{comp.get('title')}' | {e}")
         return "", str(e)
+
 
 def _execute_component(
     comp: dict,
@@ -125,21 +114,22 @@ def _execute_component(
     if _record_event is None:
         _record_event = dashboard_store.log_component_event
     comp_start = time.perf_counter()
-    
+
     result = {
-        "id":           comp.get("id", "unknown"),
-        "type":         comp.get("type", "map_chart"),
-        "title":        comp.get("title", ""),
-        "size":         comp.get("size", "medium"),
-        "icon":         comp.get("icon"),
-        "error":        None,
-        "_sql":         None,
-        "_lat_key":     comp.get("lat"),
-        "_lon_key":     comp.get("lon"),
-        "_location_key": comp.get("location"),
-        "_format":      comp.get("format")    or comp.get("_format"),
-        "_time_column": comp.get("time_column") or comp.get("_time_column"),
-        "filter":       comp.get("filter"),
+        "id":            comp.get("id", "unknown"),
+        "type":          comp.get("type", "map_chart"),
+        "title":         comp.get("title", ""),
+        "size":          comp.get("size", "medium"),
+        "icon":          comp.get("icon"),
+        "error":         None,
+        "_sql":          None,
+        "_location_key": comp.get("location_key") or comp.get("location"),
+        "_lat_key":      comp.get("lat_key") or comp.get("lat"),
+        "_lon_key":      comp.get("lon_key") or comp.get("lon"),
+        "_value_key":    comp.get("value_key"),
+        "_format":       comp.get("format") or comp.get("_format"),
+        "_time_column":  comp.get("time_column") or comp.get("_time_column"),
+        "filter":        comp.get("filter"),
     }
 
     comp_type = comp.get("type", "map_chart")
@@ -148,6 +138,7 @@ def _execute_component(
         _schema_cfg = load_cleaning_config(org_id, db_id)
 
     if not sql:
+        logger.error(f"[map-chart-exec] NO SQL id='{comp.get('id')}'")
         result["error"] = "No SQL provided."
         return result
 
@@ -164,21 +155,17 @@ def _execute_component(
 
     result["_sql"] = sql
     sql_tool = SQLExecutionTool()
-    
-    rows, sql, exec_error = _run_sql_with_repair(
-        sql, comp, sql_tool, db_id, org_id, db_type, schema_name
-    )
+
+    rows, sql, exec_error = _run_sql_with_repair(sql, comp, sql_tool, db_id, org_id, db_type, schema_name)
     result["_sql"] = sql
 
     if exec_error:
         comp_elapsed = time.perf_counter() - comp_start
+        logger.error(f"[map-chart-exec] SQL ERROR id='{comp.get('id')}' | {exec_error[:200]}")
         result["error"] = exec_error
-        _record_event(
-            org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-            comp_type=comp_type, event="sql_error",
-            total_elapsed_ms=int(comp_elapsed * 1000),
-            error_msg=exec_error[:500],
-        )
+        _record_event(org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+                      comp_type=comp_type, event="sql_error",
+                      total_elapsed_ms=int(comp_elapsed * 1000), error_msg=exec_error[:500])
         return result
 
     df = pd.DataFrame(rows) if rows else pd.DataFrame()
@@ -186,6 +173,7 @@ def _execute_component(
     df = preprocess_dataframe(df, _merged)
 
     if df.empty:
+        logger.error(f"[map-chart-exec] NO DATA id='{comp.get('id')}' title='{comp.get('title')}'")
         result["error"] = "No data returned."
         return result
 
@@ -194,24 +182,20 @@ def _execute_component(
 
     if not html and chart_error.startswith(_INVALID_DATA_PREFIX):
         clean_err = chart_error[len(_INVALID_DATA_PREFIX):]
+        logger.error(f"[map-chart-exec] INVALID DATA id='{comp.get('id')}' | {clean_err}")
         result["error"] = clean_err
         return result
 
     if html:
         result["plotly_html"] = html
-        _record_event(
-            org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-            comp_type=comp_type, event="sql_success",
-            total_elapsed_ms=int(comp_elapsed * 1000),
-        )
+        logger.info(f"[map-chart-exec] SUCCESS id='{comp.get('id')}' title='{comp.get('title')}'")
+        _record_event(org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+                      comp_type=comp_type, event="sql_success",
+                      total_elapsed_ms=int(comp_elapsed * 1000))
     else:
-        alias_info = f"lat='{comp.get('lat')}', lon='{comp.get('lon')}', location='{comp.get('location')}'"
+        alias_info = f"location_key='{comp.get('location_key')}', value_key='{comp.get('value_key', '')}'"
         alias_error = f"Chart rendering failed: {chart_error}. SQL returned columns: {list(df.columns)}. Required aliases: {alias_info}."
-        
-        rows2, sql2, exec_err2 = _run_sql_with_repair(
-            sql, comp, sql_tool, db_id, org_id, db_type, schema_name,
-            initial_error=alias_error,
-        )
+        rows2, sql2, exec_err2 = _run_sql_with_repair(sql, comp, sql_tool, db_id, org_id, db_type, schema_name, initial_error=alias_error)
         if exec_err2 is None:
             df2 = pd.DataFrame(rows2) if rows2 else pd.DataFrame()
             df2 = preprocess_dataframe(df2, _merged)
@@ -219,14 +203,13 @@ def _execute_component(
                 html2, _ = _make_chart_html(df2, comp)
                 if html2:
                     result["plotly_html"] = html2
-                    result["_sql"]        = sql2
-                    _record_event(
-                        org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-                        comp_type=comp_type, event="chart_repaired",
-                        error_msg=chart_error[:300] if chart_error else "",
-                    )
+                    result["_sql"] = sql2
+                    logger.info(f"[map-chart-exec] REPAIRED id='{comp.get('id')}'")
+                    _record_event(org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+                                  comp_type=comp_type, event="chart_repaired",
+                                  error_msg=chart_error[:300] if chart_error else "")
                     return result
-
+        logger.error(f"[map-chart-exec] REPAIR FAILED id='{comp.get('id')}' | {chart_error}")
         result["error"] = f"Chart generation failed: {chart_error}" if chart_error else "Chart generation failed."
 
     return result

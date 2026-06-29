@@ -3,7 +3,7 @@ from auth.routes import require_auth
 from utils.logger import logger
 from agents.kpi_widget_agent import KPIWidgetAgent
 from . import dashboard_blueprint
-from .schema_helpers import _get_schema_tables, _collect_column_stats, _qualify_table, _sanitize_ident
+from .schema_helpers import _get_schema_tables, _qualify_table, _sanitize_ident
 from .executor import _execute_component
 import time
 import re
@@ -121,11 +121,14 @@ def build_widget():
             except (ValueError, TypeError):
                 interval_val = 5.0
 
+            effective_y = y_col if (y_col and y_col != "*") else None
             spec = histogram_query_generator(
                 table_name=table_name,
                 schema_name=schema_name,
                 col_name=x_col,
-                interval=interval_val
+                interval=interval_val,
+                y_col=effective_y,
+                agg=agg,
             )
             comp_id = f"custom_{int(time.time() * 1000)}"
             comp = {
@@ -137,7 +140,7 @@ def build_widget():
                 "x_key":       spec["x_key"],
                 "y_key":       spec["y_key"],
                 "x_label":     x_col,
-                "y_label":     "Frequency",
+                "y_label":     f"{agg.capitalize()} of {effective_y}" if effective_y and agg.upper() != "COUNT" else "Frequency",
                 "label_key":   None,
                 "value_key":   None,
                 "icon":        None,
@@ -170,8 +173,8 @@ def build_widget():
                 "value_key":   None,
                 "icon":        None,
             }
-        elif widget_type == "donut_chart" and db_type in ("postgresql", "mysql"):
-            # Bypass LLM and use local query generator for donut chart
+        elif widget_type in ("donut_chart", "pie_chart") and db_type in ("postgresql", "mysql"):
+            # Bypass LLM and use local query generator for donut/pie chart
             if db_type == "postgresql":
                 from .custom_queries.custom_postgres import pie_chart_query_generator
             else:
@@ -187,7 +190,7 @@ def build_widget():
             comp_id = f"custom_{int(time.time() * 1000)}"
             comp = {
                 "id":          comp_id,
-                "type":        "donut_chart",
+                "type":        widget_type,
                 "title":       spec["title"],
                 "size":        "medium",
                 "_sql":        spec["sql"],
@@ -277,170 +280,6 @@ def generate_ai_widget():
         logger.error(f"[ai-widget] error: {e}")
         return jsonify({"success": False, "message": str(e)}), 500
 
-
-@dashboard_blueprint.route("/api/dashboard/eligible-columns", methods=["POST"])
-@require_auth
-def get_eligible_columns():
-    """
-    POST /api/dashboard/eligible-columns
-    Body: { db_id, db_type, schema_name, table_name, widget_type? }
-    Returns eligible column lists per visualization role based on cardinality analysis.
-    """
-    data        = request.get_json() or {}
-    org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
-    db_id       = data.get("db_id", "")
-    db_type     = data.get("db_type", "postgresql")
-    schema_name = data.get("schema_name", "public")
-    table_name  = data.get("table_name", "")
-    widget_type = data.get("widget_type")
-
-    logger.info(
-        f"[eligible-columns] db_id={db_id} table={table_name} "
-        f"schema={schema_name} widget_type={widget_type}"
-    )
-
-    if not db_id or not table_name:
-        return jsonify({"success": False, "message": "db_id and table_name are required"}), 400
-
-    try:
-        tables = _get_schema_tables(org_id, db_id)
-        target_table = next((t for t in tables if t.get("table_name") == table_name), None)
-
-        if not target_table:
-            return jsonify({"success": False, "message": f"Table '{table_name}' not found"}), 404
-
-        columns = target_table.get("columns", [])
-        stats   = _collect_column_stats(
-            table_name=table_name, schema_name=schema_name,
-            db_id=db_id, db_type=db_type, columns=columns,
-        )
-
-        total_rows = stats.get("__table__", {}).get("total_rows", 0)
-        is_categorical_required = widget_type in ("bar_chart", "line_chart", "donut_chart")
-
-        x_axis_eligible = []
-        y_axis_eligible = []
-        kpi_value_eligible = []
-        table_eligible = []
-        donut_eligible = []
-        line_x_eligible = []
-        line_y_eligible = []
-        bar_x_eligible = []
-        bar_y_eligible = []
-        donut_value_eligible = []
-        table_agg_numeric_eligible = []      # numeric cols for agg-mode (MIN/MAX/SUM/AVG/PRODUCT)
-        table_agg_categorical_eligible = []  # categorical cols for agg-mode (COUNT/COUNT DISTINCT)
-
-        for col in columns:
-            col_name   = col.get("name", "")
-            if not col_name:
-                continue
-            col_type   = (col.get("type") or "").upper()
-            name_lower = col_name.lower()
-            is_categorical = col.get("is_categorical") is True
-
-            is_id = (
-                name_lower in ("id", "uuid", "guid")
-                or name_lower.endswith(("_id", "_uuid", "_fk", "_pk", "_key"))
-            )
-            is_audit = name_lower in (
-                "created_at", "updated_at", "created_by", "updated_by",
-                "deleted_at", "is_deleted", "deleted",
-            )
-            is_sensitive = any(kw in name_lower for kw in ("password", "hash", "token", "secret", "session"))
-
-            is_numeric = any(t in col_type for t in (
-                "INT", "FLOAT", "DECIMAL", "NUMERIC", "DOUBLE", "REAL", "MONEY",
-                "NUMBER", "BIGINT", "SMALLINT", "TINYINT",
-            ))
-            is_text = any(t in col_type for t in ("VARCHAR", "TEXT", "CHAR", "ENUM", "NVARCHAR", "STRING"))
-            is_date = any(t in col_type for t in ("DATE", "TIME", "STAMP"))
-            is_boolean = any(t in col_type for t in ("BOOL", "BOOLEAN", "BIT"))
-
-            col_stats   = stats.get(col_name, {})
-            cardinality = col_stats.get("cardinality", 0)
-            if not cardinality and is_date:
-                cardinality = col_stats.get("distinct_months", 0) or 10
-            ratio = cardinality / total_rows if total_rows > 0 else 0
-
-            if is_numeric and not is_id and not is_audit:
-                kpi_value_eligible.append(col_name)
-
-            if not is_sensitive:
-                table_eligible.append(col_name)
-
-            if not is_categorical_required or is_categorical:
-                if is_date or (is_numeric and not is_id) or (is_text and not is_id and (cardinality <= 50 or total_rows <= 10)) or is_boolean:
-                    line_x_eligible.append(col_name)
-                    x_axis_eligible.append(col_name)
-
-            if is_numeric and not is_id and not is_audit:
-                line_y_eligible.append(col_name)
-                y_axis_eligible.append(col_name)
-
-            if not is_categorical_required or is_categorical:
-                if is_date or (is_numeric and not is_id and cardinality <= 50) or (is_text and not is_id and (cardinality <= 50 or total_rows <= 10)) or is_boolean:
-                    bar_x_eligible.append(col_name)
-
-            if is_numeric and not is_id and not is_audit:
-                bar_y_eligible.append(col_name)
-
-            if not is_categorical_required or is_categorical:
-                if (is_text or is_numeric or is_date or is_boolean) and not is_id and not is_audit:
-                    if is_boolean or (2 <= cardinality <= 10 and (total_rows <= 10 or ratio <= 0.5)):
-                        donut_eligible.append(col_name)
-
-            if is_numeric and not is_id and not is_audit:
-                donut_value_eligible.append(col_name)
-
-            # Aggregation-mode eligibility for data_table
-            if is_numeric and not is_id and not is_audit:
-                table_agg_numeric_eligible.append(col_name)
-            if is_categorical or is_boolean:
-                table_agg_categorical_eligible.append(col_name)
-
-        # Second pass — add low-cardinality text columns to x/label lists
-        for col in columns:
-            col_name = col.get("name", "")
-            if not col_name:
-                continue
-            is_categorical = col.get("is_categorical") is True
-            if is_categorical_required and not is_categorical:
-                continue
-            col_type   = (col.get("type") or "").upper()
-            name_lower = col_name.lower()
-            is_id      = name_lower in ("id", "uuid") or name_lower.endswith(("_id",))
-            is_text    = any(t in col_type for t in ("VARCHAR", "TEXT", "CHAR", "STRING"))
-            is_boolean = any(t in col_type for t in ("BOOL", "BOOLEAN", "BIT"))
-            cardinality = stats.get(col_name, {}).get("cardinality", 0)
-            ratio       = cardinality / total_rows if total_rows > 0 else 0
-            if is_boolean or (is_text and not is_id and cardinality <= 30 and ratio <= 0.8):
-                for lst in (line_x_eligible, bar_x_eligible, x_axis_eligible):
-                    if col_name not in lst:
-                        lst.append(col_name)
-                if is_boolean or (2 <= cardinality <= 10 and (total_rows <= 10 or ratio <= 0.5)):
-                    if col_name not in donut_eligible:
-                        donut_eligible.append(col_name)
-
-        return jsonify({
-            "success":                      True,
-            "x_axis_eligible":              x_axis_eligible,
-            "y_axis_eligible":              y_axis_eligible,
-            "kpi_value_eligible":           kpi_value_eligible,
-            "table_eligible":               table_eligible,
-            "donut_eligible":               donut_eligible,
-            "line_x_eligible":              line_x_eligible,
-            "line_y_eligible":              line_y_eligible,
-            "bar_x_eligible":               bar_x_eligible,
-            "bar_y_eligible":               bar_y_eligible,
-            "donut_value_eligible":         donut_value_eligible,
-            "table_agg_numeric_eligible":   table_agg_numeric_eligible,
-            "table_agg_categorical_eligible": table_agg_categorical_eligible,
-        }), 200
-
-    except Exception as e:
-        logger.error(f"[eligible-columns] error: {e}")
-        return jsonify({"success": False, "message": str(e)}), 500
 
 
 def _quote_ident(name: str, db_type: str) -> str:

@@ -73,10 +73,11 @@ def _detect_domain_llm(tables: List[Dict]) -> Tuple[str, dict]:
         f"estimated_input≈{est_tokens} tokens | max_output=20 tokens"
     )
 
+    human_prompt_domain = f"DATABASE SCHEMA:\n{compact_schema}\n\nDomain:"
     raw, usage = call_global_llm(
         model_name=DOMAIN_DETECT_MODEL,
         system_prompt=DOMAIN_DETECTION_SYSTEM_PROMPT,
-        human_prompt=f"DATABASE SCHEMA:\n{compact_schema}\n\nDomain:",
+        human_prompt=human_prompt_domain,
         step_name="DomainDetection",
         max_tokens=20,
         temperature=0.0
@@ -403,6 +404,7 @@ def _plan_dashboard_llm(
     )
 
     plan = _extract_json(raw)
+
     return plan, usage
 
 
@@ -415,6 +417,7 @@ def _write_sql_llm(
     db_type: str,
     schema_name: str,
     db_context: dict,
+    schema_text: str = "",
 ) -> Tuple[Dict[str, dict], dict]:
     """
     Call 3 — SQL Writer.
@@ -442,7 +445,8 @@ def _write_sql_llm(
     human_prompt = (
         f"DATABASE TYPE: {db_type}\n"
         f"SCHEMA NAME:   {schema_name}\n\n"
-        f"COMPONENT PLAN:\n{plan_text}\n\n"
+        + (f"DATABASE SCHEMA (use ONLY these exact column names):\n{schema_text}\n\n" if schema_text else "")
+        + f"COMPONENT PLAN:\n{plan_text}\n\n"
         "Write SQL for every component. "
         "Return ONLY the JSON object {{ id: \"SQL_QUERY\" }}."
     )
@@ -547,7 +551,7 @@ class DashboardAgent:
 
             # Call 3: SQL Writer — writes SQL for every component
             code_map, writer_usage = _write_sql_llm(
-                components, db_type, schema_name, ctx
+                components, db_type, schema_name, ctx, schema_text
             )
 
             # Merge sql + python into components; missing entries fail gracefully in execution

@@ -79,23 +79,7 @@ If `inferred_type` is "integer" or "float":
 - If no eligible column (integer, VARCHAR, UUID, non-date) has `unique_percentage = 100.0`, omit the `PRIMARY KEY` entirely.
 
 **Foreign Keys:**
-Infer FOREIGN KEY constraints using the following deterministic algorithm only:
-
-Step 1 — Build a reference map from all PRIMARY KEY columns across all tables in the input:
-  For each table T, for each column C where unique_percentage = 100.0 and C is eligible as PRIMARY KEY:
-    Register: column_name C → referenced by table T, column C
-
-Step 2 — For every non-PRIMARY KEY column in every table:
-  If its name exactly matches a registered PRIMARY KEY column name from Step 1:
-    AND its sample values share the same format/pattern as the PK column's sample values:
-      Add: FOREIGN KEY (this_column) REFERENCES that_table(that_column)
-
-Step 3 — Do NOT add a FOREIGN KEY if:
-  - The column name match is partial or case-insensitive only
-  - No PRIMARY KEY with that exact name exists in the input schema
-  - The sample value formats differ (e.g. one is numeric, the other is a prefixed string)
-
-Apply this algorithm strictly. Do not add FKs for any column not resolved by Steps 1 and 2.
+NEVER add FOREIGN KEY constraints. These are analytics datasets loaded from CSV/Excel files. The data does not guarantee referential integrity (e.g. a lookup table may contain only a subset of IDs that appear in a fact table). Adding FK constraints will cause INSERT failures. Omit all FOREIGN KEY clauses unconditionally.
 
 **NULL / NOT NULL:**
 - All columns are nullable by default. Do NOT add `NOT NULL` unless the input JSON explicitly marks a column as required/non-nullable.

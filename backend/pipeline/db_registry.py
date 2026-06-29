@@ -247,27 +247,27 @@ class DBRegistry:
             if conn:
                 release_db_connection(conn)
 
-    def list_databases(self, org_id: str) -> List[Dict]:
-        """Lists all databases for an organization. Always reads from PostgreSQL."""
+    def list_databases(self, org_id: str, user_id: str = "") -> List[Dict]:
+        """Lists databases for a user within an organization."""
         query = """
         SELECT db_id, org_id, display_name, db_type, host, port, database_name,
                schema_name, status, is_default, dashboard_mode, provider,
                last_synced_at, created_at
         FROM public.registered_databases
-        WHERE org_id = %s
+        WHERE org_id = %s AND user_id = %s
         ORDER BY created_at DESC
         """
         conn = None
         try:
             conn = get_db_connection()
             cur = conn.cursor()
-            cur.execute(query, (org_id,))
+            cur.execute(query, (org_id, user_id))
             cols = [desc[0] for desc in cur.description]
             rows = cur.fetchall()
             cur.close()
             return [dict(zip(cols, row)) for row in rows]
         except Exception as e:
-            logger.error(f"DBRegistry: list_databases failed for org='{org_id}' — {e}")
+            logger.error(f"DBRegistry: list_databases failed for org='{org_id}' user='{user_id}' — {e}")
             return []
         finally:
             if conn:
@@ -321,19 +321,24 @@ class DBRegistry:
             if conn:
                 release_db_connection(conn)
 
-    def delete_db(self, db_id: str, org_id: str) -> bool:
-        """Deletes a registered database record."""
-        query = "DELETE FROM public.registered_databases WHERE db_id = %s AND org_id = %s"
+    def delete_db(self, db_id: str, org_id: str, user_id: str = "") -> bool:
+        """Deletes a registered database record, scoped to user when user_id is provided."""
+        if user_id:
+            query = "DELETE FROM public.registered_databases WHERE db_id = %s AND org_id = %s AND user_id = %s"
+            params = (db_id, org_id, user_id)
+        else:
+            query = "DELETE FROM public.registered_databases WHERE db_id = %s AND org_id = %s"
+            params = (db_id, org_id)
         conn = None
         try:
             conn = get_db_connection()
             cur = conn.cursor()
-            cur.execute(query, (db_id, org_id))
+            cur.execute(query, params)
             deleted = cur.rowcount > 0
             conn.commit()
             cur.close()
             if deleted:
-                logger.info(f"DBRegistry: Deleted db_id='{db_id}'")
+                logger.info(f"DBRegistry: Deleted db_id='{db_id}' user='{user_id}'")
             return deleted
         except Exception as e:
             logger.error(f"DBRegistry: delete_db failed — {e}")
@@ -347,23 +352,23 @@ class DBRegistry:
             if conn:
                 release_db_connection(conn)
 
-    def set_default_db(self, db_id: str, org_id: str) -> None:
-        """Sets one DB as the default for an org; clears all others."""
+    def set_default_db(self, db_id: str, org_id: str, user_id: str = "") -> None:
+        """Sets one DB as the default for a user; clears all other defaults for that user."""
         conn = None
         try:
             conn = get_db_connection()
             cur = conn.cursor()
             cur.execute(
-                "UPDATE public.registered_databases SET is_default = FALSE WHERE org_id = %s",
-                (org_id,),
+                "UPDATE public.registered_databases SET is_default = FALSE WHERE org_id = %s AND user_id = %s",
+                (org_id, user_id),
             )
             cur.execute(
-                "UPDATE public.registered_databases SET is_default = TRUE WHERE db_id = %s AND org_id = %s",
-                (db_id, org_id),
+                "UPDATE public.registered_databases SET is_default = TRUE WHERE db_id = %s AND org_id = %s AND user_id = %s",
+                (db_id, org_id, user_id),
             )
             conn.commit()
             cur.close()
-            logger.info(f"DBRegistry: db_id='{db_id}' set as default for org='{org_id}'")
+            logger.info(f"DBRegistry: db_id='{db_id}' set as default for org='{org_id}' user='{user_id}'")
         except Exception as e:
             logger.error(f"DBRegistry: set_default_db failed — {e}")
             if conn:
@@ -376,15 +381,15 @@ class DBRegistry:
             if conn:
                 release_db_connection(conn)
 
-    def clear_default_db(self, org_id: str) -> None:
-        """Clears the default flag for all DBs in the org."""
+    def clear_default_db(self, org_id: str, user_id: str = "") -> None:
+        """Clears the default flag for all DBs belonging to this user in the org."""
         conn = None
         try:
             conn = get_db_connection()
             cur = conn.cursor()
             cur.execute(
-                "UPDATE public.registered_databases SET is_default = FALSE WHERE org_id = %s",
-                (org_id,),
+                "UPDATE public.registered_databases SET is_default = FALSE WHERE org_id = %s AND user_id = %s",
+                (org_id, user_id),
             )
             conn.commit()
             cur.close()

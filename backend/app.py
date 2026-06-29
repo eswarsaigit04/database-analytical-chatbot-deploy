@@ -245,7 +245,7 @@ def _restore_missing_schemas() -> None:
             logger.warning(f"Startup schema check for db_id='{db_id}' failed: {e}")
 
 
-_restore_missing_schemas()
+# _restore_missing_schemas()
 
 # Ensure application tables exist
 ensure_chat_tables()

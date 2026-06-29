@@ -472,9 +472,6 @@ def edit_message_and_truncate_history(
     finally:
         if conn:
             release_db_connection(conn)
-
-
-
 # ---------------------------------------------------------------------------
 # Recommendation queries cache
 # ---------------------------------------------------------------------------

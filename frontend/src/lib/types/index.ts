@@ -180,6 +180,7 @@ export type DashboardComponentType =
   | "line_chart"
   | "bar_chart"
   | "donut_chart"
+  | "pie_chart"
   | "scatter_chart"
   | "histogram"
   | "data_table";

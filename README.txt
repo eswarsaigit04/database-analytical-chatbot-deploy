@@ -58,11 +58,16 @@ FEATURES
       - Auto-generated KPI cards and charts from your schema
       - Live refresh/Static switch
       - Category filters to slice data on the fly
+      - Time granularity control: switch between daily, weekly, monthly,
+        quarterly, and yearly bucketing on time-series charts
+      - Histogram bin size control: adjust the number of bins live
+      - Dashboard layout is saved and restored between sessions
 
 6.  KPI Review System
       - Review each auto-generated KPI widget before it goes live
       - Approve or reject individual widgets
       - Rejected KPIs tracked in a separate tab
+      - Restore rejected widgets at any time
 
 7.  Schema Browser
       - Browse all indexed tables and columns
@@ -99,6 +104,32 @@ FEATURES
       - Shown as clickable chips -- tap to send instantly
       - Only shown on the latest message, older responses stay clean
 
+14. Local File Upload
+      - Upload CSV or Excel files directly -- no database required
+      - Files are indexed into the schema store just like a live database
+      - Chat and dashboard work against the uploaded data the same way
+      - Multi-sheet Excel files each become their own table
+
+15. Manual Widget Builder
+      - Build any widget by hand from the Customize KPI popup
+      - Pick widget type, table, and columns using guided dropdowns
+      - Preview the widget before adding it to the dashboard
+      - Supports KPI card, bar, line, donut, pie, histogram, scatter,
+        and data table -- each with type-specific column rules
+      - Donut/pie supports count or sum with a custom measure column
+      - Data table supports column selection, row filters with
+        conditions (=, <, >, BETWEEN), and optional aggregation
+      - Common chart types use direct SQL generation with no LLM call
+        for faster and more reliable results
+
+16. Enterprise Data Preprocessing
+      - Every chart runs raw query results through a 12-step cleaning
+        pipeline before rendering: null normalization, type coercion,
+        imputation, string normalization, business rule validation,
+        outlier handling, deduplication, and more
+      - Data quality score (0-100) computed per widget with letter grade
+      - Per-widget cleaning config can override any default behaviour
+
 --------------------------------------------------------------------
 UPDATES  --  v1.1
 --------------------------------------------------------------------
@@ -124,4 +155,53 @@ Orchestrator (Upgrade): The pipeline now calls the FollowUpAgent as
 
 LLM Config (Upgrade): Agent model routing config updated to include
   the follow-up agent model assignment.
+
+--------------------------------------------------------------------
+UPDATES  --  v1.2
+--------------------------------------------------------------------
+
+Local File Upload (New): Users can now upload CSV or Excel files
+  directly. The file goes through the same schema extraction and
+  vector indexing pipeline as a live database. Chat and dashboard
+  both work against the uploaded data straight away.
+
+Manual Widget Builder (New): A new popup panel lets users build
+  widgets by hand -- pick a type, choose a table, configure columns,
+  preview, and save. No AI prompt needed. Common chart types skip
+  the LLM entirely for faster results.
+
+Donut / Pie Config (New): Donut and pie charts now support two
+  modes -- count rows per category, or sum a numeric measure column
+  per category. The user picks the mode and column in the popup.
+
+Data Table Filters (New): The data table widget builder supports
+  per-column filter conditions (=, <, >, BETWEEN) and an optional
+  aggregation step (COUNT, SUM, AVG, MIN, MAX) on any column.
+
+Granularity Selector (New): Time-series charts now have a D/W/M/Q/Y
+  pill selector. Switching it rebuckets all time charts at once
+  without regenerating the dashboard.
+
+Histogram Bin Control (New): Histograms show a live bin-size slider.
+  Adjusting it re-renders the chart with the new bucket width.
+
+Category Filter on Charts (New): Bar and donut charts show a filter
+  dropdown to include or exclude specific category values without
+  re-running the dashboard.
+
+Enterprise Preprocessing (New): All chart data now passes through a
+  12-step cleaning pipeline -- null handling, type coercion,
+  imputation, outlier clipping, deduplication, and more -- before
+  rendering. Each widget gets a data quality score and grade.
+
+Dashboard Layout Save (New): The current widget layout and selection
+  is saved per user per database. Reopening the dashboard restores
+  the last saved state.
+
+KPI Widget Restore (Upgrade): Rejected widgets in the review tab can
+  now be fully restored back to the dashboard.
+
+Dashboard Pipeline (Upgrade): The generate pipeline now auto-triggers
+  schema extraction if the schema is missing, so fresh databases
+  work without a manual sync step.
 

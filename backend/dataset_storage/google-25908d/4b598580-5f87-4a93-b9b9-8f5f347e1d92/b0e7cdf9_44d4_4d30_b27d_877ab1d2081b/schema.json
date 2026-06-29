@@ -1,0 +1,362 @@
+[
+  {
+    "table_name": "sample_superstore_orders",
+    "org_id": "google-25908d",
+    "db_type": "local_file",
+    "schema_name": "local",
+    "description": "Preprocessed dataset table/sheet: sample_superstore_orders",
+    "columns": [
+      {
+        "name": "row_id",
+        "inferred_type": "integer",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "8522",
+          "6232",
+          "1553",
+          "5497",
+          "2892"
+        ],
+        "min_value": 1,
+        "max_value": 10194
+      },
+      {
+        "name": "order_id",
+        "inferred_type": "text",
+        "is_categorical": false,
+        "unique_percentage": 50.14,
+        "sample_values": [
+          "US-2025-101791",
+          "US-2024-139850",
+          "US-2023-110527",
+          "US-2025-117583",
+          "US-2024-113327"
+        ]
+      },
+      {
+        "name": "order_date",
+        "inferred_type": "datetime",
+        "is_categorical": false,
+        "unique_percentage": 12.18,
+        "sample_values": [
+          "2024-05-03 00:00:00",
+          "2025-06-24 00:00:00",
+          "2025-03-24 00:00:00",
+          "2025-05-05 00:00:00",
+          "2024-07-03 00:00:00"
+        ]
+      },
+      {
+        "name": "ship_date",
+        "inferred_type": "datetime",
+        "is_categorical": false,
+        "unique_percentage": 13.13,
+        "sample_values": [
+          "2026-04-15 00:00:00",
+          "2024-01-01 00:00:00",
+          "2024-07-09 00:00:00",
+          "2026-12-25 00:00:00",
+          "2026-02-20 00:00:00"
+        ]
+      },
+      {
+        "name": "ship_mode",
+        "inferred_type": "text",
+        "is_categorical": true,
+        "unique_percentage": 0.04,
+        "sample_values": [
+          "Second Class",
+          "Standard Class",
+          "Second Class",
+          "First Class",
+          "Standard Class"
+        ]
+      },
+      {
+        "name": "customer_id",
+        "inferred_type": "text",
+        "is_categorical": false,
+        "unique_percentage": 7.89,
+        "sample_values": [
+          "AJ-10780",
+          "KL-16555",
+          "AM-10705",
+          "BH-11710",
+          "DK-13375"
+        ]
+      },
+      {
+        "name": "customer_name",
+        "inferred_type": "text",
+        "is_categorical": false,
+        "unique_percentage": 7.85,
+        "sample_values": [
+          "Joe Elijah",
+          "Tiffany House",
+          "Maribeth Schnelling",
+          "Benjamin Venier",
+          "Jennifer Patt"
+        ]
+      },
+      {
+        "name": "segment",
+        "inferred_type": "text",
+        "is_categorical": true,
+        "unique_percentage": 0.03,
+        "sample_values": [
+          "Home Office",
+          "Corporate",
+          "Consumer",
+          "Home Office",
+          "Consumer"
+        ]
+      },
+      {
+        "name": "country/region",
+        "inferred_type": "text",
+        "is_categorical": true,
+        "unique_percentage": 0.02,
+        "sample_values": [
+          "United States",
+          "United States",
+          "United States",
+          "United States",
+          "United States"
+        ]
+      },
+      {
+        "name": "city",
+        "inferred_type": "text",
+        "is_categorical": false,
+        "unique_percentage": 5.32,
+        "sample_values": [
+          "Thousand Oaks",
+          "Los Angeles",
+          "Lowell",
+          "Akron",
+          "Los Angeles"
+        ]
+      },
+      {
+        "name": "state/province",
+        "inferred_type": "text",
+        "is_categorical": false,
+        "unique_percentage": 0.58,
+        "sample_values": [
+          "New York",
+          "Maryland",
+          "Utah",
+          "New York",
+          "New York"
+        ]
+      },
+      {
+        "name": "postal_code",
+        "inferred_type": "text",
+        "is_categorical": false,
+        "unique_percentage": 6.42,
+        "sample_values": [
+          "47374",
+          "98105",
+          "93101",
+          "75080",
+          "98002"
+        ]
+      },
+      {
+        "name": "region",
+        "inferred_type": "text",
+        "is_categorical": true,
+        "unique_percentage": 0.04,
+        "sample_values": [
+          "Central",
+          "West",
+          "West",
+          "East",
+          "Central"
+        ]
+      },
+      {
+        "name": "product_id",
+        "inferred_type": "text",
+        "is_categorical": false,
+        "unique_percentage": 18.27,
+        "sample_values": [
+          "OFF-PA-10004000",
+          "FUR-CH-10003968",
+          "OFF-LA-10004425",
+          "OFF-AR-10003217",
+          "TEC-AC-10003289"
+        ]
+      },
+      {
+        "name": "category",
+        "inferred_type": "text",
+        "is_categorical": true,
+        "unique_percentage": 0.03,
+        "sample_values": [
+          "Furniture",
+          "Technology",
+          "Office Supplies",
+          "Office Supplies",
+          "Office Supplies"
+        ]
+      },
+      {
+        "name": "sub-category",
+        "inferred_type": "text",
+        "is_categorical": true,
+        "unique_percentage": 0.17,
+        "sample_values": [
+          "Binders",
+          "Paper",
+          "Tables",
+          "Phones",
+          "Furnishings"
+        ]
+      },
+      {
+        "name": "product_name",
+        "inferred_type": "text",
+        "is_categorical": false,
+        "unique_percentage": 18.14,
+        "sample_values": [
+          "Eldon 400 Class Desk Accessories, Black Carbon",
+          "Binney & Smith Crayola Metallic Colored Pencils, 8-Color Set",
+          "Hon Olson Stacker Chairs",
+          "Sanyo Counter Height Refrigerator with Crisper, 3.6 Cubic Foot, Stainless Steel/Black",
+          "Advantus Push Pins"
+        ]
+      },
+      {
+        "name": "sales",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 60.44,
+        "sample_values": [
+          "11.120000000000001",
+          "4.224",
+          "7.38",
+          "159.96",
+          "12.39"
+        ],
+        "min_value": 0.44399999999999995,
+        "max_value": 22638.48
+      },
+      {
+        "name": "quantity",
+        "inferred_type": "integer",
+        "is_categorical": true,
+        "unique_percentage": 0.14,
+        "sample_values": [
+          "3",
+          "3",
+          "6",
+          "8",
+          "3"
+        ],
+        "min_value": 1,
+        "max_value": 14
+      },
+      {
+        "name": "discount",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 0.12,
+        "sample_values": [
+          "0.2",
+          "0.2",
+          "0.0",
+          "0.0",
+          "0.0"
+        ],
+        "min_value": 0.0,
+        "max_value": 0.8
+      },
+      {
+        "name": "profit",
+        "inferred_type": "float",
+        "is_categorical": false,
+        "unique_percentage": 74.52,
+        "sample_values": [
+          "1.597999999999999",
+          "4.7559999999999985",
+          "20.724000000000007",
+          "1.0699999999999996",
+          "15.475200000000001"
+        ],
+        "min_value": -6599.978000000001,
+        "max_value": 8399.975999999999
+      }
+    ]
+  },
+  {
+    "table_name": "sample_superstore_people",
+    "org_id": "google-25908d",
+    "db_type": "local_file",
+    "schema_name": "local",
+    "description": "Preprocessed dataset table/sheet: sample_superstore_people",
+    "columns": [
+      {
+        "name": "regional_manager",
+        "inferred_type": "text",
+        "is_categorical": true,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "Chuck Magee",
+          "Sadie Pawthorne",
+          "Fred Suzuki",
+          "Roxanne Rodriguez"
+        ]
+      },
+      {
+        "name": "region",
+        "inferred_type": "text",
+        "is_categorical": true,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "South",
+          "West",
+          "East",
+          "Central"
+        ]
+      }
+    ]
+  },
+  {
+    "table_name": "sample_superstore_returns",
+    "org_id": "google-25908d",
+    "db_type": "local_file",
+    "schema_name": "local",
+    "description": "Preprocessed dataset table/sheet: sample_superstore_returns",
+    "columns": [
+      {
+        "name": "order_id",
+        "inferred_type": "text",
+        "is_categorical": false,
+        "unique_percentage": 100.0,
+        "sample_values": [
+          "US-2026-131492",
+          "US-2025-114230",
+          "US-2024-134075",
+          "US-2026-140963",
+          "US-2024-143602"
+        ]
+      },
+      {
+        "name": "returned",
+        "inferred_type": "text",
+        "is_categorical": true,
+        "unique_percentage": 0.34,
+        "sample_values": [
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes",
+          "Yes"
+        ]
+      }
+    ]
+  }
+]

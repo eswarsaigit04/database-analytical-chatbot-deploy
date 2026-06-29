@@ -14,6 +14,7 @@ import {
   streamDashboard,
   refreshDashboard,
   liveRefreshDashboard,
+  saveDashboardLayout,
 } from "@/lib/api";
 import { fetchReviewState, submitKpiReview, confirmDashboard, restoreKpi } from "@/lib/api/review";
 import { useDashboardState } from "@/context/DashboardStateContext";
@@ -21,7 +22,7 @@ import { KpiCard }           from "./KpiCard";
 import { KpiSelector }       from "./KpiSelector";
 import { DynamicChart }      from "./DynamicChart";
 import { DynamicDataTable }  from "./DynamicDataTable";
-import { CustomizeKpiModal } from "./CustomizeKpiModal";
+import { CustomizeKpiModal } from "../customizekpi";
 import { ChartFilterPanel, type ChartFilter } from "./ChartFilterPanel";
 import { ToastContainer, useToast } from "@/components/ui";
 
@@ -367,6 +368,9 @@ function buildFilteredHtml(
 //   3. X-axis timestamps collapsed to < 1 day — raw datetime column, not bucketed
 //   4. Y-axis values are all ISO datetimes — SQL returned interval/timedelta type
 function hasInvalidChartData(html: string, chartType: string): boolean {
+  if (["donut_chart", "pie_chart", "sunburst_chart", "map_chart"].includes(chartType)) {
+    return false;
+  }
   try {
     // Match "x": or "y": followed by a FLAT array (no nested brackets).
     // This skips layout colorscale/colorway arrays which ARE nested.
@@ -717,12 +721,46 @@ export default function DynamicDashboard({
   const [reviewState, setReviewState] = useState<DashboardReviewState>(emptyReview);
 
   const handleSaveCustomization = (nextSelectedIds: Set<string>, nextComponents: DashboardComponentResult[]) => {
-    setComponents(nextComponents);
-    setSelectedIds(nextSelectedIds);
+    const nextCompIds = new Set(nextComponents.map(c => c.id));
+    // Use a single functional update on components so we can derive the merged
+    // selected IDs inside the same closure, reading the authoritative prev state.
+    setComponents(prev => {
+      const dashboardOnly = prev.filter(c => !nextCompIds.has(c.id) && c.id.startsWith("custom_"));
+      const merged = [...nextComponents, ...dashboardOnly];
+      saveSnapshot({ dbId, components: merged, title: title || `AI Insights · ${dbName}` });
+      saveDashboardLayout({ db_id: dbId, components: merged, title: title || `AI Insights · ${dbName}` })
+        .catch(err => console.error("Failed to save layout:", err));
+      return merged;
+    });
+    // Build selectedIds from the authoritative prev state so we never lose IDs
+    // that handleWidgetAdded already added — even if the modal closure is stale.
+    setSelectedIds(prev => {
+      // Union of modal selections + dashboard's prev selections.
+      // Restrict non-custom IDs to only those present in nextComponents
+      // (removes orphan AI-generated IDs if the modal deleted a component).
+      const merged = new Set([...nextSelectedIds, ...prev]);
+      for (const id of merged) {
+        if (!nextCompIds.has(id) && !id.startsWith("custom_")) merged.delete(id);
+      }
+      return merged;
+    });
     userCustomizedRef.current = true;
-    saveSnapshot({ dbId, components: nextComponents, title: title || `AI Insights · ${dbName}` });
     setIsCustomizeOpen(false);
   };
+
+  // Called immediately when a widget is created inside the modal —
+  // adds it to the main dashboard list and KPI selector without closing the modal
+  const handleWidgetAdded = useCallback((widget: DashboardComponentResult) => {
+    setComponents(prev => {
+      const next = [...prev, widget];
+      saveSnapshot({ dbId, components: next, title: title || `AI Insights · ${dbName}` });
+      saveDashboardLayout({ db_id: dbId, components: next, title: title || `AI Insights · ${dbName}` })
+        .catch(err => console.error("Failed to save layout:", err));
+      return next;
+    });
+    setSelectedIds(prev => new Set([...prev, widget.id]));
+    userCustomizedRef.current = true;
+  }, [dbId, title, dbName, saveSnapshot]); // eslint-disable-line
 
   const abortRef          = useRef<AbortController | null>(null);
   const liveAbortRef      = useRef<AbortController | null>(null);
@@ -1181,6 +1219,7 @@ export default function DynamicDashboard({
           schemaName={schemaName}
           onClose={() => setIsCustomizeOpen(false)}
           onSave={handleSaveCustomization}
+          onWidgetAdded={handleWidgetAdded}
           reviewMode={reviewMode}
           kpiReviews={reviewState.kpi_reviews}
           onRestoreKpi={handleRestoreKpi}

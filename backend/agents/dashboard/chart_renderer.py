@@ -31,9 +31,17 @@ def readable_label(key: str) -> str:
 # ---------------------------------------------------------------------------
 
 def format_kpi_value(raw, fmt: str) -> str:
+    if raw is None:
+        logger.warning(
+            f"[kpi-format] raw value is None for fmt='{fmt}' — defaulting display to 0"
+        )
     try:
         num = float(raw) if raw is not None else 0.0
     except (ValueError, TypeError):
+        logger.warning(
+            f"[kpi-format] cannot convert raw value {raw!r} (type={type(raw).__name__}) "
+            f"to float for fmt='{fmt}' — defaulting display to 0"
+        )
         num = 0.0
     if fmt == "currency":
         return f"${num:,.0f}" if abs(num) >= 100 else f"${num:,.2f}"
@@ -77,10 +85,25 @@ def execute_kpi_component(comp: dict, db_id: str, sql: str,
         logger.warning(f"[kpi-sql] id={comp.get('id')} SQL failed: {e}")
         return ""
     if not rows:
+        logger.warning(
+            f"[kpi-sql] id={comp.get('id')} SQL returned no rows — "
+            f"KPI will not display. SQL: {sql[:200]}"
+        )
         return ""
     raw = list(rows[0].values())[0] if rows[0] else None
+    if raw is None:
+        logger.warning(
+            f"[kpi-sql] id={comp.get('id')} first row returned no values — "
+            f"KPI will not display. Row: {rows[0]!r}"
+        )
+        return ""
     fmt = comp.get("format") or comp.get("_format") or "number"
-    return render_kpi_html(format_kpi_value(raw, fmt), comp.get("title", ""))
+    formatted = format_kpi_value(raw, fmt)
+    logger.info(
+        f"[kpi-sql] id={comp.get('id')} title='{comp.get('title')}' "
+        f"raw={raw!r} fmt={fmt} → '{formatted}'"
+    )
+    return render_kpi_html(formatted, comp.get("title", ""))
 
 
 # ---------------------------------------------------------------------------
@@ -127,6 +150,11 @@ def make_chart_html(df: pd.DataFrame, comp: dict) -> str:
                                color_discrete_sequence=["#6366f1"])
 
         else:
+            logger.error(
+                f"[chart-render] NOT IMPLEMENTED — id='{comp.get('id')}' "
+                f"type={chart_type!r} title='{comp.get('title')}' | "
+                f"No renderer exists for this chart type. Component will not display."
+            )
             return ""
 
         fig.update_layout(
@@ -139,9 +167,18 @@ def make_chart_html(df: pd.DataFrame, comp: dict) -> str:
         )
         fig.update_xaxes(showgrid=True, gridcolor="rgba(0,0,0,0.06)", zeroline=False)
         fig.update_yaxes(showgrid=True, gridcolor="rgba(0,0,0,0.06)", zeroline=False)
-        return pio.to_html(fig, full_html=True, include_plotlyjs="cdn",
+        html = pio.to_html(fig, full_html=True, include_plotlyjs="cdn",
                            config={"responsive": True, "displayModeBar": False})
+        logger.info(
+            f"[chart-render] SUCCESS id='{comp.get('id')}' type={chart_type} "
+            f"title='{comp.get('title')}' rows={len(df)}"
+        )
+        return html
 
     except Exception as e:
-        logger.warning(f"make_chart_html failed for '{comp.get('title')}': {e}")
+        logger.warning(
+            f"[chart-render] FAILED id='{comp.get('id')}' type={chart_type} "
+            f"title='{comp.get('title')}' df_columns={list(df.columns)} "
+            f"keys=x:{x_key} y:{y_key} label:{label_key} value:{value_key} | error: {e}"
+        )
         return ""

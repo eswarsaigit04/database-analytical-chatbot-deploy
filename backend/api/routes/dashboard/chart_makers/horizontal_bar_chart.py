@@ -1,50 +1,46 @@
 import time
 import pandas as pd
 import plotly.express as px
-from pathlib import Path
 from utils.logger import logger
 from storage import dashboard_store
 from tools.sql_execution_tool import SQLExecutionTool
 from services.preprocessor import preprocess_dataframe
 from services.schema_config_builder import load_cleaning_config
 
-# Parent imports for pipeline reuse
 from ..sql_helpers import _sanitize_pg_round, _fix_nullif, _strip_limits, _inject_period_where
 from ..chart_helpers import _resolve_column, _readable_label, _INVALID_DATA_PREFIX
 from ..executor import _run_sql_with_repair
+
 
 def _validate_chart_data(
     df: pd.DataFrame,
     label_key: str | None,
     value_key: str | None,
 ) -> tuple:
-    """Validate that horizontal bar data has a categorical label axis and a numeric value axis."""
     if df.empty:
         return False, "No data returned."
-    
     if not label_key or label_key not in df.columns:
         return False, f"Expected category column '{label_key}' not found (available: {list(df.columns)})."
-    
     if not value_key or value_key not in df.columns:
         return False, f"Expected value column '{value_key}' not found (available: {list(df.columns)})."
-
     if df[label_key].isna().all():
         return False, f"The category column '{label_key}' contains only NULL values."
     if df[value_key].isna().all():
         return False, f"The value column '{value_key}' contains only NULL values."
-
     clean_df = df.dropna(subset=[label_key, value_key])
     if len(clean_df) < 1:
         return False, "No valid non-null rows remaining in the dataset."
-
     col_val = clean_df[value_key]
     if pd.api.types.is_datetime64_any_dtype(col_val) or pd.api.types.is_timedelta64_dtype(col_val):
         return False, f"Value column '{value_key}' contains datetime/timedelta values instead of numbers."
-
     return True, ""
 
+
 def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
-    """Render an interactive Horizontal Bar Chart in Plotly Express."""
+    """
+    Planner outputs x_key=metric (numeric bar length), y_key=entity (categorical label).
+    Auto-detects which is numeric vs categorical to handle both orientations safely.
+    """
     try:
         x_key = comp.get("x_key") or comp.get("_x_key")
         y_key = comp.get("y_key") or comp.get("_y_key")
@@ -54,31 +50,27 @@ def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
         x_key = _resolve_column(df, x_key)
         y_key = _resolve_column(df, y_key)
 
-        # Detect which column is numeric and which is categorical
-        numeric_cols = df.select_dtypes(include='number').columns
-        
+        # Determine which column is numeric (bar length) and which is the entity label
+        numeric_cols = df.select_dtypes(include="number").columns
+
         if y_key in numeric_cols:
-            value_key = y_key
-            label_key = x_key
+            value_key, label_key = y_key, x_key
             val_label = y_label_title if y_label_title else _readable_label(y_key)
             lbl_label = x_label_title if x_label_title else _readable_label(x_key)
         else:
-            value_key = x_key
-            label_key = y_key
+            value_key, label_key = x_key, y_key
             val_label = x_label_title if x_label_title else _readable_label(x_key)
             lbl_label = y_label_title if y_label_title else _readable_label(y_key)
 
         is_valid, err = _validate_chart_data(df, label_key, value_key)
         if not is_valid:
+            logger.error(f"[horizontal-bar] VALIDATION FAILED id='{comp.get('id')}' | {err}")
             return "", f"{_INVALID_DATA_PREFIX}{err}"
 
-        labels = {
-            value_key: val_label,
-            label_key: lbl_label,
-        }
+        labels = {value_key: val_label, label_key: lbl_label}
 
-        # For a horizontal bar chart, y is the categorical label, x is the numeric value
-        fig = px.bar(df, x=value_key, y=label_key, orientation="h", labels=labels, color_discrete_sequence=["#6366f1"])
+        fig = px.bar(df, x=value_key, y=label_key, orientation="h", labels=labels,
+                     color_discrete_sequence=["#6366f1"])
         fig.update_layout(
             template="plotly_white",
             margin=dict(l=50, r=20, t=20, b=40),
@@ -87,9 +79,12 @@ def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
             yaxis=dict(showgrid=True, gridcolor="rgba(0,0,0,0.05)"),
         )
         html = fig.to_html(include_plotlyjs="cdn", full_html=False, config={"responsive": True})
+        logger.info(f"[horizontal-bar] SUCCESS id='{comp.get('id')}' title='{comp.get('title')}' rows={len(df)}")
         return html, ""
     except Exception as e:
+        logger.error(f"[horizontal-bar] EXCEPTION id='{comp.get('id')}' title='{comp.get('title')}' | {e}")
         return "", str(e)
+
 
 def _execute_component(
     comp: dict,
@@ -105,7 +100,7 @@ def _execute_component(
     if _record_event is None:
         _record_event = dashboard_store.log_component_event
     comp_start = time.perf_counter()
-    
+
     result = {
         "id":           comp.get("id", "unknown"),
         "type":         comp.get("type", "horizontal_bar_chart"),
@@ -114,9 +109,9 @@ def _execute_component(
         "icon":         comp.get("icon"),
         "error":        None,
         "_sql":         None,
-        "_x_key":       comp.get("x_key")     or comp.get("_x_key"),
-        "_y_key":       comp.get("y_key")     or comp.get("_y_key"),
-        "_format":      comp.get("format")    or comp.get("_format"),
+        "_x_key":       comp.get("x_key") or comp.get("_x_key"),
+        "_y_key":       comp.get("y_key") or comp.get("_y_key"),
+        "_format":      comp.get("format") or comp.get("_format"),
         "_time_column": comp.get("time_column") or comp.get("_time_column"),
         "x_label":      comp.get("x_label") or comp.get("_x_label"),
         "y_label":      comp.get("y_label") or comp.get("_y_label"),
@@ -129,6 +124,7 @@ def _execute_component(
         _schema_cfg = load_cleaning_config(org_id, db_id)
 
     if not sql:
+        logger.error(f"[horizontal-bar-exec] NO SQL id='{comp.get('id')}'")
         result["error"] = "No SQL provided."
         return result
 
@@ -145,21 +141,17 @@ def _execute_component(
 
     result["_sql"] = sql
     sql_tool = SQLExecutionTool()
-    
-    rows, sql, exec_error = _run_sql_with_repair(
-        sql, comp, sql_tool, db_id, org_id, db_type, schema_name
-    )
+
+    rows, sql, exec_error = _run_sql_with_repair(sql, comp, sql_tool, db_id, org_id, db_type, schema_name)
     result["_sql"] = sql
 
     if exec_error:
         comp_elapsed = time.perf_counter() - comp_start
+        logger.error(f"[horizontal-bar-exec] SQL ERROR id='{comp.get('id')}' | {exec_error[:200]}")
         result["error"] = exec_error
-        _record_event(
-            org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-            comp_type=comp_type, event="sql_error",
-            total_elapsed_ms=int(comp_elapsed * 1000),
-            error_msg=exec_error[:500],
-        )
+        _record_event(org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+                      comp_type=comp_type, event="sql_error",
+                      total_elapsed_ms=int(comp_elapsed * 1000), error_msg=exec_error[:500])
         return result
 
     df = pd.DataFrame(rows) if rows else pd.DataFrame()
@@ -167,6 +159,7 @@ def _execute_component(
     df = preprocess_dataframe(df, _merged)
 
     if df.empty:
+        logger.error(f"[horizontal-bar-exec] NO DATA id='{comp.get('id')}' title='{comp.get('title')}'")
         result["error"] = "No data returned."
         return result
 
@@ -175,24 +168,20 @@ def _execute_component(
 
     if not html and chart_error.startswith(_INVALID_DATA_PREFIX):
         clean_err = chart_error[len(_INVALID_DATA_PREFIX):]
+        logger.error(f"[horizontal-bar-exec] INVALID DATA id='{comp.get('id')}' | {clean_err}")
         result["error"] = clean_err
         return result
 
     if html:
         result["plotly_html"] = html
-        _record_event(
-            org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-            comp_type=comp_type, event="sql_success",
-            total_elapsed_ms=int(comp_elapsed * 1000),
-        )
+        logger.info(f"[horizontal-bar-exec] SUCCESS id='{comp.get('id')}' title='{comp.get('title')}'")
+        _record_event(org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+                      comp_type=comp_type, event="sql_success",
+                      total_elapsed_ms=int(comp_elapsed * 1000))
     else:
-        alias_info = f"x_key='{comp.get('x_key') or comp.get('_x_key','')}', y_key='{comp.get('y_key') or comp.get('_y_key','')}'"
+        alias_info = f"x_key='{comp.get('x_key') or comp.get('_x_key', '')}', y_key='{comp.get('y_key') or comp.get('_y_key', '')}'"
         alias_error = f"Chart rendering failed: {chart_error}. SQL returned columns: {list(df.columns)}. Required aliases: {alias_info}."
-        
-        rows2, sql2, exec_err2 = _run_sql_with_repair(
-            sql, comp, sql_tool, db_id, org_id, db_type, schema_name,
-            initial_error=alias_error,
-        )
+        rows2, sql2, exec_err2 = _run_sql_with_repair(sql, comp, sql_tool, db_id, org_id, db_type, schema_name, initial_error=alias_error)
         if exec_err2 is None:
             df2 = pd.DataFrame(rows2) if rows2 else pd.DataFrame()
             df2 = preprocess_dataframe(df2, _merged)
@@ -200,14 +189,13 @@ def _execute_component(
                 html2, _ = _make_chart_html(df2, comp)
                 if html2:
                     result["plotly_html"] = html2
-                    result["_sql"]        = sql2
-                    _record_event(
-                        org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
-                        comp_type=comp_type, event="chart_repaired",
-                        error_msg=chart_error[:300] if chart_error else "",
-                    )
+                    result["_sql"] = sql2
+                    logger.info(f"[horizontal-bar-exec] REPAIRED id='{comp.get('id')}'")
+                    _record_event(org_id=org_id, db_id=db_id, user_id=user_id, comp_id=comp.get("id", "?"),
+                                  comp_type=comp_type, event="chart_repaired",
+                                  error_msg=chart_error[:300] if chart_error else "")
                     return result
-
+        logger.error(f"[horizontal-bar-exec] REPAIR FAILED id='{comp.get('id')}' | {chart_error}")
         result["error"] = f"Chart generation failed: {chart_error}" if chart_error else "Chart generation failed."
 
     return result

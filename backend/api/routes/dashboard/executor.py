@@ -256,6 +256,7 @@ def _execute_component(
     }
 
     comp_type  = comp.get("type", "")
+
     sql        = (comp.get("_sql") or comp.get("sql", "")).strip()
     if _schema_cfg is None:
         _schema_cfg = load_cleaning_config(org_id, db_id)
@@ -463,8 +464,8 @@ def _execute_component(
         # SQL ran fine but chart couldn't render — alias mismatch between SQL output
         # and declared keys. Feed the mismatch info as an error to SQLGeneratorAgent
         # (same chatbot error-injection pattern) and retry.
-        alias_info = ", ".join(
-            f"{k}='{v}'"
+        alias_lines = "\n".join(
+            f"  SELECT ... AS {v}   ← use '{v}' as the alias, NOT '{k}'"
             for k, v in [
                 ("x_key",     comp.get("x_key")     or comp.get("_x_key",     "")),
                 ("y_key",     comp.get("y_key")     or comp.get("_y_key",     "")),
@@ -476,7 +477,9 @@ def _execute_component(
         alias_error = (
             f"Chart rendering failed: {chart_error}. "
             f"SQL returned columns: {list(df.columns)}. "
-            f"Required aliases: {alias_info}."
+            f"Rewrite the SQL so the SELECT aliases are EXACTLY these semantic names "
+            f"(do NOT use 'x_key', 'y_key', or any other generic placeholder as an alias):\n"
+            f"{alias_lines}"
         )
         logger.warning(
             f"[chart-gen] id={comp.get('id')} type={comp_type} alias mismatch "
@@ -514,6 +517,79 @@ def _execute_component(
 
 
 # ---------------------------------------------------------------------------
+# Cached pipeline — re-executes verified SQL, renders on-the-fly
+# ---------------------------------------------------------------------------
+
+def _run_cached_pipeline(
+    cached: dict,
+    event_q,
+    db_id: str,
+    org_id: str,
+    db_type: str,
+    schema_name: str,
+    user_id: str,
+    pipeline_start: float,
+) -> None:
+    """
+    Re-executes verified SQL from dashboard_llm_configs.verified_components
+    and streams freshly rendered components. No LLM calls, no SQL repair loop.
+    """
+    import threading as _threading
+
+    title      = cached["title"]
+    components = cached["components"]
+    schema_cfg = load_cleaning_config(org_id, db_id)
+    results_map: Dict[int, dict] = {}
+    events_buf: list = []
+    events_lock = _threading.Lock()
+
+    def _record_event(**kwargs):
+        with events_lock:
+            events_buf.append(kwargs)
+
+    def _execute_one(idx_comp):
+        idx, comp = idx_comp
+        return idx, _execute_component(
+            comp, db_id, org_id=org_id, db_type=db_type,
+            schema_name=schema_name, user_id=user_id,
+            _schema_cfg=schema_cfg,
+            _record_event=_record_event,
+        )
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = {pool.submit(_execute_one, (i, c)): i for i, c in enumerate(components)}
+        for future in as_completed(futures):
+            try:
+                idx, rendered = future.result()
+                results_map[idx] = rendered
+                event_q.put({"type": "component", "component": rendered})
+            except Exception as ex:
+                logger.error(f"[cached-pipeline] component future failed: {ex}")
+
+    with events_lock:
+        snap = list(events_buf)
+        events_buf.clear()
+    if snap:
+        dashboard_store.bulk_log_component_events(snap)
+
+    results = [results_map[i] for i in range(len(components)) if i in results_map]
+    dashboard_store.save_dashboard(org_id, db_id, title, results, user_id=user_id)
+
+    elapsed = time.perf_counter() - pipeline_start
+    logger.info(
+        f"[cached-pipeline] completed | components={len(results)} elapsed={elapsed:.2f}s"
+    )
+    event_q.put({"type": "done", "title": title, "cached": True})
+
+    _threading.Thread(
+        target=lambda: dashboard_store.record_dashboard_view(
+            user_id=user_id, org_id=org_id, db_id=db_id,
+        ),
+        daemon=True,
+    ).start()
+
+
+# ---------------------------------------------------------------------------
 # Dashboard pipeline
 # ---------------------------------------------------------------------------
 
@@ -522,34 +598,27 @@ def _run_pipeline(org_id, db_id, db_type, schema_name, force_refresh, event_q, S
     from agents.dashboard_agent import DashboardAgent
 
     pipeline_start = time.perf_counter()
+
     try:
         # Check cache FIRST before any DB writes so cached responses are instant
         if not force_refresh:
-            cached = dashboard_store.get_dashboard(org_id, db_id)
+            cached = dashboard_store.get_dashboard(org_id, db_id, user_id=user_id)
             if cached:
-                elapsed = time.perf_counter() - pipeline_start
                 logger.info(
-                    f"dashboard: serving {len(cached['components'])} cached components "
-                    f"elapsed={elapsed:.3f}s"
+                    f"dashboard: cache hit — re-executing SQL for "
+                    f"{len(cached['components'])} components (render at fetch time)"
                 )
-                for comp in cached["components"]:
-                    event_q.put({"type": "component", "component": comp})
-                event_q.put({"type": "done", "title": cached["title"], "cached": True})
-                # Fire-and-forget analytics — combined into one connection
-                # (record_dashboard_view runs both upserts in a single transaction).
-                import threading as _threading
-                _threading.Thread(
-                    target=lambda: dashboard_store.record_dashboard_view(
-                        user_id=user_id, org_id=org_id, db_id=db_id,
-                    ),
-                    daemon=True,
-                ).start()
+                _run_cached_pipeline(
+                    cached, event_q, db_id, org_id, db_type,
+                    schema_name, user_id, pipeline_start,
+                )
                 return
 
-        # Force-refresh path: clear caches then record analytics
+        # Force-refresh path: wipe both execution cache and LLM plan so the
+        # full pipeline runs — domain detection → metric planning → SQL writing → execution.
+        # Scoped to user_id so only this user's config is cleared.
         if force_refresh:
-            dashboard_store.delete_dashboard(org_id, db_id)
-            dashboard_store.delete_llm_config(org_id, db_id)
+            dashboard_store.delete_all_dashboard_data(org_id, db_id, user_id=user_id)
 
         # Analytics writes for non-cached (generation) path — run in background.
         # Combined into one connection via record_dashboard_view.
@@ -563,8 +632,30 @@ def _run_pipeline(org_id, db_id, db_type, schema_name, force_refresh, event_q, S
 
         tables = _get_schema_tables(org_id, db_id)
         if not tables:
-            event_q.put({"type": "error", "message": "No schema found. Run a schema sync first."})
-            return
+            logger.info(f"dashboard: schema missing for db_id='{db_id}'. Initiating automatic schema extraction...")
+            try:
+                from pipeline.metadata_pipeline import MetadataPipeline
+                from pipeline.db_registry import DBRegistry
+                
+                db_registry = DBRegistry()
+                pipeline = MetadataPipeline(registry=db_registry)
+                pipeline.run(
+                    db_id=str(db_id),
+                    org_id=org_id,
+                    db_type=db_type,
+                    schema_name=schema_name,
+                    user_id=user_id or "",
+                )
+                tables = _get_schema_tables(org_id, db_id)
+                if not tables:
+                    event_q.put({"type": "error", "message": "Automatic schema extraction completed but no tables were found."})
+                    return
+                logger.info(f"dashboard: automatic schema extraction succeeded for db_id='{db_id}'")
+            except Exception as e:
+                logger.error(f"dashboard: Automatic schema extraction failed for db_id='{db_id}': {e}")
+                logger.error(traceback.format_exc())
+                event_q.put({"type": "error", "message": f"Automatic schema extraction failed: {str(e)}"})
+                return
 
         fingerprint = _compute_schema_fingerprint(tables)
         token_usage: dict = {}
@@ -572,7 +663,7 @@ def _run_pipeline(org_id, db_id, db_type, schema_name, force_refresh, event_q, S
 
         generation_lock = _get_generation_lock(org_id, db_id)
         with generation_lock:
-            cached_llm = dashboard_store.get_llm_config(org_id, db_id, fingerprint)
+            cached_llm = dashboard_store.get_llm_config(org_id, db_id, fingerprint, user_id=user_id)
             if cached_llm:
                 config = cached_llm
                 logger.info("dashboard: LLM config cache hit inside lock — skipping LLM")
@@ -690,6 +781,7 @@ def _run_pipeline(org_id, db_id, db_type, schema_name, force_refresh, event_q, S
         results = [results_map[i] for i in range(len(components)) if i in results_map]
         dashboard_store.save_dashboard(org_id, db_id, title, results, user_id=user_id)
         total_elapsed = time.perf_counter() - pipeline_start
+
         logger.info(
             f"dashboard pipeline completed | components={len(results)} | "
             f"total_elapsed={total_elapsed:.2f}s | llm_skipped={cached_llm is not None}"

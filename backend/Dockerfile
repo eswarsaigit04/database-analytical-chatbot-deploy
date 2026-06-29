@@ -16,6 +16,10 @@ COPY requirements.txt .
 RUN pip install --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
+# Pre-download the ChromaDB embedding model to prevent runtime timeouts in production
+COPY download_model.py .
+RUN python download_model.py
+
 COPY . .
 
 RUN mkdir -p \
