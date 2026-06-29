@@ -179,14 +179,6 @@ export default function ChatHistory({ activeId, onSelect, onNewChat, refreshKey,
               onClick={(e) => {
                 if (!isEditing) {
                   onSelect(c.conversation_id);
-                  const container = listRef.current;
-                  if (container) {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const containerRect = container.getBoundingClientRect();
-                    const targetScroll = container.scrollTop + (rect.top - containerRect.top);
-                    sessionStorage.setItem("sidebar_scroll", String(targetScroll));
-                    container.scrollTop = targetScroll;
-                  }
                 }
               }}
               style={{
