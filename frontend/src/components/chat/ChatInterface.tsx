@@ -295,6 +295,7 @@ export default function ChatInterface({
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [revealMessages, setRevealMessages] = useState(true);
   const [progress, setProgress] = useState<{ step: string; label: string; status: "start" | "done" | "retry" }[]>([]);
   const [recommendations, setRecommendations] = useState<any[]>([]);
   const [recsLoading, setRecsLoading] = useState(false);
@@ -358,6 +359,7 @@ export default function ChatInterface({
     }
 
     isSwitchingRef.current = true;
+    setRevealMessages(false); // Hide messages immediately
     setMessages([]); // Clear messages immediately to show a blank chat UI
     streamTokenRef.current++;
     const tokenAtLoad = streamTokenRef.current;
@@ -452,6 +454,11 @@ export default function ChatInterface({
     if (isSwitchingRef.current) {
       endRef.current?.scrollIntoView({ behavior: "auto" });
       isSwitchingRef.current = false;
+      // Reveal messages after a tiny delay so the scroll happens while they are invisible
+      const timer = setTimeout(() => {
+        setRevealMessages(true);
+      }, 50);
+      return () => clearTimeout(timer);
     } else {
       endRef.current?.scrollIntoView({ behavior: "smooth" });
     }
@@ -736,7 +743,7 @@ export default function ChatInterface({
             loading={recsLoading}
           />
         ) : (
-          <div style={{ flex: 1, overflowY: "auto", padding: compact ? "16px 0" : "28px 0", display: "flex", flexDirection: "column", gap: 20 }}>
+          <div style={{ flex: 1, overflowY: "auto", padding: compact ? "16px 0" : "28px 0", display: "flex", flexDirection: "column", gap: 20, opacity: !revealMessages ? 0 : 1, transition: "opacity 0.08s ease-in-out" }}>
             <div style={{
               width: "100%", maxWidth: compact ? "100%" : 1000,
               margin: "0 auto", padding: compact ? "0 14px" : "0 40px",
