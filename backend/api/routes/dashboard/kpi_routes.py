@@ -175,6 +175,30 @@ def build_widget():
                 "value_key":   None,
                 "icon":        None,
             }
+        elif widget_type == "scatter_chart":
+            # Simple query generator for scatter chart (no aggregation, just raw X and Y)
+            table_ref = _qualify_table(table_name, schema_name, db_type)
+            quoted_x = _quote_ident(x_col, db_type) if x_col else ""
+            quoted_y = _quote_ident(y_col, db_type) if y_col else ""
+
+            if not quoted_x or not quoted_y:
+                return jsonify({"success": False, "message": "Both x_col and y_col are required for a scatter chart"}), 400
+
+            sql = f"SELECT {quoted_x}, {quoted_y} FROM {table_ref} LIMIT 1000"
+            title = f"{x_col} vs {y_col} Scatter Plot"
+            comp_id = f"custom_{int(time.time() * 1000)}"
+            comp = {
+                "id":          comp_id,
+                "type":        "scatter_chart",
+                "title":       title,
+                "size":        "medium",
+                "_sql":        sql,
+                "x_key":       x_col,
+                "y_key":       y_col,
+                "label_key":   None,
+                "value_key":   None,
+                "icon":        None,
+            }
         elif widget_type in ("donut_chart", "pie_chart"):
             # Bypass LLM and use local query generator for donut/pie chart
             if db_type == "mysql":
