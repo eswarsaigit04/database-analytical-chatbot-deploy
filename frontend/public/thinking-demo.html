@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude-style Thinking Steps UI Demo</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --bg-app: #f9fafb;
+      --bg-card: #ffffff;
+      --border-color: rgba(0, 0, 0, 0.08);
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --primary: #d97706; /* Amber/warm theme like Claude */
+      --primary-light: #fef3c7;
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --code-bg: #f8fafc;
+      --timeline-line: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      padding: 40px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #111827;
+      text-align: center;
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      margin-bottom: 40px;
+      font-size: 0.95rem;
+      text-align: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Claude Thinking Card */
+    .thinking-card {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: hidden;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Collapsed Header */
+    .thinking-header {
+      padding: 6px 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      background: transparent;
+    }
+
+    .thinking-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brain-icon {
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s;
+    }
+
+    .thinking-header:hover .brain-icon {
+      color: var(--primary);
+    }
+
+    .brain-icon svg {
+      width: 16px;
+      height: 16px;
+      animation: pulse 2s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.8; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.05); }
+    }
+
+    .thinking-title {
+      font-weight: 500;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      transition: color 0.15s;
+    }
+
+    .thinking-header:hover .thinking-title {
+      color: var(--text-main);
+    }
+
+    /* Expanded Content */
+    .thinking-content {
+      border-top: none;
+      display: none;
+      padding: 12px 0 0;
+      background: transparent;
+    }
+
+    .thinking-card.expanded .thinking-content {
+      display: block;
+    }
+
+    /* Summary Bar */
+    .steps-summary {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      font-weight: 500;
+    }
+
+    /* Timeline Container */
+    .timeline {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* Vertical connector line */
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 13px;
+      top: 12px;
+      bottom: 12px;
+      width: 2px;
+      background-color: var(--timeline-line);
+      z-index: 1;
+    }
+
+    /* Individual Timeline Item */
+    .timeline-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      z-index: 2;
+    }
+
+    .timeline-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 6px 0;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: background-color 0.15s ease;
+    }
+
+    .timeline-row.clickable:hover {
+      background-color: rgba(0, 0, 0, 0.02);
+      padding-left: 4px;
+      margin-left: -4px;
+    }
+
+    /* Timeline Icon */
+    .step-icon-wrapper {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--bg-app);
+      border: 2px solid var(--timeline-line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      z-index: 3;
+      transition: all 0.2s ease;
+    }
+
+    .timeline-row:hover .step-icon-wrapper {
+      border-color: #cbd5e1;
+    }
+
+    .step-icon-wrapper.success {
+      border-color: var(--success);
+      background-color: var(--success-bg);
+      color: var(--success);
+    }
+
+    .step-icon-wrapper svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    /* Step Details */
+    .step-details {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 5px;
+      gap: 12px;
+    }
+
+    .step-label-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-label {
+      font-size: 0.85rem;
+      color: #4b5563;
+      font-weight: 500;
+    }
+
+    .timeline-item.done .step-label {
+      color: #1f2937;
+      font-weight: 600;
+    }
+
+    /* Badge / Pill */
+    .step-badge {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      background-color: #f3f4f6;
+      color: #4b5563;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .timeline-row:hover .step-badge {
+      background-color: #e5e7eb;
+      color: #1f2937;
+    }
+
+    /* Collapsible Code Block */
+    .step-expandable-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
+      opacity: 0;
+      padding-left: 42px;
+    }
+
+    .timeline-item.expanded .step-expandable-content {
+      max-height: 500px; /* arbitrary high value for smooth auto transition */
+      opacity: 1;
+      margin-bottom: 10px;
+    }
+
+    .code-container {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .code-body {
+      padding: 12px;
+      overflow-x: auto;
+      white-space: pre;
+      color: #334155;
+    }
+
+    /* Syntax highlight colors (simple mock) */
+    .keyword { color: #d97706; font-weight: 500; }
+    .string { color: #059669; }
+    .comment { color: #94a3b8; font-style: italic; }
+    .builtin { color: #2563eb; }
+
+    /* Scroll to bottom button (from mockup) */
+    .scroll-bottom-container {
+      display: flex;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .scroll-bottom-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .scroll-bottom-btn:hover {
+      color: var(--text-main);
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      transform: translateY(1px);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Claude-style Thinking Steps UI</h1>
+  <p class="subtitle">Interactive demo showcasing timeline steps, badges, and expandable code/SQL blocks.</p>
+
+  <div class="container">
+    
+    <!-- Collapsible Thinking Card -->
+    <div class="thinking-card expanded" id="thinkingCard">
+      
+      <!-- Card Header (Toggle) -->
+      <div class="thinking-header" onclick="toggleCard()">
+        <div class="thinking-header-left">
+          <span class="brain-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.44 2.5 2.5 0 0 1 0-3.12 3 3 0 0 1 0-4.88 2.5 2.5 0 0 1 0-3.12A2.5 2.5 0 0 1 9.5 2z"></path>
+              <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.44 2.5 2.5 0 0 0 0-3.12 3 3 0 0 0 0-4.88 2.5 2.5 0 0 0 0-3.12A2.5 2.5 0 0 0 14.5 2z"></path>
+            </svg>
+          </span>
+          <span class="thinking-title" id="thinkingTitle">Thought for 2.4s</span>
+        </div>
+      </div>
+
+      <!-- Card Content (Timeline) -->
+      <div class="thinking-content" id="thinkingContent">
+        <div class="steps-summary">Ran 2 commands, viewed a database schema</div>
+        
+        <div class="timeline">
+          
+          <!-- Step 1: Read Schema (Document Icon) -->
+          <div class="timeline-item">
+            <div class="timeline-row">
+              <div class="step-icon-wrapper">
+                <!-- Document Icon -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                  <polyline points="10 9 9 9 8 9"></polyline>
+                </svg>
+              </div>
+              <div class="step-details">
+                <div class="step-label-group">
+                  <span class="step-label">Read the database schema for context</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: SQL Query (Terminal Icon - Expandable) -->
+          <div class="timeline-item" id="stepSql">
+            <div class="timeline-row clickable" onclick="toggleStep('stepSql')">
+              <div class="step-icon-wrapper">
+                <!-- Terminal Icon -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="4 17 10 11 4 5"></polyline>
+                  <line x1="12" y1="19" x2="20" y2="19"></line>
+                </svg>
+              </div>
+              <div class="step-details">
+                <div class="step-label-group">
+                  <span class="step-label">Generate and run SQL query</span>
+                  <span class="step-badge">SQL</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Expandable Code Content -->
+            <div class="step-expandable-content">
+              <div class="code-container">
+                <div class="code-header">
+                  <span>SQL Query</span>
+                  <span style="cursor:pointer;" onclick="event.stopPropagation(); alert('Copied SQL!')">Copy</span>
+                </div>
+                <div class="code-body"><span class="keyword">SELECT</span> store_name, <span class="builtin">SUM</span>(sales_amount) <span class="keyword">AS</span> total_sales
+<span class="keyword">FROM</span> store_sales
+<span class="keyword">WHERE</span> sales_date >= <span class="string">'2026-01-01'</span>
+<span class="keyword">GROUP BY</span> store_name
+<span class="keyword">ORDER BY</span> total_sales <span class="keyword">DESC</span>
+<span class="keyword">LIMIT</span> 5;</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Analyze Data (Terminal Icon - Expandable) -->
+          <div class="timeline-item" id="stepAnalyze">
+            <div class="timeline-row clickable" onclick="toggleStep('stepAnalyze')">
+              <div class="step-icon-wrapper">
+                <!-- Terminal Icon -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="4 17 10 11 4 5"></polyline>
+                  <line x1="12" y1="19" x2="20" y2="19"></line>
+                </svg>
+              </div>
+              <div class="step-details">
+                <div class="step-label-group">
+                  <span class="step-label">Analyze data & build charts</span>
+                  <span class="step-badge">Script</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Expandable Code Content -->
+            <div class="step-expandable-content">
+              <div class="code-container">
+                <div class="code-header">
+                  <span>python script</span>
+                  <span style="cursor:pointer;" onclick="event.stopPropagation(); alert('Copied Python!')">Copy</span>
+                </div>
+                <div class="code-body"><span class="comment"># Calculate summary statistics</span>
+total_sales = df[<span class="string">'total_sales'</span>].sum()
+average_sales = df[<span class="string">'total_sales'</span>].mean()
+
+<span class="comment"># Create interactive bar chart using Plotly</span>
+fig = px.bar(df, x=<span class="string">'store_name'</span>, y=<span class="string">'total_sales'</span>, 
+             title=<span class="string">'Top 5 Stores by Sales'</span>,
+             labels={<span class="string">'total_sales'</span>: <span class="string">'Sales ($)'</span>, <span class="string">'store_name'</span>: <span class="string">'Store'</span>})
+fig.write_html(os.path.join(output_dir, <span class="string">'sales_bar_chart.html'</span>))</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 4: Done (Checkmark Icon) -->
+          <div class="timeline-item done">
+            <div class="timeline-row">
+              <div class="step-icon-wrapper success">
+                <!-- Checkmark Icon -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <div class="step-details">
+                <div class="step-label-group">
+                  <span class="step-label">Done</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Scroll to bottom button -->
+        <div class="scroll-bottom-container">
+          <div class="scroll-bottom-btn" title="Scroll to bottom">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <polyline points="19 12 12 19 5 12"></polyline>
+            </svg>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    
+  </div>
+
+  <script>
+    function toggleCard() {
+      const card = document.getElementById('thinkingCard');
+      card.classList.toggle('expanded');
+    }
+
+    function toggleStep(stepId) {
+      const item = document.getElementById(stepId);
+      item.classList.toggle('expanded');
+    }
+  </script>
+</body>
+</html>

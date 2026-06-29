@@ -22,6 +22,7 @@ from agents.summary_agent import SummaryAgent
 from agents.python_router_agent import PythonRouterAgent
 from agents.analysis_agent import AnalysisAgent
 from agents.follow_up_agent import FollowUpAgent
+from agents.response_types.clarification_response_agent import ClarificationResponseAgent
 from tools.sql_execution_tool import SQLExecutionTool
 
 from utils.token_tracker import TokenTracker
@@ -60,6 +61,7 @@ class Orchestrator:
         self.python_router    = PythonRouterAgent()
         self.analyst          = AnalysisAgent()
         self.follow_up_agent  = FollowUpAgent()
+        self.clarifier        = ClarificationResponseAgent()
 
         # Tools
         self.sql_tool         = SQLExecutionTool()
@@ -194,6 +196,73 @@ class Orchestrator:
                     duration = time.time() - start_time
                     return {"answer": answer, "query_type": "GREET", "steps": execution_steps, "duration": duration}
 
+                if intent == "EXPLAIN":
+                    _emit("explain", "Explaining concept", "start")
+                    retrieved_schemas = []
+                    try:
+                        mem.sub_queries = [query]
+                        retrieved_schemas = self.retriever.run(
+                            sub_queries=mem.sub_queries,
+                            query=query,
+                            org_id=org_id,
+                            db_id=db_id
+                        )
+                    except Exception as _re:
+                        logger.warning(f"Orchestrator | Explanation retrieval failed (non-fatal): {_re}")
+
+                    answer = self.summarizer.explainer.run(
+                        query=query,
+                        retrieved_schemas=retrieved_schemas
+                    )
+
+                    append_to_history(mem, "user", query)
+                    append_to_history(mem, "assistant", answer)
+                    _emit("explain", "Explaining concept", "done")
+
+                    tracker.save()
+                    duration = time.time() - start_time
+                    return {
+                        "answer": answer,
+                        "query_type": "EXPLAIN",
+                        "steps": execution_steps,
+                        "duration": duration,
+                        "follow_up_questions": []
+                      }
+
+                if intent == "CLARIFY":
+                    _emit("clarify", "Requesting clarification", "start")
+                    retrieved_schemas = []
+                    try:
+                        mem.sub_queries = [query]
+                        retrieved_schemas = self.retriever.run(
+                            sub_queries=mem.sub_queries,
+                            query=query,
+                            org_id=org_id,
+                            db_id=db_id
+                        )
+                    except Exception as _re:
+                        logger.warning(f"Orchestrator | Clarification retrieval failed (non-fatal): {_re}")
+
+                    answer = self.clarifier.run(
+                        query=query,
+                        retrieved_schemas=retrieved_schemas,
+                        reason="The request is ambiguous, incomplete, or can be interpreted in multiple ways"
+                    )
+
+                    append_to_history(mem, "user", query)
+                    append_to_history(mem, "assistant", answer)
+                    _emit("clarify", "Requesting clarification", "done")
+
+                    tracker.save()
+                    duration = time.time() - start_time
+                    return {
+                        "answer": answer,
+                        "query_type": "CLARIFICATION",
+                        "steps": execution_steps,
+                        "duration": duration,
+                        "follow_up_questions": []
+                    }
+
                 if intent == "OUT_OF_SCOPE":
                     answer = (
                         "I'm a database analytics assistant — I can only help with "
@@ -256,6 +325,46 @@ class Orchestrator:
                 )
                 logger.info(f"Orchestrator | Step 4 | Understanding: {mem.query_understanding}")
                 _emit("understand", "Analyzing query semantics", "done")
+
+                # ---------------------------------------------------------------
+                # STEP 4.5: Clarification Verification (Ambiguity / Missing Columns / Schema Mismatch)
+                # ---------------------------------------------------------------
+                is_ambiguous = self._is_query_ambiguous(query, mem.query_understanding)
+                is_time_unsupported = self._is_time_trend_unsupported(query, mem.retrieved_schemas) or (
+                    bool(mem.standalone_query) and self._is_time_trend_unsupported(mem.standalone_query, mem.retrieved_schemas)
+                )
+
+                mismatch_info = self._check_schema_mismatch(mem.standalone_query or query, mem.retrieved_schemas)
+                is_mismatched = mismatch_info.get("mismatched", False)
+
+                if is_ambiguous or is_time_unsupported or is_mismatched:
+                    _emit("clarify", "Requesting clarification", "start")
+                    if is_mismatched:
+                        reason = mismatch_info.get("reason", "The request asks for columns or metrics not present in the database.")
+                    elif is_ambiguous:
+                        reason = "Ambiguous or incomplete query"
+                    else:
+                        reason = "Database lacks date/time columns to plot trends over time"
+                    
+                    answer = self.clarifier.run(
+                        query=query,
+                        retrieved_schemas=mem.retrieved_schemas,
+                        reason=reason
+                    )
+                    
+                    append_to_history(mem, "user", query)
+                    append_to_history(mem, "assistant", answer)
+                    _emit("clarify", "Requesting clarification", "done")
+
+                    tracker.save()
+                    duration = time.time() - start_time
+                    return {
+                        "answer": answer,
+                        "query_type": "CLARIFICATION",
+                        "steps": execution_steps,
+                        "duration": duration,
+                        "follow_up_questions": []
+                    }
 
                 # ---------------------------------------------------------------
                 # STEP 5: DB Query Classification — SIMPLE_QA vs ANALYSIS
@@ -324,7 +433,7 @@ class Orchestrator:
                             )
                             sql_error = None
                             _emit("execute", "Running query on database", "done",
-                                  rows=len(mem.sql_results or []))
+                                  rows=len(mem.sql_results or []), sql=mem.generated_sql)
                             break  # exec succeeded
                         except Exception as e:
                             sql_error = str(e)
@@ -371,15 +480,15 @@ class Orchestrator:
                         "proceeding with last generated SQL & results."
                     )
                     _emit("critic", "Proceeding with best attempt", "done", approved=False)
-                _emit("sql", "SQL ready", "done")
+                _emit("sql", "SQL ready", "done", sql=mem.generated_sql)
 
                 # ---------------------------------------------------------------
                 # STEP 8: Route to SIMPLE_QA or ANALYSIS path
                 # ---------------------------------------------------------------
                 if mem.query_category == "SIMPLE_QA":
-                    res = self._simple_qa_path(query, mem, on_progress=on_progress, org_settings=org_settings)
+                    res = self._simple_qa_path(query, mem, on_progress=on_progress, org_settings=org_settings, emit=_emit)
                 else:
-                    res = self._analysis_path(query, session_id, mem, on_progress=on_progress, org_settings=org_settings)
+                    res = self._analysis_path(query, session_id, mem, on_progress=on_progress, org_settings=org_settings, emit=_emit)
 
                 # Save trace before success return
                 tracker.save()
@@ -415,13 +524,116 @@ class Orchestrator:
     # SIMPLE QA Path
     # --------------------------------------------------------------------------
 
-    def _simple_qa_path(self, query: str, mem: SessionMemory, on_progress=None, org_settings=None) -> dict:
+    def _is_time_trend_unsupported(self, query: str, retrieved_schemas: list) -> bool:
+        q_lower = query.lower()
+        time_keywords = {
+            "over time", "trend", "monthly", "weekly", "yearly", "daily",
+            "by year", "by month", "by day", "by week", "timeline", "chronological"
+        }
+        has_time_request = any(kw in q_lower for kw in time_keywords)
+        if not has_time_request:
+            return False
+            
+        time_types = {"date", "timestamp", "datetime", "time", "timestamp with time zone", "timestamp without time zone"}
+        time_name_keywords = {"date", "time", "year", "month", "day", "hour", "created", "updated", "timestamp"}
+        
+        for table in retrieved_schemas or []:
+            for col in table.get("columns", []):
+                col_type = col.get("type", "").lower()
+                col_name = col.get("name", "").lower()
+                if any(t in col_type for t in time_types):
+                    return False
+                if any(kw in col_name for kw in time_name_keywords):
+                    return False
+                    
+        return True
+
+    def _is_query_ambiguous(self, query: str, understanding: dict) -> bool:
+        words = query.strip().split()
+        if len(words) <= 2:
+            vague_words = {"show", "display", "performance", "details", "metrics", "data", "stats", "calculate", "analyze", "list"}
+            if all(w.lower().rstrip("?,.!") in vague_words for w in words):
+                return True
+        
+        intent = understanding.get("intent", "").lower()
+        if not understanding.get("metrics") and not understanding.get("filters"):
+            if any(phrase in intent for phrase in ["show performance", "retrieve details", "analyze data", "general request"]):
+                return True
+                
+        return False
+
+    def _check_schema_mismatch(self, query: str, retrieved_schemas: list) -> dict:
+        """
+        Checks if the query asks for tables, columns, or metrics that are completely missing
+        from the retrieved schema, and identifies alternative suggestions if possible.
+        """
+        try:
+            from agents.llm_calls.llm_config import QUERY_UNDERSTANDING_AGENT_MODEL
+            from agents.llm_calls.global_llm_call import call_global_llm
+            import json
+
+            schema_brief = []
+            for table in retrieved_schemas or []:
+                entry = {
+                    "table_name": table.get("table_name"),
+                    "columns": [
+                        {"name": c.get("name"), "type": c.get("type"), "description": c.get("description")}
+                        for c in table.get("columns", [])
+                    ]
+                }
+                schema_brief.append(entry)
+            schema_context = json.dumps(schema_brief, indent=2, default=str)
+
+            system_prompt = (
+                "You are an expert database schema matching assistant.\n"
+                "Compare the user's database query against the provided schema metadata.\n\n"
+                "Determine if there is a fundamental mismatch where the query asks for specific columns, tables, or concepts "
+                "that DO NOT exist in the schema (e.g. asking for 'country' when only 'location' or 'city' exists, "
+                "or asking for 'ratings' when no ratings/score column exists).\n\n"
+                "Rules:\n"
+                "1. If there is a clear mismatch (missing column/metric/table), set 'mismatched' to true and explain the mismatch "
+                "and what alternative exists in the schema in 'reason' (e.g., 'The query asks for country, but the database only has a location column').\n"
+                "2. If the query aligns with the schema, or only has minor naming variations that a standard SQL generator can easily handle "
+                "(e.g., 'user name' matching 'username', 'revenue' matching 'sales'), set 'mismatched' to false and 'reason' to empty.\n\n"
+                "Return ONLY a JSON object of this format:\n"
+                "{\n"
+                "  \"mismatched\": true or false,\n"
+                "  \"reason\": \"explanation of mismatch and alternatives\"\n"
+                "}"
+            )
+
+            human_prompt = (
+                f"User Query: {query}\n\n"
+                f"Database Schema:\n{schema_context}"
+            )
+
+            raw_res, _ = call_global_llm(
+                model_name=QUERY_UNDERSTANDING_AGENT_MODEL,
+                system_prompt=system_prompt,
+                human_prompt=human_prompt,
+                step_name="Schema Mismatch Verification"
+            )
+
+            raw = raw_res.strip()
+            if "```json" in raw:
+                raw = raw.split("```json")[1].split("```")[0].strip()
+            elif "```" in raw:
+                raw = raw.split("```")[1].split("```")[0].strip()
+
+            return json.loads(raw)
+        except Exception as e:
+            logger.warning(f"Orchestrator | _check_schema_mismatch failed: {e}")
+            return {"mismatched": False, "reason": ""}
+
+    def _simple_qa_path(self, query: str, mem: SessionMemory, on_progress=None, org_settings=None, emit=None) -> dict:
         """Generates a natural-language summary of SQL results."""
-        if on_progress:
+        if emit:
+            emit("summarize", "Writing answer", "start")
+        elif on_progress:
             try: on_progress({"step": "summarize", "label": "Writing answer", "status": "start"})
             except Exception: pass
 
-        # Run SummaryAgent and FollowUpAgent concurrently — zero extra latency.
+        # Run SummaryAgent and FollowUpAgent concurrently
         with ThreadPoolExecutor(max_workers=2) as pool:
             f_summary = pool.submit(
                 self.summarizer.run,
@@ -432,6 +644,8 @@ class Orchestrator:
                 query_type="SIMPLE_QA",
                 analysis_mode="SQL_ONLY",
                 has_charts=False,
+                retrieved_schemas=mem.retrieved_schemas,
+                original_query=query,
             )
             f_follow_ups = pool.submit(
                 self.follow_up_agent.run,
@@ -450,7 +664,9 @@ class Orchestrator:
 
         append_to_history(mem, "user", query)
         append_to_history(mem, "assistant", answer)
-        if on_progress:
+        if emit:
+            emit("summarize", "Writing answer", "done")
+        elif on_progress:
             try: on_progress({"step": "summarize", "label": "Writing answer", "status": "done"})
             except Exception: pass
 
@@ -469,14 +685,16 @@ class Orchestrator:
     # ANALYSIS Path
     # --------------------------------------------------------------------------
 
-    def _analysis_path(self, query: str, session_id: str, mem: SessionMemory, on_progress=None, org_settings=None) -> dict:
+    def _analysis_path(self, query: str, session_id: str, mem: SessionMemory, on_progress=None, org_settings=None, emit=None) -> dict:
         """Routes to SQL-only or SQL+Python analysis."""
         org_settings = org_settings or {}
 
         def _emit(step, label, status="start", **extra):
-            if on_progress is None: return
-            try: on_progress({"step": step, "label": label, "status": status, **extra})
-            except Exception: pass
+            if emit:
+                emit(step, label, status, **extra)
+            elif on_progress:
+                try: on_progress({"step": step, "label": label, "status": status, **extra})
+                except Exception: pass
 
         # Decide analysis mode
         mem.analysis_mode = self.python_router.run(mem.standalone_query, mem.query_understanding)
@@ -496,12 +714,13 @@ class Orchestrator:
                 working_dir=working_dir
             )
             _emit("analyze", "Running analysis & building charts", "done",
-                  charts=len(analysis_result.get("charts", []) or []))
+                  charts=len(analysis_result.get("charts", []) or []),
+                  code=analysis_result.get("code"))
 
             _emit("summarize", "Writing answer", "start")
             charts = analysis_result.get("charts", []) or []
 
-            # Run SummaryAgent and FollowUpAgent concurrently — zero extra latency.
+            # Run SummaryAgent and FollowUpAgent concurrently
             with ThreadPoolExecutor(max_workers=2) as pool:
                 f_summary = pool.submit(
                     self.summarizer.run,
@@ -512,6 +731,8 @@ class Orchestrator:
                     query_type="ANALYSIS",
                     analysis_mode="SQL_AND_PYTHON",
                     has_charts=len(charts) > 0,
+                    retrieved_schemas=mem.retrieved_schemas,
+                    original_query=query,
                 )
                 f_follow_ups = pool.submit(
                     self.follow_up_agent.run,
@@ -548,7 +769,7 @@ class Orchestrator:
         else:  # SQL_ONLY analysis
             _emit("summarize", "Writing answer", "start")
 
-            # Run SummaryAgent and FollowUpAgent concurrently — zero extra latency.
+            # Run SummaryAgent and FollowUpAgent concurrently
             with ThreadPoolExecutor(max_workers=2) as pool:
                 f_summary = pool.submit(
                     self.summarizer.run,
@@ -559,6 +780,8 @@ class Orchestrator:
                     query_type="ANALYSIS",
                     analysis_mode="SQL_ONLY",
                     has_charts=False,
+                    retrieved_schemas=mem.retrieved_schemas,
+                    original_query=query,
                 )
                 f_follow_ups = pool.submit(
                     self.follow_up_agent.run,

@@ -1,0 +1,866 @@
+[
+  {
+    "table_name": "faulty_steel_plates",
+    "org_id": "org1-a3af7e",
+    "db_id": "c5b29370-e591-41f3-b976-9f01fea52c14",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_aec7bd1d_705a_4cf1_925d_ea6954d1434e",
+    "description": "Stores measurements and calculated indices for surface defects identified on individual steel plates during inspection.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "x_minimum",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Minimum x-coordinate of the defect bounding box on a steel plate.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "42",
+          "645",
+          "829",
+          "853",
+          "1289"
+        ],
+        "min_value": "0",
+        "max_value": "1705"
+      },
+      {
+        "name": "x_maximum",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Maximum x-coordinate of the defect bounding box on a steel plate.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "50",
+          "651",
+          "835",
+          "860",
+          "1306"
+        ],
+        "min_value": "4",
+        "max_value": "1713"
+      },
+      {
+        "name": "y_minimum",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Minimum y-coordinate of the defect bounding box on a steel plate.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "270900",
+          "2538079",
+          "1553913",
+          "369370",
+          "498078"
+        ],
+        "min_value": "6712",
+        "max_value": "12987661"
+      },
+      {
+        "name": "y_maximum",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Maximum y-coordinate of the defect bounding box on a steel plate.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "270944",
+          "2538108",
+          "1553931",
+          "369415",
+          "498335"
+        ],
+        "min_value": "6724",
+        "max_value": "12987692"
+      },
+      {
+        "name": "pixels_areas",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of pixels that comprise the defect area.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "267",
+          "108",
+          "71",
+          "176",
+          "2409"
+        ],
+        "min_value": "2",
+        "max_value": "152655"
+      },
+      {
+        "name": "x_perimeter",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Perimeter length along the x-direction of the defect boundary.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "17",
+          "10",
+          "8",
+          "13",
+          "60"
+        ],
+        "min_value": "2",
+        "max_value": "10449"
+      },
+      {
+        "name": "y_perimeter",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Perimeter length along the y-direction of the defect boundary.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "44",
+          "30",
+          "19",
+          "45",
+          "260"
+        ],
+        "min_value": "1",
+        "max_value": "18152"
+      },
+      {
+        "name": "sum_of_luminosity",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total luminosity value of all pixels within the defect region.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "24220",
+          "11397",
+          "7972",
+          "18996",
+          "246930"
+        ],
+        "min_value": "250",
+        "max_value": "11591414"
+      },
+      {
+        "name": "minimum_of_luminosity",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Lowest pixel luminosity value within the defect area.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "76",
+          "84",
+          "99",
+          "99",
+          "37"
+        ],
+        "min_value": "0",
+        "max_value": "203"
+      },
+      {
+        "name": "maximum_of_luminosity",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Highest pixel luminosity value within the defect area.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "108",
+          "123",
+          "125",
+          "126",
+          "126"
+        ],
+        "min_value": "37",
+        "max_value": "253"
+      },
+      {
+        "name": "length_of_conveyer",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Length of the conveyor belt segment the plate passed during inspection.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1687",
+          "1687",
+          "1623",
+          "1353",
+          "1353"
+        ],
+        "min_value": "1227",
+        "max_value": "1794"
+      },
+      {
+        "name": "typeofsteel_a300",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (1 or 0) that the plate is made of A300 steel grade.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "typeofsteel_a400",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (1 or 0) that the plate is made of A400 steel grade.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "steel_plate_thickness",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Thickness of the steel plate in micrometers.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "80",
+          "80",
+          "100",
+          "290",
+          "185"
+        ],
+        "min_value": "40",
+        "max_value": "300"
+      },
+      {
+        "name": "edges_index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Proportion of the defect perimeter that lies along the plate edges.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.0498",
+          "0.7647",
+          "0.971",
+          "0.7287",
+          "0.0695"
+        ],
+        "min_value": "0.0",
+        "max_value": "0.9952"
+      },
+      {
+        "name": "empty_index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Fraction of the defect area that is empty or void compared to total area.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.2415",
+          "0.3793",
+          "0.3426",
+          "0.4413",
+          "0.4486"
+        ],
+        "min_value": "0.0",
+        "max_value": "0.9439"
+      },
+      {
+        "name": "square_index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Measure of how closely the defect shape approximates a square.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.1818",
+          "0.2069",
+          "0.3333",
+          "0.1556",
+          "0.0662"
+        ],
+        "min_value": "0.0083",
+        "max_value": "1.0"
+      },
+      {
+        "name": "outside_x_index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Fraction of the defect extent that exceeds the plate boundary in the x-direction.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.0047",
+          "0.0036",
+          "0.0037",
+          "0.0052",
+          "0.0126"
+        ],
+        "min_value": "0.0015",
+        "max_value": "0.8759"
+      },
+      {
+        "name": "edges_x_index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Proportion of defect extent along the x-direction at the plate edges.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.4706",
+          "0.6",
+          "0.75",
+          "0.5385",
+          "0.2833"
+        ],
+        "min_value": "0.0144",
+        "max_value": "1.0"
+      },
+      {
+        "name": "edges_y_index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Proportion of defect extent along the y-direction at the plate edges.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "0.9667",
+          "0.9474",
+          "1.0",
+          "0.9885"
+        ],
+        "min_value": "0.0484",
+        "max_value": "1.0"
+      },
+      {
+        "name": "outside_global_index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (always 1.0 in samples) that the defect touches the global plate boundary.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.0",
+          "1.0",
+          "1.0",
+          "1.0",
+          "1.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "1.0"
+      },
+      {
+        "name": "logofareas",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Log10 of the defect area measured in pixels.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2.4265",
+          "2.0334",
+          "1.8513",
+          "2.2455",
+          "3.3818"
+        ],
+        "min_value": "0.301",
+        "max_value": "5.1837"
+      },
+      {
+        "name": "log_x_index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Log10 of defect extent along the x-direction.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.9031",
+          "0.7782",
+          "0.7782",
+          "0.8451",
+          "1.2305"
+        ],
+        "min_value": "0.301",
+        "max_value": "3.0741"
+      },
+      {
+        "name": "log_y_index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Log10 of defect extent along the y-direction.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.6435",
+          "1.4624",
+          "1.2553",
+          "1.6532",
+          "2.4099"
+        ],
+        "min_value": "0.0",
+        "max_value": "4.2587"
+      },
+      {
+        "name": "orientation_index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Normalized metric of the defect's orientation relative to the plate axis.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.8182",
+          "0.7931",
+          "0.6667",
+          "0.8444",
+          "0.9338"
+        ],
+        "min_value": "-0.991",
+        "max_value": "0.9917"
+      },
+      {
+        "name": "luminosity_index",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Normalized deviation of the defect's luminosity from the average.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "-0.2913",
+          "-0.1756",
+          "-0.1228",
+          "-0.1568",
+          "-0.1992"
+        ],
+        "min_value": "-0.9989",
+        "max_value": "0.6421"
+      },
+      {
+        "name": "sigmoidofareas",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Sigmoid-transformed value of defect area, ranging between 0 and 1.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0.5822",
+          "0.2984",
+          "0.215",
+          "0.5212",
+          "1.0"
+        ],
+        "min_value": "0.119",
+        "max_value": "1.0"
+      },
+      {
+        "name": "pastry",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (always 1 in samples) that the defect is classified as a pastry-type fault.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "z_scratch",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (0 in samples) of a scratch along the Z-axis.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "k_scatch",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (0 in samples) of a k-scratch type fault.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "stains",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (0 in samples) of stains on the plate surface.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "dirtiness",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (0 in samples) of dirtiness on the plate surface.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "bumps",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (0 in samples) of bumps on the plate surface.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      },
+      {
+        "name": "other_faults",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicator (0 in samples) of other unspecified faults.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "min_value": "0",
+        "max_value": "1"
+      }
+    ],
+    "column_stats": {
+      "x_minimum": {
+        "min_val": "0",
+        "max_val": "1705",
+        "cardinality": null
+      },
+      "x_maximum": {
+        "min_val": "4",
+        "max_val": "1713",
+        "cardinality": null
+      },
+      "y_minimum": {
+        "min_val": "6712",
+        "max_val": "12987661",
+        "cardinality": null
+      },
+      "y_maximum": {
+        "min_val": "6724",
+        "max_val": "12987692",
+        "cardinality": null
+      },
+      "pixels_areas": {
+        "min_val": "2",
+        "max_val": "152655",
+        "cardinality": null
+      },
+      "x_perimeter": {
+        "min_val": "2",
+        "max_val": "10449",
+        "cardinality": null
+      },
+      "y_perimeter": {
+        "min_val": "1",
+        "max_val": "18152",
+        "cardinality": null
+      },
+      "sum_of_luminosity": {
+        "min_val": "250",
+        "max_val": "11591414",
+        "cardinality": null
+      },
+      "minimum_of_luminosity": {
+        "min_val": "0",
+        "max_val": "203",
+        "cardinality": null
+      },
+      "maximum_of_luminosity": {
+        "min_val": "37",
+        "max_val": "253",
+        "cardinality": null
+      },
+      "length_of_conveyer": {
+        "min_val": "1227",
+        "max_val": "1794",
+        "cardinality": null
+      },
+      "typeofsteel_a300": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "typeofsteel_a400": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "steel_plate_thickness": {
+        "min_val": "40",
+        "max_val": "300",
+        "cardinality": null
+      },
+      "edges_index": {
+        "min_val": "0.0",
+        "max_val": "0.9952",
+        "cardinality": null
+      },
+      "empty_index": {
+        "min_val": "0.0",
+        "max_val": "0.9439",
+        "cardinality": null
+      },
+      "square_index": {
+        "min_val": "0.0083",
+        "max_val": "1.0",
+        "cardinality": null
+      },
+      "outside_x_index": {
+        "min_val": "0.0015",
+        "max_val": "0.8759",
+        "cardinality": null
+      },
+      "edges_x_index": {
+        "min_val": "0.0144",
+        "max_val": "1.0",
+        "cardinality": null
+      },
+      "edges_y_index": {
+        "min_val": "0.0484",
+        "max_val": "1.0",
+        "cardinality": null
+      },
+      "outside_global_index": {
+        "min_val": "0.0",
+        "max_val": "1.0",
+        "cardinality": null
+      },
+      "logofareas": {
+        "min_val": "0.301",
+        "max_val": "5.1837",
+        "cardinality": null
+      },
+      "log_x_index": {
+        "min_val": "0.301",
+        "max_val": "3.0741",
+        "cardinality": null
+      },
+      "log_y_index": {
+        "min_val": "0.0",
+        "max_val": "4.2587",
+        "cardinality": null
+      },
+      "orientation_index": {
+        "min_val": "-0.991",
+        "max_val": "0.9917",
+        "cardinality": null
+      },
+      "luminosity_index": {
+        "min_val": "-0.9989",
+        "max_val": "0.6421",
+        "cardinality": null
+      },
+      "sigmoidofareas": {
+        "min_val": "0.119",
+        "max_val": "1.0",
+        "cardinality": null
+      },
+      "pastry": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "z_scratch": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "k_scatch": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "stains": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "dirtiness": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "bumps": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      },
+      "other_faults": {
+        "min_val": "0",
+        "max_val": "1",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

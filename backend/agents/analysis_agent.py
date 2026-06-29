@@ -199,7 +199,7 @@ class AnalysisAgent:
                         f"AnalysisAgent: Code execution failed after "
                         f"{MAX_EXEC_RETRIES} attempts."
                     )
-                    return {"success": False, "charts": [], "error": last_error}
+                    return {"success": False, "charts": [], "error": last_error, "code": code}
 
                 # ----- Critic validation on the executed code -----
                 chart_filenames = sorted(p.name for p in charts_dir.glob("*.html"))
@@ -249,9 +249,9 @@ class AnalysisAgent:
                     charts.append(f.read())
 
             logger.info(f"AnalysisAgent: Successfully generated {len(charts)} charts.")
-            return {"success": True, "charts": charts, "error": None}
+            return {"success": True, "charts": charts, "error": None, "code": code}
 
         except Exception as e:
             logger.error(f"AnalysisAgent error: {e}")
             logger.error(traceback.format_exc())
-            return {"success": False, "charts": [], "error": str(e)}
+            return {"success": False, "charts": [], "error": str(e), "code": locals().get("code")}

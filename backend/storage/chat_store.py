@@ -56,35 +56,12 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     is_error        BOOLEAN NOT NULL DEFAULT FALSE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     steps           JSONB,
-    duration        NUMERIC
+    duration        DOUBLE PRECISION
 );
 
 CREATE INDEX IF NOT EXISTS idx_chat_msgs_conv
     ON chat_messages (conversation_id, created_at);
 
-CREATE TABLE IF NOT EXISTS recomendation_queires (
-    org_id          TEXT NOT NULL,
-    user_id         UUID NOT NULL,
-    database_id     TEXT NOT NULL,
-    query_1         JSONB NOT NULL,
-    query_2         JSONB NOT NULL,
-    query_3         JSONB NOT NULL,
-    query_4         JSONB NOT NULL,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (org_id, user_id, database_id)
-);
-
-CREATE TABLE IF NOT EXISTS recommendation_queries (
-    org_id          TEXT NOT NULL,
-    user_id         UUID NOT NULL,
-    database_id     TEXT NOT NULL,
-    query_1         JSONB NOT NULL,
-    query_2         JSONB NOT NULL,
-    query_3         JSONB NOT NULL,
-    query_4         JSONB NOT NULL,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (org_id, user_id, database_id)
-);
 """
 
 
@@ -94,6 +71,36 @@ def ensure_chat_tables() -> None:
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute(_DDL)
+
+        # Migrate chat_messages columns added after initial schema
+        cur.execute("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS steps JSONB;")
+        cur.execute("ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS duration DOUBLE PRECISION;")
+
+        # recommendation_queries: drop and recreate if schema is out of date
+        # (this is a cache table — data loss is acceptable)
+        cur.execute("""
+            SELECT column_name
+            FROM information_schema.columns
+            WHERE table_name = 'recommendation_queries'
+              AND column_name IN ('db_id', 'recommendations')
+        """)
+        present = {r[0] for r in cur.fetchall()}
+        if present != {'db_id', 'recommendations'}:
+            cur.execute("DROP TABLE IF EXISTS recommendation_queries;")
+
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS recommendation_queries (
+                id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                org_id          TEXT NOT NULL,
+                user_id         UUID NOT NULL,
+                db_id           TEXT NOT NULL DEFAULT 'default',
+                recommendations JSONB NOT NULL,
+                created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+                updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+                UNIQUE (org_id, user_id, db_id)
+            );
+        """)
+
         conn.commit()
         cur.close()
         logger.info("chat_store: tables ensured.")
@@ -144,7 +151,7 @@ def _row_to_conv(row) -> Dict[str, Any]:
 
 
 def _row_to_msg(row) -> Dict[str, Any]:
-    return {
+    msg = {
         "message_id":     str(row[0]),
         "role":           row[1],
         "content":        row[2],
@@ -156,6 +163,11 @@ def _row_to_msg(row) -> Dict[str, Any]:
         "is_error":       bool(row[8]),
         "created_at":     row[9].isoformat() if row[9] else None,
     }
+    if len(row) > 10:
+        msg["steps"] = row[10]
+    if len(row) > 11:
+        msg["duration"] = row[11]
+    return msg
 
 
 # ---------------------------------------------------------------------------
@@ -332,6 +344,8 @@ def add_message(
     data: Any = None,
     charts: Any = None,
     is_error: bool = False,
+    steps: Any = None,
+    duration: Optional[float] = None,
 ) -> Dict[str, Any]:
     conn = None
     try:
@@ -341,15 +355,15 @@ def add_message(
             """
             INSERT INTO chat_messages
                 (conversation_id, role, content, sql, query_type,
-                 understanding, data, charts, is_error)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 understanding, data, charts, is_error, steps, duration)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING message_id, role, content, sql, query_type,
-                      understanding, data, charts, is_error, created_at
+                      understanding, data, charts, is_error, created_at, steps, duration
             """,
             (
                 conversation_id, role, content or "", sql, query_type,
                 _jsonb(understanding), _jsonb(data), _jsonb(charts),
-                bool(is_error),
+                bool(is_error), _jsonb(steps), duration,
             ),
         )
         row = cur.fetchone()
@@ -381,7 +395,7 @@ def list_messages(conversation_id: str, org_id: str, user_id: str) -> Optional[L
         cur.execute(
             """
             SELECT message_id, role, content, sql, query_type,
-                   understanding, data, charts, is_error, created_at
+                   understanding, data, charts, is_error, created_at, steps, duration
             FROM chat_messages
             WHERE conversation_id = %s
             ORDER BY created_at ASC, message_id ASC
@@ -396,89 +410,147 @@ def list_messages(conversation_id: str, org_id: str, user_id: str) -> Optional[L
             release_db_connection(conn)
 
 
+def edit_message_and_truncate_history(
+    conversation_id: str,
+    message_id: str,
+    new_content: str,
+    org_id: str,
+    user_id: str,
+) -> bool:
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # 1. Ownership check of conversation
+        cur.execute(
+            "SELECT 1 FROM chat_conversations "
+            "WHERE conversation_id = %s AND org_id = %s AND user_id = %s",
+            (conversation_id, org_id, user_id),
+        )
+        if not cur.fetchone():
+            cur.close()
+            return False
+
+        # 2. Get target message created_at
+        cur.execute(
+            "SELECT created_at FROM chat_messages WHERE message_id = %s AND conversation_id = %s",
+            (message_id, conversation_id),
+        )
+        row = cur.fetchone()
+        if not row:
+            cur.close()
+            return False
+        target_created_at = row[0]
+
+        # 3. Delete subsequent messages
+        cur.execute(
+            "DELETE FROM chat_messages WHERE conversation_id = %s AND created_at > %s",
+            (conversation_id, target_created_at),
+        )
+
+        # 4. Update the target message
+        cur.execute(
+            "UPDATE chat_messages SET content = %s, sql = NULL, query_type = NULL, "
+            "understanding = NULL, data = NULL, charts = NULL, is_error = FALSE, "
+            "steps = NULL, duration = NULL "
+            "WHERE message_id = %s AND conversation_id = %s",
+            (new_content, message_id, conversation_id),
+        )
+
+        # 5. Touch the conversation to update its updated_at
+        _touch_conversation(cur, conversation_id)
+
+        conn.commit()
+        cur.close()
+        return True
+    except Exception as e:
+        logger.error(f"chat_store.edit_message_and_truncate_history failed — {e}")
+        if conn:
+            conn.rollback()
+        return False
+    finally:
+        if conn:
+            release_db_connection(conn)
+
+
+
 # ---------------------------------------------------------------------------
-# Recommendation Cache Functions
+# Recommendation queries cache
 # ---------------------------------------------------------------------------
 
-def get_stored_recommendations(org_id: str, user_id: str, database_id: str) -> Optional[List[Dict[str, Any]]]:
+def get_stored_recommendations(
+    org_id: str,
+    user_id: str,
+    db_id: str,
+) -> Optional[List[Dict[str, Any]]]:
     """
-    Look up cached query recommendations for the given org, user, and database.
-    Checks both 'recomendation_queires' (user-specified typo table) and
-    'recommendation_queries' (correct spelling table) to ensure maximum robustness.
+    Fetch cached recommendations from recommendation_queries for the given
+    (org_id, user_id, db_id) tuple. Returns the recommendations list or None
+    if no cached entry exists.
     """
     conn = None
     try:
         conn = get_db_connection()
         cur = conn.cursor()
-        
-        # We query the primary table (recomendation_queires)
         cur.execute(
             """
-            SELECT query_1, query_2, query_3, query_4
-            FROM recomendation_queires
-            WHERE org_id = %s AND user_id = %s AND database_id = %s
+            SELECT recommendations
+            FROM recommendation_queries
+            WHERE org_id = %s AND user_id = %s AND db_id = %s
             """,
-            (org_id, user_id, database_id),
+            (org_id, user_id, db_id),
         )
         row = cur.fetchone()
         cur.close()
-        
-        if row:
-            return [row[0], row[1], row[2], row[3]]
-            
+        if row is None:
+            return None
+        recommendations = row[0]
+        if isinstance(recommendations, list):
+            return recommendations
         return None
     except Exception as e:
-        logger.error(f"chat_store.get_stored_recommendations failed: {e}")
+        logger.error(f"chat_store.get_stored_recommendations failed — {e}")
         return None
     finally:
         if conn:
             release_db_connection(conn)
 
 
-def save_recommendations(org_id: str, user_id: str, database_id: str, recs: List[Dict[str, Any]]) -> None:
+def save_recommendations(
+    org_id: str,
+    user_id: str,
+    db_id: str,
+    recommendations: List[Dict[str, Any]],
+) -> bool:
     """
-    Save generated query recommendations to both recommendation tables in the database.
-    Updates the cache if it already exists for the given org, user, and database.
+    Upsert recommendations into recommendation_queries for the given
+    (org_id, user_id, db_id) tuple. Updates updated_at on conflict.
+    Returns True on success.
     """
-    if not recs or len(recs) < 4:
-        logger.warning(f"chat_store.save_recommendations: expected 4 recommendations, got {len(recs) if recs else 0}")
-        return
-
     conn = None
     try:
         conn = get_db_connection()
         cur = conn.cursor()
-        
-        # Sync to both tables to support either spelling in tests or DB queries
-        for table in ["recomendation_queires", "recommendation_queries"]:
-            cur.execute(
-                f"""
-                INSERT INTO {table} (org_id, user_id, database_id, query_1, query_2, query_3, query_4, created_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, now())
-                ON CONFLICT (org_id, user_id, database_id) DO UPDATE
-                SET query_1 = EXCLUDED.query_1,
-                    query_2 = EXCLUDED.query_2,
-                    query_3 = EXCLUDED.query_3,
-                    query_4 = EXCLUDED.query_4,
-                    created_at = now()
-                """,
-                (
-                    org_id,
-                    user_id,
-                    database_id,
-                    _jsonb(recs[0]),
-                    _jsonb(recs[1]),
-                    _jsonb(recs[2]),
-                    _jsonb(recs[3]),
-                ),
-            )
+        cur.execute(
+            """
+            INSERT INTO recommendation_queries (org_id, user_id, db_id, recommendations)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (org_id, user_id, db_id)
+            DO UPDATE SET
+                recommendations = EXCLUDED.recommendations,
+                updated_at      = now()
+            """,
+            (org_id, user_id, db_id, _jsonb(recommendations)),
+        )
         conn.commit()
         cur.close()
-        logger.info(f"chat_store: saved recommendations for org={org_id} user={user_id} db={database_id}")
+        return True
     except Exception as e:
-        logger.error(f"chat_store.save_recommendations failed: {e}")
+        logger.error(f"chat_store.save_recommendations failed — {e}")
         if conn:
             conn.rollback()
+        return False
     finally:
         if conn:
             release_db_connection(conn)

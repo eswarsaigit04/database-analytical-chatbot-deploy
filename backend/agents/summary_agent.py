@@ -8,77 +8,32 @@ from prompts.loader import load
 import traceback
 
 
-# ── Base prompt (contains {FORMAT_STYLE} and {PERSONALISATION} placeholders) ──
+# ── Base prompt (routing instructions) ──
 _BASE_PROMPT = load("agents/analysis/summarize.txt")
-
-# ── Pre-load all 7 markdown style files at import time (avoid repeated I/O) ──
-_MARKDOWN_STYLES: dict[str, str] = {
-    "type1_plain":            load("agents/analysis/response_formats/plain.txt"),
-    "type2_bold_metric":      load("agents/analysis/response_formats/bold_metric.txt"),
-    "type3_bold_bullets":     load("agents/analysis/response_formats/bold_bullets.txt"),
-    "type4_numbered_ranking": load("agents/analysis/response_formats/numbered_ranking.txt"),
-    "type5_table":            load("agents/analysis/response_formats/table.txt"),
-    "type6_minimal_narrative":load("agents/analysis/response_formats/minimal_narrative.txt"),
-    "type7_sectioned":        load("agents/analysis/response_formats/sectioned.txt"),
-}
-
-
-def _select_markdown_type(
-    query_type: str,
-    analysis_mode: str,
-    has_charts: bool,
-    understanding: dict,
-    sql_results: list,
-) -> str:
-    """
-    Selects the appropriate markdown format type based on the query context.
-
-    Selection matrix
-    ────────────────
-    Charts present                       → type6_minimal_narrative
-    SIMPLE_QA + single row/SIMPLE        → type2_bold_metric
-    SIMPLE_QA + multiple rows            → type3_bold_bullets
-    ANALYSIS  + COMPLEX                  → type7_sectioned
-    ANALYSIS  + multi-column comparison  → type5_table
-    ANALYSIS  + single-metric ranking    → type4_numbered_ranking
-    Fallback                             → type2_bold_metric
-    """
-    # Charts rendered separately — caption only.
-    # SQL_AND_PYTHON always produces Plotly charts; has_charts is the runtime
-    # confirmation, but analysis_mode acts as a compile-time guarantee.
-    if has_charts or analysis_mode == "SQL_AND_PYTHON":
-        return "type6_minimal_narrative"
-
-    complexity  = (understanding or {}).get("complexity", "SIMPLE")
-    total_rows  = len(sql_results) if sql_results else 0
-    num_columns = len(list((sql_results[0] if sql_results else {}).keys()))
-
-    if query_type == "SIMPLE_QA":
-        # Single value / count / average
-        if total_rows <= 1 or complexity == "SIMPLE":
-            return "type2_bold_metric"
-        # Multi-row list / filtered records
-        return "type3_bold_bullets"
-
-    if query_type == "ANALYSIS":
-        # Complex multi-part question → sectioned layout
-        if complexity == "COMPLEX":
-            return "type7_sectioned"
-        # 3+ metric columns → comparison table
-        if num_columns >= 3 and total_rows >= 3:
-            return "type5_table"
-        # Simple ranking with 1–2 metrics
-        return "type4_numbered_ranking"
-
-    # Safe fallback for GREET / OOS / ERROR paths that reach this code
-    return "type2_bold_metric"
 
 
 class SummaryAgent:
     """
     Agent 8: Converts raw database results into a concise natural-language
-    answer using the appropriate enterprise markdown format.
+    answer by dynamically selecting the best specialized response agent using an LLM.
     """
+
+    def __init__(self):
+        from agents.response_types.explanation_response_agent import ExplanationResponseAgent
+        from agents.response_types.tabular_response_agent import TabularResponseAgent
+        from agents.response_types.ranking_response_agent import RankingResponseAgent
+        from agents.response_types.kpi_response_agent import KpiResponseAgent
+        from agents.response_types.bullet_response_agent import BulletResponseAgent
+        from agents.response_types.clarification_response_agent import ClarificationResponseAgent
+        from agents.response_types.pros_and_cons_response_agent import ProsAndConsResponseAgent
+
+        self.explainer = ExplanationResponseAgent()
+        self.tabular_analyst = TabularResponseAgent()
+        self.ranking_analyst = RankingResponseAgent()
+        self.kpi_analyst = KpiResponseAgent()
+        self.bullet_analyst = BulletResponseAgent()
+        self.clarifier = ClarificationResponseAgent()
+        self.pros_cons_analyst = ProsAndConsResponseAgent()
 
     def run(
         self,
@@ -89,117 +44,179 @@ class SummaryAgent:
         query_type: str = "SIMPLE_QA",
         analysis_mode: str = "SQL_ONLY",
         has_charts: bool = False,
+        retrieved_schemas: list = None,
+        original_query: str = None,
     ) -> tuple[str, str]:
         """
         Args:
-            query:         Original user question.
-            sql_results:   List of row dicts returned from SQL execution.
-            understanding: Dict from QueryUnderstandingAgent
-                           (keys: intent, entities, metrics, filters, complexity).
-            org_settings:  Organisation-level personalisation overrides.
-            query_type:    "SIMPLE_QA" | "ANALYSIS" (from Orchestrator routing).
-            analysis_mode: "SQL_ONLY" | "SQL_AND_PYTHON" (from Orchestrator).
-            has_charts:    True when Plotly charts are being rendered alongside.
+            query:             Original user question.
+            sql_results:       List of row dicts returned from SQL execution.
+            understanding:     Dict from QueryUnderstandingAgent
+                               (keys: intent, entities, metrics, filters, complexity).
+            org_settings:      Organisation-level personalisation overrides.
+            query_type:        "SIMPLE_QA" | "ANALYSIS" (from Orchestrator routing).
+            analysis_mode:     "SQL_ONLY" | "SQL_AND_PYTHON" (from Orchestrator).
+            has_charts:        True when Plotly charts are being rendered alongside.
+            retrieved_schemas: Optional list of table metadata dicts representing the database schema.
+            original_query:    Optional original user question before reformulation.
 
         Returns:
             Tuple of (formatted answer string, markdown_type key).
         """
         try:
-            if not sql_results:
-                return (
-                    "No records were found matching your query. This may indicate "
-                    "that the data does not exist for the specified criteria or time "
-                    "period — try broadening the filters or adjusting the date range.",
-                    "type1_plain",
-                )
+            row_count = len(sql_results) if sql_results else 0
+            columns = list(sql_results[0].keys()) if sql_results else []
 
-            df = pd.DataFrame(sql_results)
-
-            # Build concise data summary passed to the LLM
-            data_summary: dict = {
-                "total_rows": len(df),
-                "columns":    list(df.columns),
-                "sample_rows": df.head(10).to_dict(orient="records"),
-            }
-            numeric_cols = df.select_dtypes(include="number").columns.tolist()
-            if numeric_cols:
-                data_summary["numeric_stats"] = df[numeric_cols].describe().to_dict()
-
+            # ── Ask the LLM to choose the best response agent ──
             human_prompt = (
-                f"User Question: {query}\n\n"
-                f"Intent: {understanding.get('intent', '')}\n"
-                f"Metrics: {understanding.get('metrics', [])}\n\n"
-                f"Data Results:\n{json.dumps(data_summary, indent=2, default=str)}"
-            )
-
-            # ── Select the markdown style for this response ───────────────────
-            style_key = _select_markdown_type(
-                query_type=query_type,
-                analysis_mode=analysis_mode,
-                has_charts=has_charts,
-                understanding=understanding,
-                sql_results=sql_results,
-            )
-            style_block = _MARKDOWN_STYLES[style_key]
-            logger.info(f"SummaryAgent: selected markdown style '{style_key}' "
-                        f"(query_type={query_type}, complexity="
-                        f"{(understanding or {}).get('complexity','?')}, "
-                        f"rows={len(sql_results)}, cols={len(df.columns)}, "
-                        f"has_charts={has_charts})")
-
-            # ── Build personalisation block from org settings ─────────────────
-            settings = org_settings or {}
-            personalisation_lines: list[str] = []
-
-            answer_format = settings.get("answer_format")
-            if answer_format == "bullets":
-                personalisation_lines.append(
-                    "FORMAT OVERRIDE: Present the answer as a concise bullet-point "
-                    "list using '•' for each bullet, regardless of the active format type."
-                )
-            elif answer_format == "table":
-                personalisation_lines.append(
-                    "FORMAT OVERRIDE: If the data supports it, present key findings "
-                    "in a markdown table followed by a 1–2 sentence summary."
-                )
-            elif answer_format == "paragraph":
-                personalisation_lines.append(
-                    "FORMAT OVERRIDE: Write the answer as one or two clear prose "
-                    "paragraphs with no lists or tables."
-                )
-
-            custom_instr = settings.get("custom_instructions", "")
-            if custom_instr and custom_instr.strip():
-                personalisation_lines.append(
-                    f"CUSTOM INSTRUCTION: {custom_instr.strip()}"
-                )
-
-            personalisation_block = (
-                "\n".join(f"- {line}" for line in personalisation_lines)
-                if personalisation_lines
-                else "(none)"
-            )
-
-            # ── Assemble the final system prompt ─────────────────────────────
-            system_prompt = (
-                _BASE_PROMPT
-                .replace("{FORMAT_STYLE}", style_block)
-                .replace("{PERSONALISATION}", personalisation_block)
+                f"User Query: {query}\n"
+                f"Original Query (if any): {original_query or ''}\n\n"
+                f"Query Understanding Context:\n{json.dumps(understanding or {}, indent=2, default=str)}\n\n"
+                f"SQL Results Stats:\n"
+                f"- Row Count: {row_count}\n"
+                f"- Columns: {columns}\n"
+                f"- Has Charts: {has_charts}\n"
             )
 
             raw_res, _ = call_global_llm(
                 model_name=SUMMARY_AGENT_MODEL,
-                system_prompt=system_prompt,
+                system_prompt=_BASE_PROMPT,
                 human_prompt=human_prompt,
-                step_name="Summarization",
+                step_name="ResponseRoutingDecision",
             )
+            selected_agent = raw_res.strip().lower()
+            logger.info(f"SummaryAgent Router: LLM selected agent '{selected_agent}' for query='{query[:60]}'")
 
-            answer = raw_res.strip()
-            logger.info(f"SummaryAgent: generated answer using '{style_key}' "
-                        f"({len(answer)} chars)")
-            return answer, style_key
+            # ── Delegate response generation based on LLM choice ──
+            if "explanation_response_agent" in selected_agent:
+                logger.info("SummaryAgent: delegating response to ExplanationResponseAgent")
+                answer = self.explainer.run(
+                    query=query,
+                    retrieved_schemas=retrieved_schemas,
+                    sql_results=sql_results,
+                )
+                return answer, "type7_sectioned"
+
+            if "kpi_response_agent" in selected_agent:
+                logger.info("SummaryAgent: delegating response to KpiResponseAgent")
+                answer = self.kpi_analyst.run(
+                    query=query,
+                    sql_results=sql_results,
+                    understanding=understanding,
+                )
+                if "kpi_card" in answer:
+                    return answer, "type8_kpi_card"
+                else:
+                    return answer, "type7_sectioned"
+
+            if "bullet_response_agent" in selected_agent:
+                logger.info("SummaryAgent: delegating response to BulletResponseAgent")
+                answer = self.bullet_analyst.run(
+                    query=query,
+                    sql_results=sql_results,
+                    understanding=understanding,
+                )
+                return answer, "type3_bold_bullets"
+
+            if "ranking_response_agent" in selected_agent:
+                logger.info("SummaryAgent: delegating response to RankingResponseAgent")
+                answer = self.ranking_analyst.run(
+                    query=query,
+                    sql_results=sql_results,
+                    understanding=understanding,
+                )
+                return answer, "type4_numbered_ranking"
+
+            if "tabular_response_agent" in selected_agent:
+                logger.info("SummaryAgent: delegating response to TabularResponseAgent")
+                answer = self.tabular_analyst.run(
+                    query=query,
+                    sql_results=sql_results,
+                    understanding=understanding,
+                )
+                return answer, "type5_table"
+
+            if "clarification_response_agent" in selected_agent:
+                logger.info("SummaryAgent: delegating response to ClarificationResponseAgent")
+                answer = self.clarifier.run(
+                    query=query,
+                    retrieved_schemas=retrieved_schemas,
+                    reason="The query results require additional clarification or details.",
+                )
+                return answer, "type1_plain"
+
+            if "pros_and_cons_response_agent" in selected_agent:
+                logger.info("SummaryAgent: delegating response to ProsAndConsResponseAgent")
+                answer = self.pros_cons_analyst.run(
+                    query=query,
+                    sql_results=sql_results,
+                    understanding=understanding,
+                )
+                return answer, "type9_pros_cons"
+
+            # ── Fallback Heuristics in case LLM routing is unrecognized ──
+            logger.warning(f"SummaryAgent Router: unrecognized LLM selection '{selected_agent}'. Using heuristics.")
+            if not sql_results:
+                if any(kw in query.lower() for kw in ["explain", "definition", "formula", "meaning", "define"]):
+                    answer = self.explainer.run(
+                        query=query,
+                        retrieved_schemas=retrieved_schemas,
+                        sql_results=sql_results,
+                    )
+                    return answer, "type7_sectioned"
+                else:
+                    return (
+                        "No records were found matching your query. This may indicate "
+                        "that the data does not exist for the specified criteria or time "
+                        "period — try broadening the filters or adjusting the date range.",
+                        "type1_plain",
+                    )
+
+            if row_count == 1:
+                answer = self.kpi_analyst.run(
+                    query=query,
+                    sql_results=sql_results,
+                    understanding=understanding,
+                )
+                if "kpi_card" in answer:
+                    return answer, "type8_kpi_card"
+                else:
+                    return answer, "type7_sectioned"
+
+            if any(kw in query.lower() for kw in ["rank", "ranking", "top", "bottom", "highest", "lowest"]):
+                answer = self.ranking_analyst.run(
+                    query=query,
+                    sql_results=sql_results,
+                    understanding=understanding,
+                )
+                return answer, "type4_numbered_ranking"
+
+            if len(columns) >= 3:
+                answer = self.tabular_analyst.run(
+                    query=query,
+                    sql_results=sql_results,
+                    understanding=understanding,
+                )
+                return answer, "type5_table"
+
+            if any(kw in query.lower() for kw in ["pros", "cons", "advantages", "disadvantages", "benefit", "drawback"]):
+                answer = self.pros_cons_analyst.run(
+                    query=query,
+                    sql_results=sql_results,
+                    understanding=understanding,
+                )
+                return answer, "type9_pros_cons"
+
+            # Default fallback format: bullets
+            answer = self.bullet_analyst.run(
+                query=query,
+                sql_results=sql_results,
+                understanding=understanding,
+            )
+            return answer, "type3_bold_bullets"
 
         except Exception as e:
             logger.error(f"SummaryAgent error: {e}")
             logger.error(traceback.format_exc())
-            return f"The query returned {len(sql_results)} records.", "type2_bold_metric"
+            return f"The query returned {len(sql_results) if sql_results else 0} records.", "type2_bold_metric"
+

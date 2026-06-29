@@ -24,6 +24,7 @@ export interface QueryRequest {
   schema_name?: string;
   session_id?: string;
   conversation_id?: string;
+  message_id?: string;
 }
 
 export interface QueryResponse {
@@ -40,6 +41,8 @@ export interface QueryResponse {
   message?: string;
   steps?: any[];
   duration?: number;
+  user_message_id?: string;
+  assistant_message_id?: string;
 }
 
 export const chatQuery = (body: QueryRequest): Promise<QueryResponse> =>

@@ -119,7 +119,7 @@ function ChatHeader({ orgId, userId }: { orgId: string; userId: string }) {
       <div>
         <h2 style={{ fontSize: "0.9rem", fontWeight: 700, color: "var(--foreground)" }}>AI Data Assistant</h2>
         <p style={{ fontSize: "0.72rem", color: "var(--muted)" }}>
-          {activeDb ? `${activeDb.display_name} · ${activeDb.db_type} · ${activeDb.schema_name}` : " "}
+          {activeDb ? `${activeDb.display_name} · ${activeDb.db_type}` : " "}
         </p>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

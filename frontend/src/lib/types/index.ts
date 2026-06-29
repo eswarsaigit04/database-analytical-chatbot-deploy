@@ -27,6 +27,7 @@ export interface QueryRequest {
   schema_name?: string;
   session_id?: string;
   conversation_id?: string;
+  message_id?: string;
 }
 
 export interface QueryResponse {
@@ -39,6 +40,8 @@ export interface QueryResponse {
   visualizations?: string[];
   conversation_id?: string;
   message?: string;
+  user_message_id?: string;
+  assistant_message_id?: string;
 }
 
 export type StreamEvent =

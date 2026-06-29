@@ -23,4 +23,5 @@ export interface Message {
   isError?: boolean;
   steps?: { step: string; label: string; status: "start" | "done" | "retry"; elapsed?: number;[k: string]: any }[];
   duration?: number;
+  animate?: boolean;
 }

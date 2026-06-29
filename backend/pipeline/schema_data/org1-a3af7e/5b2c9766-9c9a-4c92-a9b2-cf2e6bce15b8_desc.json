@@ -1,0 +1,578 @@
+[
+  {
+    "table_name": "studentsperformance",
+    "org_id": "org1-a3af7e",
+    "db_id": "5b2c9766-9c9a-4c92-a9b2-cf2e6bce15b8",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_a072845a_a4c8_40c9_bf49_f7a7722b6550",
+    "description": "Stores student demographic information along with their math, reading, and writing assessment scores.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "gender",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Specifies the student\u2019s gender, either male or female, as shown in the sample data.",
+        "is_categorical": true,
+        "unique_values": [
+          "female",
+          "male"
+        ],
+        "sample_values": [
+          "female",
+          "female",
+          "female",
+          "male",
+          "male"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "race/ethnicity",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Indicates the student\u2019s race or ethnicity group, such as group A through group E, based on the sample values.",
+        "is_categorical": true,
+        "unique_values": [
+          "group B",
+          "group C",
+          "group E",
+          "group A",
+          "group D"
+        ],
+        "sample_values": [
+          "group B",
+          "group C",
+          "group B",
+          "group A",
+          "group C"
+        ],
+        "distinct_count": 5
+      },
+      {
+        "name": "parental_level_of_education",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Describes the highest level of education completed by a parent or guardian, ranging from some high school to a master\u2019s degree, with sample entries including bachelor's and associate degrees.",
+        "is_categorical": true,
+        "unique_values": [
+          "some high school",
+          "some college",
+          "high school",
+          "master's degree",
+          "associate's degree",
+          "bachelor's degree"
+        ],
+        "sample_values": [
+          "bachelor's degree",
+          "some college",
+          "master's degree",
+          "associate's degree",
+          "some college"
+        ],
+        "distinct_count": 6
+      },
+      {
+        "name": "lunch",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Shows whether the student receives standard or free/reduced lunch, as illustrated in the sample data.",
+        "is_categorical": true,
+        "unique_values": [
+          "standard",
+          "free/reduced"
+        ],
+        "sample_values": [
+          "standard",
+          "standard",
+          "standard",
+          "free/reduced",
+          "standard"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "test_preparation_course",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Denotes if the student completed the mandatory preparation course; all examples in the sample are marked as completed.",
+        "is_categorical": true,
+        "unique_values": [
+          "completed"
+        ],
+        "sample_values": [
+          "completed",
+          "completed",
+          "completed",
+          "completed",
+          "completed"
+        ],
+        "distinct_count": 1
+      },
+      {
+        "name": "math_score",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Records the student\u2019s score on the math assessment, with sample values ranging from 47 to 90.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "72",
+          "69",
+          "90",
+          "47",
+          "76"
+        ],
+        "min_value": "0",
+        "max_value": "100"
+      },
+      {
+        "name": "reading_score",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Captures the student\u2019s score on the reading assessment, with sample values from 57 to 95.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "72",
+          "90",
+          "95",
+          "57",
+          "78"
+        ],
+        "min_value": "17",
+        "max_value": "100"
+      },
+      {
+        "name": "writing_score",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Represents the student\u2019s score on the writing assessment, with sample values ranging from 44 to 93.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "74",
+          "88",
+          "93",
+          "44",
+          "75"
+        ],
+        "min_value": "10",
+        "max_value": "100"
+      }
+    ],
+    "column_stats": {
+      "gender": {
+        "cardinality": 2,
+        "distinct_values": [
+          "female",
+          "male"
+        ]
+      },
+      "race/ethnicity": {
+        "cardinality": 5,
+        "distinct_values": [
+          "group B",
+          "group C",
+          "group E",
+          "group A",
+          "group D"
+        ]
+      },
+      "parental_level_of_education": {
+        "cardinality": 6,
+        "distinct_values": [
+          "some high school",
+          "some college",
+          "high school",
+          "master's degree",
+          "associate's degree",
+          "bachelor's degree"
+        ]
+      },
+      "lunch": {
+        "cardinality": 2,
+        "distinct_values": [
+          "standard",
+          "free/reduced"
+        ]
+      },
+      "test_preparation_course": {
+        "cardinality": 1,
+        "distinct_values": [
+          "completed"
+        ]
+      },
+      "math_score": {
+        "min_val": "0",
+        "max_val": "100",
+        "cardinality": null
+      },
+      "reading_score": {
+        "min_val": "17",
+        "max_val": "100",
+        "cardinality": null
+      },
+      "writing_score": {
+        "min_val": "10",
+        "max_val": "100",
+        "cardinality": null
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "udemy_online_education_courses_dataset",
+    "org_id": "org1-a3af7e",
+    "db_id": "5b2c9766-9c9a-4c92-a9b2-cf2e6bce15b8",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_a072845a_a4c8_40c9_bf49_f7a7722b6550",
+    "description": "This table stores information about Udemy online courses, including identifiers, titles, URLs, pricing, subscriber counts, reviews, lecture counts, difficulty level, content duration, publication time, and subject area.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "course_id",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique identifier assigned to each Udemy course.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1070968",
+          "1113822",
+          "1006314",
+          "1210588",
+          "1011058"
+        ],
+        "min_value": "8324",
+        "max_value": "1282064"
+      },
+      {
+        "name": "course_title",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Official title of the Udemy course.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "Ultimate Investment Banking Course",
+          "Complete GST Course & Certification - Grow Your CA Practice",
+          "Financial Modeling for Business Analysts and Consultants",
+          "Beginner to Pro - Financial Analysis in Excel 2017",
+          "How To Maximize Your Profits Trading Options"
+        ],
+        "distinct_count": 3663
+      },
+      {
+        "name": "url",
+        "type": "text",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Web link to the course page on Udemy.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "https://www.udemy.com/ultimate-investment-banking-course/",
+          "https://www.udemy.com/goods-and-services-tax/",
+          "https://www.udemy.com/financial-modeling-for-business-analysts-and-consultants/",
+          "https://www.udemy.com/complete-excel-finance-course-from-beginner-to-pro/",
+          "https://www.udemy.com/how-to-maximize-your-profits-trading-options/"
+        ],
+        "distinct_count": 3672
+      },
+      {
+        "name": "is_paid",
+        "type": "boolean",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Boolean flag indicating whether the course requires payment (True) or is free (False).",
+        "is_categorical": true,
+        "unique_values": [
+          "False",
+          "True"
+        ],
+        "sample_values": [
+          "True",
+          "True",
+          "True",
+          "True",
+          "True"
+        ],
+        "distinct_count": 2
+      },
+      {
+        "name": "price",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Cost of the course measured in small integer units (e.g., dollars).",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "200",
+          "75",
+          "45",
+          "95",
+          "200"
+        ],
+        "min_value": "0",
+        "max_value": "200"
+      },
+      {
+        "name": "num_subscribers",
+        "type": "integer",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of students subscribed to the course.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2147",
+          "2792",
+          "2174",
+          "2451",
+          "1276"
+        ],
+        "min_value": "0",
+        "max_value": "268923"
+      },
+      {
+        "name": "num_reviews",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of reviews submitted by students for the course.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "23",
+          "923",
+          "74",
+          "11",
+          "45"
+        ],
+        "min_value": "0",
+        "max_value": "27445"
+      },
+      {
+        "name": "num_lectures",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total count of lecture videos included in the course.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "51",
+          "274",
+          "51",
+          "36",
+          "26"
+        ],
+        "min_value": "0",
+        "max_value": "779"
+      },
+      {
+        "name": "level",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Level designation of the course such as Beginner, All Levels, Intermediate, or Expert.",
+        "is_categorical": true,
+        "unique_values": [
+          "Beginner Level",
+          "All Levels",
+          "Expert Level",
+          "Intermediate Level"
+        ],
+        "sample_values": [
+          "All Levels",
+          "All Levels",
+          "Intermediate Level",
+          "All Levels",
+          "Intermediate Level"
+        ],
+        "distinct_count": 4
+      },
+      {
+        "name": "content_duration",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Total duration of the course content expressed in hours.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "1.5",
+          "39.0",
+          "2.5",
+          "3.0",
+          "2.0"
+        ],
+        "min_value": "0.0",
+        "max_value": "78.5"
+      },
+      {
+        "name": "published_timestamp",
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Timestamp indicating when the course was published on Udemy, including time zone information.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2017-01-19 02:28:58+05:30",
+          "2017-03-09 22:04:20+05:30",
+          "2016-12-20 00:56:30+05:30",
+          "2017-05-31 01:37:24+05:30",
+          "2016-12-13 20:27:18+05:30"
+        ],
+        "first_date": "2011-07-09 11:13:31+05:30",
+        "last_date": "2017-07-07 03:16:30+05:30"
+      },
+      {
+        "name": "subject",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Primary subject area covered by the course, such as Business Finance.",
+        "is_categorical": true,
+        "unique_values": [
+          "Business Finance",
+          "Musical Instruments",
+          "Web Development",
+          "Graphic Design"
+        ],
+        "sample_values": [
+          "Business Finance",
+          "Business Finance",
+          "Business Finance",
+          "Business Finance",
+          "Business Finance"
+        ],
+        "distinct_count": 4
+      }
+    ],
+    "column_stats": {
+      "course_id": {
+        "min_val": "8324",
+        "max_val": "1282064",
+        "cardinality": null
+      },
+      "course_title": {
+        "cardinality": 3663,
+        "distinct_values": []
+      },
+      "url": {
+        "cardinality": 3672,
+        "distinct_values": []
+      },
+      "is_paid": {
+        "cardinality": 2,
+        "distinct_values": [
+          "False",
+          "True"
+        ]
+      },
+      "price": {
+        "min_val": "0",
+        "max_val": "200",
+        "cardinality": null
+      },
+      "num_subscribers": {
+        "min_val": "0",
+        "max_val": "268923",
+        "cardinality": null
+      },
+      "num_reviews": {
+        "min_val": "0",
+        "max_val": "27445",
+        "cardinality": null
+      },
+      "num_lectures": {
+        "min_val": "0",
+        "max_val": "779",
+        "cardinality": null
+      },
+      "level": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Beginner Level",
+          "All Levels",
+          "Expert Level",
+          "Intermediate Level"
+        ]
+      },
+      "content_duration": {
+        "min_val": "0.0",
+        "max_val": "78.5",
+        "cardinality": null
+      },
+      "subject": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Business Finance",
+          "Musical Instruments",
+          "Web Development",
+          "Graphic Design"
+        ]
+      }
+    },
+    "temporal_coverage": {
+      "published_timestamp": {
+        "min_date": "2011-07-09 11:13:31+05:30",
+        "max_date": "2017-07-07 03:16:30+05:30"
+      }
+    }
+  }
+]

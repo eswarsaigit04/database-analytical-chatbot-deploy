@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Send, Loader2, Database, Table,
-  BarChart2, Check, Sparkles, Plus,
+  BarChart2, Check, Sparkles, Plus, Search,
 } from "lucide-react";
 import {
   chatQueryStream, listDatabases, getChat, createChat,
@@ -28,6 +28,7 @@ function DBSelector({
 }) {
   const [dbs, setDbs] = useState<DatabaseRecord[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -40,9 +41,34 @@ function DBSelector({
 
   useEffect(() => { load(); }, [load]);
 
+  const filteredDbs = dbs.filter(db =>
+    db.display_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    db.db_type.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    db.schema_name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <div>
-      <div style={{ maxHeight: 260, overflowY: "auto" }}>
+      {dbs.length > 0 && (
+        <div style={{ padding: "8px 14px", borderBottom: "1px solid var(--card-border)", display: "flex", alignItems: "center", gap: 8, background: "var(--sidebar-hover)" }}>
+          <Search size={13} style={{ color: "var(--muted)" }} />
+          <input
+            type="text"
+            placeholder="Search databases..."
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            style={{
+              flex: 1,
+              background: "transparent",
+              border: "none",
+              outline: "none",
+              fontSize: "0.78rem",
+              color: "var(--foreground)",
+            }}
+          />
+        </div>
+      )}
+      <div style={{ maxHeight: 172, overflowY: "auto" }}>
         {loading ? (
           <div style={{ display: "flex", justifyContent: "center", padding: 20 }}>
             <Loader2 size={18} className="spin" style={{ color: "var(--primary)" }} />
@@ -52,7 +78,11 @@ function DBSelector({
             No databases.{" "}
             <a href="/databases" style={{ color: "var(--primary)", fontWeight: 600 }}>Add one →</a>
           </div>
-        ) : dbs.map(db => {
+        ) : filteredDbs.length === 0 ? (
+          <div style={{ padding: "16px 14px", fontSize: "0.82rem", color: "var(--muted)", textAlign: "center" }}>
+            No matching databases found.
+          </div>
+        ) : filteredDbs.map(db => {
           const isSel = activeDb?.db_id === db.db_id;
           return (
             <button
@@ -73,7 +103,7 @@ function DBSelector({
                   {db.display_name}
                 </p>
                 <p style={{ fontSize: "0.71rem", color: "var(--muted)", margin: "2px 0 0" }}>
-                  {db.db_type} · {db.schema_name}
+                  {db.db_type}
                 </p>
               </div>
               {isSel && <Check size={13} color="var(--primary)" />}
@@ -436,7 +466,7 @@ export default function ChatInterface({
 
   // ── Send ────────────────────────────────────────────────────────────────────
 
-  const send = async (queryToSubmit?: string, overrideConvId?: string) => {
+  const send = async (queryToSubmit?: string, overrideConvId?: string, editMessageId?: string) => {
     const q = (queryToSubmit ?? input).trim();
     if (!q || loading || (!queryToSubmit && !activeDb)) return;
 
@@ -487,6 +517,7 @@ export default function ChatInterface({
         db_type: activeDb?.db_type ?? "postgresql",
         schema_name: activeDb?.schema_name ?? "public",
         session_id: sessionId.current, conversation_id: capturedConvId ?? undefined,
+        message_id: editMessageId,
       }, onEvent);
 
       const isSameConversation =
@@ -503,21 +534,29 @@ export default function ChatInterface({
 
       if (data.success) {
         if (isSameConversation) {
-          const newMsg: Message = {
-            id: (Date.now() + 1).toString(), role: "assistant",
-            content: data.answer ?? "Done.",
-            sql: data.sql,
-            data: data.data,
-            understanding: data.understanding,
-            query_type: data.query_type,
-            markdown_type: data.markdown_type,
-            charts: data.visualizations,
-            follow_up_questions: data.follow_up_questions,
-            steps: data.steps,
-            duration: data.duration,
-          };
           setMessages(prev => {
-            const next = [...prev, newMsg];
+            const updated = prev.map((msg, i) => {
+              if (msg.role === "user" && i === prev.length - 1 && data.user_message_id) {
+                return { ...msg, id: data.user_message_id };
+              }
+              return msg;
+            });
+            const newMsg: Message = {
+              id: data.assistant_message_id || (Date.now() + 1).toString(),
+              role: "assistant",
+              content: data.answer ?? "Done.",
+              sql: data.sql,
+              data: data.data,
+              understanding: data.understanding,
+              query_type: data.query_type,
+              markdown_type: data.markdown_type,
+              charts: data.visualizations,
+              follow_up_questions: data.follow_up_questions,
+              steps: data.steps,
+              duration: data.duration,
+              animate: true,
+            };
+            const next = [...updated, newMsg];
             const convId = capturedConvId ?? conversationIdRef.current;
             if (convId) _msgCache.set(convId, next);
             return next;
@@ -661,15 +700,23 @@ export default function ChatInterface({
         ) : isWelcomeOnly ? (
           <WelcomeScreen
             onSelectPrompt={prompt => {
-              setInput(prompt);
-              if (inputRef.current) {
-                inputRef.current.focus();
-                setTimeout(() => {
-                  if (inputRef.current) {
-                    inputRef.current.style.height = "auto";
-                    inputRef.current.style.height = Math.min(inputRef.current.scrollHeight, 160) + "px";
-                  }
-                }, 50);
+              if (activeDb) {
+                setMessages(prev => [
+                  ...prev.filter(m => m.id !== "welcome"),
+                  { id: Date.now().toString(), role: "user", content: prompt },
+                ]);
+                send(prompt);
+              } else {
+                setInput(prompt);
+                if (inputRef.current) {
+                  inputRef.current.focus();
+                  setTimeout(() => {
+                    if (inputRef.current) {
+                      inputRef.current.style.height = "auto";
+                      inputRef.current.style.height = Math.min(inputRef.current.scrollHeight, 160) + "px";
+                    }
+                  }, 50);
+                }
               }
             }}
             inputElement={inputBox}
@@ -696,6 +743,15 @@ export default function ChatInterface({
                         { id: Date.now().toString(), role: "user", content: q },
                       ]);
                       send(q);
+                    }}
+                    onEditSubmit={(messageId, newContent) => {
+                      setMessages(prev => {
+                        const idx = prev.findIndex(msg => msg.id === messageId);
+                        if (idx === -1) return prev;
+                        const updatedMsg = { ...prev[idx], content: newContent };
+                        return [...prev.slice(0, idx), updatedMsg];
+                      });
+                      send(newContent, undefined, messageId);
                     }}
                   />
                 ))}

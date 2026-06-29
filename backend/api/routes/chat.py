@@ -76,6 +76,7 @@ def handle_chat_query():
         schema_name = data.get("schema_name", "public")
         session_id  = data.get("session_id") or f"sess_{os.urandom(6).hex()}"
         conversation_id = data.get("conversation_id")
+        message_id = data.get("message_id")
 
         # --- Chat persistence: ensure a conversation exists ---
         conv = None
@@ -108,16 +109,32 @@ def handle_chat_query():
                 past_msgs = cs_list_messages(conversation_id, org_id, user_id)
                 if past_msgs:
                     for msg in past_msgs:
+                        if message_id and msg["message_id"] == message_id:
+                            continue
                         if msg["role"] in ("user", "assistant"):
                             mem.conversation_history.append({"role": msg["role"], "content": msg.get("content", "")})
             except Exception as e:
                 logger.warning(f"Failed to hydrate history for conv {conversation_id}: {e}")
 
+        user_msg_id = None
         if conversation_id:
             try:
-                cs_add_message(conversation_id=conversation_id, role="user", content=query)
+                if message_id:
+                    from storage.chat_store import edit_message_and_truncate_history
+                    edit_message_and_truncate_history(
+                        conversation_id=conversation_id,
+                        message_id=message_id,
+                        new_content=query,
+                        org_id=org_id,
+                        user_id=user_id
+                    )
+                    user_msg_id = message_id
+                else:
+                    user_msg = cs_add_message(conversation_id=conversation_id, role="user", content=query)
+                    if user_msg:
+                        user_msg_id = user_msg.get("message_id")
             except Exception as e:
-                logger.warning(f"chat_store.add_message (user) failed: {e}")
+                logger.warning(f"Failed to handle user message (message_id={message_id}): {e}")
 
         logger.info(
             f"Query received | session={session_id} | conv={conversation_id} | "
@@ -142,6 +159,7 @@ def handle_chat_query():
             release_conn=release_conn,
         )
 
+        assistant_msg_id = None
         if conversation_id:
             try:
                 saved_msg = cs_add_message(
@@ -157,6 +175,8 @@ def handle_chat_query():
                     steps=result.get("steps"),
                     duration=result.get("duration"),
                 )
+                if saved_msg:
+                    assistant_msg_id = saved_msg.get("message_id")
                 if (
                     saved_msg
                     and not result.get("cache_hit")
@@ -203,6 +223,8 @@ def handle_chat_query():
         return jsonify({
             "success": True,
             "conversation_id": conversation_id,
+            "user_message_id": user_msg_id,
+            "assistant_message_id": assistant_msg_id,
             **result,
         }), 200
 
@@ -245,6 +267,7 @@ def handle_chat_query_stream():
     schema_name = data.get("schema_name", "public")
     session_id  = data.get("session_id") or f"sess_{os.urandom(6).hex()}"
     conversation_id = data.get("conversation_id")
+    message_id = data.get("message_id")
 
     # --- Chat persistence: ensure a conversation exists ---
     conv = None
@@ -277,16 +300,32 @@ def handle_chat_query_stream():
             past_msgs = cs_list_messages(conversation_id, org_id, user_id)
             if past_msgs:
                 for msg in past_msgs:
+                    if message_id and msg["message_id"] == message_id:
+                        continue
                     if msg["role"] in ("user", "assistant"):
                         mem.conversation_history.append({"role": msg["role"], "content": msg.get("content", "")})
         except Exception as e:
             logger.warning(f"Failed to hydrate history for conv {conversation_id}: {e}")
 
+    user_msg_id = None
     if conversation_id:
         try:
-            cs_add_message(conversation_id=conversation_id, role="user", content=query)
+            if message_id:
+                from storage.chat_store import edit_message_and_truncate_history
+                edit_message_and_truncate_history(
+                    conversation_id=conversation_id,
+                    message_id=message_id,
+                    new_content=query,
+                    org_id=org_id,
+                    user_id=user_id
+                )
+                user_msg_id = message_id
+            else:
+                user_msg = cs_add_message(conversation_id=conversation_id, role="user", content=query)
+                if user_msg:
+                    user_msg_id = user_msg.get("message_id")
         except Exception as e:
-            logger.warning(f"chat_store.add_message (user) failed: {e}")
+            logger.warning(f"Failed to handle user message (message_id={message_id}): {e}")
 
     logger.info(
         f"Stream query | session={session_id} | conv={conversation_id} | "
@@ -320,6 +359,7 @@ def handle_chat_query_stream():
                 on_progress=on_progress,
             )
 
+            assistant_msg_id = None
             if conversation_id:
                 try:
                     saved_msg = cs_add_message(
@@ -335,6 +375,8 @@ def handle_chat_query_stream():
                         steps=result.get("steps"),
                         duration=result.get("duration"),
                     )
+                    if saved_msg:
+                        assistant_msg_id = saved_msg.get("message_id")
                     if (
                         saved_msg
                         and not result.get("cache_hit")
@@ -379,6 +421,8 @@ def handle_chat_query_stream():
                 "result": {
                     "success": True,
                     "conversation_id": conversation_id,
+                    "user_message_id": user_msg_id,
+                    "assistant_message_id": assistant_msg_id,
                     **result,
                 },
             })

@@ -220,14 +220,36 @@ def list_databases():
         t_query = _time.perf_counter()
         logger.info(f"[list-databases] t_query={t_query - t_auth:.3f}s rows={len(dbs)}")
 
-        result = [
-            {**db, "db_id": str(db["db_id"]),
-             "sync_status":    db.get("status"),
-             "is_default":     bool(db.get("is_default", False)),
-             "last_synced_at": str(db["last_synced_at"]) if db.get("last_synced_at") else None,
-             "created_at":     str(db["created_at"])     if db.get("created_at")     else None}
-            for db in dbs
-        ]
+        result = []
+        for db in dbs:
+            db_type = db.get("db_type") or ""
+            schema_name = db.get("schema_name") or ""
+            
+            if schema_name and schema_name.startswith("upl_"):
+                mapped_type = "CSV/EXCEL Files"
+            else:
+                type_lower = db_type.lower()
+                if type_lower == "postgresql":
+                    mapped_type = "PostgreSQL"
+                elif type_lower == "mysql":
+                    mapped_type = "MySQL"
+                elif type_lower == "sqlite":
+                    mapped_type = "SQLite"
+                elif type_lower == "oracledb":
+                    mapped_type = "Oracle Database"
+                else:
+                    mapped_type = db_type.title() if db_type else ""
+            
+            result.append({
+                **db,
+                "db_id": str(db["db_id"]),
+                "db_type": mapped_type,
+                "sync_status": db.get("status"),
+                "is_default": bool(db.get("is_default", False)),
+                "last_synced_at": str(db["last_synced_at"]) if db.get("last_synced_at") else None,
+                "created_at": str(db["created_at"]) if db.get("created_at") else None
+            })
+            
         t_total = _time.perf_counter()
         logger.info(f"[list-databases] t_serialize={t_total - t_query:.3f}s t_total={t_total - t0:.3f}s")
 
