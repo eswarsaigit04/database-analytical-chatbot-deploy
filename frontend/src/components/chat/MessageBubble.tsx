@@ -1160,7 +1160,7 @@ export default function MessageBubble({
               }}>
                 <Lightbulb size={12} color="var(--muted)" />
                 <span style={{ fontSize: "0.72rem", color: "var(--muted)", fontWeight: 600, letterSpacing: "0.03em" }}>
-                  Related questions
+                  Try these questions
                 </span>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
