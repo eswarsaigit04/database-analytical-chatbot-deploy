@@ -369,9 +369,8 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
           : { db_id: dbId, db_type: dbType, schema_name: schemaName, table_name: selectedTable, columns: selectedCols.length > 0 ? selectedCols : ["*"], conditions: finalConditions }
       );
     } else {
-      const isSliceChart   = widgetType === "donut_chart" || widgetType === "pie_chart";
-      const effectiveYCol  = isSliceChart ? (donutMeasureCol || "*") : (selectedYCol || selectedValCol);
-      const effectiveAgg   = isSliceChart ? (donutMeasureCol ? "SUM" : "COUNT") : selectedAgg;
+      const effectiveYCol  = selectedYCol || selectedValCol;
+      const effectiveAgg   = (effectiveYCol === "*") ? "COUNT" : selectedAgg;
       res = await buildWidget({
         db_id: dbId, db_type: dbType, schema_name: schemaName,
         widget_type: widgetType, table_name: selectedTable,

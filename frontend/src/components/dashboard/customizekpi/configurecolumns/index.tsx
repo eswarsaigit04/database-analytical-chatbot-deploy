@@ -93,34 +93,6 @@ export function ConfigureColumns(s: Props) {
             />
       )}
 
-      {/* Donut / Pie: optional value column — slices sized by SUM(col) if selected, COUNT(*) otherwise */}
-      {(s.widgetType === "donut_chart" || s.widgetType === "pie_chart") && xCols.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <label style={{ fontSize: "0.7rem", fontWeight: 600, color: "var(--foreground)" }}>
-            Value Column
-            <span style={{ fontWeight: 400, color: "var(--muted)", marginLeft: 4 }}>(optional)</span>
-          </label>
-          <select
-            value={s.donutMeasureCol}
-            disabled={!s.selectedXCol}
-            onChange={e => s.setDonutMeasureCol(e.target.value)}
-            style={{
-              width: "100%", padding: "7px 10px", borderRadius: 8,
-              border: "1px solid var(--input-border, #cbd5e1)",
-              background: "var(--input-bg, #ffffff)",
-              fontSize: "0.75rem", outline: "none", fontFamily: "inherit",
-              opacity: s.selectedXCol ? 1 : 0.5,
-              cursor: s.selectedXCol ? "auto" : "not-allowed",
-            }}
-          >
-            <option value="">None — use row count</option>
-            {s.getDonutMeasureCols().map(c => (
-              <option key={c.name} value={c.name}>{c.name} ({c.type || "numeric"})</option>
-            ))}
-          </select>
-        </div>
-      )}
-
       {/* Charts with Y axis */}
       {dropdowns.includes("y_col") && (
         <YColDropdown yCols={s.getYCols()} selectedYCol={s.selectedYCol} onChange={v => {

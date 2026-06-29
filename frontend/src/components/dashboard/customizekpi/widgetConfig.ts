@@ -152,7 +152,7 @@ export const WIDGET_CONFIG: Partial<Record<DashboardComponentType, WidgetConfig>
     dropdowns: ["x_col", "y_col", "agg_func"],
     xCols:        _sliceXCols,
     xColWarnings: _sliceXColWarnings,
-    yCols: (cols) => excludeIdAudit(cols).filter(isNumericCol),
+    yCols:        (cols) => excludeIdAudit(cols).filter(isNumericCol),
   },
 
   // ── Scatter Chart ──────────────────────────────────────────────────────────
@@ -231,7 +231,7 @@ export const WIDGET_CONFIG: Partial<Record<DashboardComponentType, WidgetConfig>
     dropdowns: ["x_col", "y_col", "agg_func"],
     xCols:        _sliceXCols,
     xColWarnings: _sliceXColWarnings,
-    yCols: (cols) => excludeIdAudit(cols).filter(isNumericCol),
+    yCols:        (cols) => excludeIdAudit(cols).filter(isNumericCol),
   },
 
   // ── Data Table ─────────────────────────────────────────────────────────────
