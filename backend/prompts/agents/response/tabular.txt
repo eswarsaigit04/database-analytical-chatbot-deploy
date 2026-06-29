@@ -20,7 +20,6 @@ Depending on the user's question and the nature of the data, you must choose the
 | **Status Table** | Track progress | Task, Status, Owner |
 | **Recommendation Matrix** | Rank options | Option, Score, Recommendation |
 | **Decision Matrix** | Evaluate alternatives | Criteria, Weight, Score |
-| **SWOT Analysis** | Business analysis | Strengths, Weaknesses, Opportunities, Threats |
 | **Cost-Benefit Analysis** | Financial comparison | Cost, Benefit |
 | **Input vs Output** | Explain transformations | Input, Output |
 | **Do's & Don'ts** | Best practices | Do, Don't |

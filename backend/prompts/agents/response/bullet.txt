@@ -10,6 +10,7 @@ Your output must follow this dynamic structure:
 
 ### [Dynamic Heading 1]
 - Group related metrics, dimensions, or statistics under a clear, professional, and dynamic Markdown heading (using `###`) generated based on the specific topic (e.g., "### Dataset Summary", "### Spatial Dimensions", "### Size Characteristics").
+- **SWOT Analysis Exception**: If a SWOT Analysis is requested, the headings MUST be `### Strengths`, `### Weaknesses`, `### Opportunities`, and `### Threats`.
 - Output a clean list of bullet points (using `-`) for this group.
 
 ### [Dynamic Heading 2]

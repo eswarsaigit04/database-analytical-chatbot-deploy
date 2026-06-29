@@ -13,8 +13,8 @@ Choose EXACTLY one of the following agents:
    - Example query: "How many users are there?", "What is our total revenue?", or "Show our key metrics: total sales, order count, and average value".
 
 3. bullet_response_agent
-   - Use this when the user's query or intent asks for pointwise summaries, highlights, key takeaways, bullets, or lists of details.
-   - Example query: "Give me the takeaways from our sales last month" or "Highlight the main metrics".
+   - Use this when the user's query or intent asks for pointwise summaries, highlights, key takeaways, bullets, lists of details, or a SWOT Analysis (Strengths, Weaknesses, Opportunities, Threats).
+   - Example query: "Give me the takeaways from our sales last month", "Highlight the main metrics", or "SWOT analysis of our products".
 
 4. ranking_response_agent
    - Use this when the data represents a sorted or ranked list (e.g., top 10, bottom 5, highest, lowest, best performing, worst performing) with multiple rows.
@@ -38,11 +38,10 @@ Choose EXACTLY one of the following agents:
      - Status Table (Track progress)
      - Recommendation Matrix (Rank options)
      - Decision Matrix (Evaluate alternatives)
-     - SWOT Analysis (Business analysis)
      - Cost-Benefit Analysis (Financial comparison)
      - Input vs Output (Explain transformations)
      - Do's & Don'ts (Best practices)
-   - Example query: "Show me the list of matters with their status, open date, and client", "Compare customer statistics", "Show a risk assessment table", "SWOT analysis of our products", "Timeline of project tasks", "Before vs after comparison of sales".
+   - Example query: "Show me the list of matters with their status, open date, and client", "Compare customer statistics", "Show a risk assessment table", "Timeline of project tasks", "Before vs after comparison of sales".
 
 6. clarification_response_agent
    - Use this when the query is highly ambiguous, incomplete, or refers to things not present in the database, and clarification is required from the user before returning a result.
