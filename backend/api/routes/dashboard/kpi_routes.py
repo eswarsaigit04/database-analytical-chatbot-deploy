@@ -373,15 +373,15 @@ def build_custom_table():
     logger.info(
         f"[build-custom-table] table={table_name} "
         f"columns={columns} conditions={conditions} "
-        f"agg_mode={agg_mode} agg_col={agg_col} agg_func={agg_func} db={db_id}"
+        f"agg_mode={agg_mode} agg_col={agg_col} agg_func={agg_func} db={db_id} db_type={db_type}"
     )
 
     try:
         if agg_mode:
             # ── Aggregation mode: single agg_func(agg_col) ────────────────────
-            if db_type == "postgresql":
-                from .custom_queries.custom_postgres import table_agg_query_generator
-                sql = table_agg_query_generator(
+            if db_type == "mysql":
+                from .custom_queries.custom_mysql import table_agg_query_generator as mysql_table_agg
+                sql = mysql_table_agg(
                     table_name=table_name,
                     schema_name=schema_name,
                     agg_col=agg_col,
@@ -389,8 +389,8 @@ def build_custom_table():
                     is_categorical=agg_col_is_categorical,
                 )
             else:
-                from .custom_queries.custom_mysql import table_agg_query_generator as mysql_table_agg
-                sql = mysql_table_agg(
+                from .custom_queries.custom_postgres import table_agg_query_generator
+                sql = table_agg_query_generator(
                     table_name=table_name,
                     schema_name=schema_name,
                     agg_col=agg_col,
@@ -400,15 +400,7 @@ def build_custom_table():
             title = f"{agg_func}({agg_col or '*'}) — {table_name}"
         else:
             # ── Normal column-select mode ──────────────────────────────────────
-            if db_type == "postgresql":
-                from .custom_queries.custom_postgres import table_query_generator
-                sql = table_query_generator(
-                    table_name=table_name,
-                    schema_name=schema_name,
-                    columns=columns,
-                    conditions=conditions
-                )
-            else:
+            if db_type == "mysql":
                 table_ref = _qualify_table(table_name, schema_name, db_type)
 
                 if not columns or columns == ["*"] or (len(columns) == 1 and columns[0] == "*"):
@@ -428,6 +420,14 @@ def build_custom_table():
                     sql += " WHERE " + " AND ".join(snippets)
 
                 sql += " LIMIT 100"
+            else:
+                from .custom_queries.custom_postgres import table_query_generator
+                sql = table_query_generator(
+                    table_name=table_name,
+                    schema_name=schema_name,
+                    columns=columns,
+                    conditions=conditions
+                )
             title = f"{table_name} Custom Table"
 
         comp_id = f"custom_{int(time.time() * 1000)}"
