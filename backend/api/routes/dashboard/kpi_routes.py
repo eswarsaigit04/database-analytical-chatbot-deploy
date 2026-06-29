@@ -487,23 +487,79 @@ def get_eligible_columns():
         x_axis_eligible = []
         y_axis_eligible = []
 
+        date_types = {"date", "time", "timestamp", "datetime", "timestamptz", "interval"}
         numeric_types = {"int", "integer", "real", "double", "bigint", "smallint", "float", "decimal", "numeric", "double precision", "tinyint", "mediumint"}
+        string_types = {"character varying", "varchar", "text", "char", "varying", "nvarchar", "string"}
+
+        def is_numeric(col_type):
+            return any(nt in col_type for nt in numeric_types)
+
+        def is_date(col_type):
+            return any(dt in col_type for dt in date_types)
+
+        def is_string(col_type):
+            return any(st in col_type for st in string_types)
 
         for col in l1_columns:
             col_name = col.get("name", "")
             col_type = str(col.get("type", "")).lower()
             is_categorical = col.get("is_categorical", False)
 
-            # Check if type is numeric
-            is_numeric = any(nt in col_type for nt in numeric_types)
-
             if widget_type in ("pie", "donut", "pie_chart", "donut_chart", "bar_chart"):
                 # X-axis: only is_categorical == True
                 if is_categorical:
                     x_axis_eligible.append(col_name)
                 # Y-axis: only numeric columns
-                if is_numeric:
+                if is_numeric(col_type):
                     y_axis_eligible.append(col_name)
+
+            elif widget_type in ("line", "line_chart"):
+                # Y-axis: only numeric columns
+                if is_numeric(col_type):
+                    y_axis_eligible.append(col_name)
+
+                # X-axis:
+                eligible_x = False
+
+                # 1. Date/time/timestamp types
+                if is_date(col_type):
+                    eligible_x = True
+
+                # 2. Numeric with specific ranges
+                elif is_numeric(col_type):
+                    try:
+                        min_str = col.get("min_value")
+                        max_str = col.get("max_value")
+                        if min_str is not None and max_str is not None:
+                            min_val = int(float(min_str))
+                            max_val = int(float(max_str))
+                            # Ranges: Month (1-12), Quarter (1-4), Day (1-7), Week (1-53), Year (1900-2100)
+                            if (min_val == 1 and max_val == 12) or \
+                               (min_val == 1 and max_val == 4) or \
+                               (min_val == 1 and max_val == 7) or \
+                               (min_val == 1 and (max_val == 52 or max_val == 53)) or \
+                               (1900 <= min_val <= 2100 and 1900 <= max_val <= 2100):
+                                eligible_x = True
+                    except (ValueError, TypeError):
+                        pass
+
+                # 3. String containing time keywords and specific distinct counts
+                elif is_string(col_type):
+                    col_name_lower = col_name.lower()
+                    time_keywords = {"year", "month", "week", "day", "quarter", "date"}
+                    has_keyword = any(kw in col_name_lower for kw in time_keywords)
+
+                    distinct_count = col.get("distinct_count")
+                    if has_keyword and distinct_count is not None:
+                        try:
+                            dc_val = int(distinct_count)
+                            if dc_val in (4, 7, 12, 52, 53):
+                                eligible_x = True
+                        except (ValueError, TypeError):
+                            pass
+
+                if eligible_x:
+                    x_axis_eligible.append(col_name)
             else:
                 # Default: allow all L1 columns
                 x_axis_eligible.append(col_name)
