@@ -425,3 +425,97 @@ def build_custom_table():
         logger.error(f"[build-custom-table] error: {e}")
         return jsonify({"success": False, "message": str(e)}), 500
 
+
+@dashboard_blueprint.route("/api/dashboard/eligible-columns", methods=["POST"])
+@require_auth
+def get_eligible_columns():
+    """
+    POST /api/dashboard/eligible-columns
+    Body: { db_id, db_type, schema_name, table_name, widget_type }
+    """
+    data        = request.get_json() or {}
+    org_id      = getattr(g, "org_id", None) or data.get("org_id", "default")
+    db_id       = data.get("db_id", "")
+    db_type     = data.get("db_type", "postgresql").lower()
+    if db_type == "postgres":
+        db_type = "postgresql"
+    schema_name = data.get("schema_name", "public")
+    widget_type = data.get("widget_type", "bar_chart")
+    table_name  = data.get("table_name", "")
+
+    if not db_id or not table_name:
+        return jsonify({"success": False, "message": "db_id and table_name are required"}), 400
+
+    try:
+        tables = _get_schema_tables(org_id, db_id)
+        target = next((t for t in tables if t.get("table_name") == table_name), None)
+        if not target:
+            return jsonify({
+                "success": True,
+                "x_axis_eligible": [],
+                "y_axis_eligible": []
+            })
+
+        total_rows = target.get("table_details", {}).get("total_rows", 0)
+        columns = target.get("columns", [])
+
+        # Layer 1: Apply Global Filters
+        unsupported_types = {"bytea", "blob", "binary", "varbinary", "image", "bit varying"}
+        sensitive_keywords = {"password", "passwd", "token", "secret", "session", "salt", "credential", "ssn", "cvv"}
+
+        l1_columns = []
+        for col in columns:
+            col_name = col.get("name", "")
+            col_type = str(col.get("type", "")).lower()
+            null_count = col.get("null_count", 0)
+
+            # 1. Exclude 100% null columns
+            if total_rows > 0 and null_count is not None and null_count >= total_rows:
+                continue
+
+            # 2. Exclude unsupported types
+            if any(ut in col_type for ut in unsupported_types):
+                continue
+
+            # 3. Exclude sensitive columns
+            if any(sk in col_name.lower() for sk in sensitive_keywords):
+                continue
+
+            l1_columns.append(col)
+
+        # Layer 2: Widget-specific shortlisting
+        x_axis_eligible = []
+        y_axis_eligible = []
+
+        numeric_types = {"int", "integer", "real", "double", "bigint", "smallint", "float", "decimal", "numeric", "double precision", "tinyint", "mediumint"}
+
+        for col in l1_columns:
+            col_name = col.get("name", "")
+            col_type = str(col.get("type", "")).lower()
+            is_categorical = col.get("is_categorical", False)
+
+            # Check if type is numeric
+            is_numeric = any(nt in col_type for nt in numeric_types)
+
+            if widget_type in ("pie", "donut", "pie_chart", "donut_chart", "bar_chart"):
+                # X-axis: only is_categorical == True
+                if is_categorical:
+                    x_axis_eligible.append(col_name)
+                # Y-axis: only numeric columns
+                if is_numeric:
+                    y_axis_eligible.append(col_name)
+            else:
+                # Default: allow all L1 columns
+                x_axis_eligible.append(col_name)
+                y_axis_eligible.append(col_name)
+
+        return jsonify({
+            "success": True,
+            "x_axis_eligible": x_axis_eligible,
+            "y_axis_eligible": y_axis_eligible
+        })
+
+    except Exception as e:
+        logger.error(f"[get-eligible-columns] error: {e}")
+        return jsonify({"success": False, "message": str(e)}), 500
+

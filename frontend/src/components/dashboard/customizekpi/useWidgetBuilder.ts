@@ -5,7 +5,7 @@ import { ColMeta, isNumericCol as _isNumericCol, normaliseColumns, isValidColumn
 import { WIDGET_CONFIG } from "./widgetConfig";
 import { useApp } from "@/context/AppContext";
 import { inspectSchema } from "@/lib/api";
-import { buildWidget, buildCustomTable } from "@/lib/api/dashboard";
+import { buildWidget, buildCustomTable, fetchEligibleColumns } from "@/lib/api/dashboard";
 import type { TableCondition } from "@/lib/api/dashboard";
 import type { DonutOperation } from "./configurecolumns/DonutOperationConfig";
 
@@ -148,6 +148,8 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
   const [selectedYCol, setSelectedYCol] = useState("");
   const [selectedCols, setSelectedCols] = useState<string[]>([]);
   const [saveGenerating, setSaveGenerating] = useState(false);
+  const [eligibleXColNames, setEligibleXColNames] = useState<string[]>([]);
+  const [eligibleYColNames, setEligibleYColNames] = useState<string[]>([]);
   const [selectedIcon, setSelectedIcon] = useState("activity");
   const [showIconPicker, setShowIconPicker] = useState(false);
 
@@ -181,6 +183,30 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
       .catch(err => console.error("Failed to load schema:", err))
       .finally(() => setSchemaLoading(false));
   }, [dbId, orgId]);
+
+  // Fetch eligible columns from the backend whenever the table or widget type changes
+  useEffect(() => {
+    if (!selectedTable || !dbId) {
+      setEligibleXColNames([]);
+      setEligibleYColNames([]);
+      return;
+    }
+
+    fetchEligibleColumns({
+      db_id: dbId,
+      db_type: dbType,
+      schema_name: schemaName,
+      table_name: selectedTable,
+      widget_type: widgetType,
+    }).then(res => {
+      if (res.success && res.x_axis_eligible && res.y_axis_eligible) {
+        setEligibleXColNames(res.x_axis_eligible);
+        setEligibleYColNames(res.y_axis_eligible);
+      }
+    }).catch(err => {
+      console.error("Failed to fetch eligible columns:", err);
+    });
+  }, [selectedTable, widgetType, dbId, dbType, schemaName]);
 
   // Auto-suggest bin interval whenever the histogram X column or widget type changes
   useEffect(() => {
@@ -228,12 +254,20 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
 
   const getKpiValCols    = () => _cfg()?.valueCols?.(_chartCols()) ?? _chartCols().filter(_isNumericCol);
   const getXCols         = () => {
-    const cols = _cfg()?.xCols?.(_chartCols()) ?? _chartCols();
+    const all = _chartCols();
+    if (eligibleXColNames.length > 0) {
+      return all.filter(c => eligibleXColNames.includes(c.name));
+    }
+    const cols = _cfg()?.xCols?.(all) ?? all;
     return selectedYCol ? cols.filter(c => c.name !== selectedYCol) : cols;
   };
   const getXColWarnings  = () => _cfg()?.xColWarnings?.(_chartCols()) ?? {};
   const getYCols         = () => {
-    const cols = _cfg()?.yCols?.(_chartCols()) ?? _chartCols();
+    const all = _chartCols();
+    if (eligibleYColNames.length > 0) {
+      return all.filter(c => eligibleYColNames.includes(c.name));
+    }
+    const cols = _cfg()?.yCols?.(all) ?? all;
     return selectedXCol ? cols.filter(c => c.name !== selectedXCol) : cols;
   };
   const getTableCols     = () => {
