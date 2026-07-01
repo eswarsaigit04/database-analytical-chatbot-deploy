@@ -1,15 +1,64 @@
-def kpi_query_generator(table_name: str, schema_name: str, column_name: str, agg: str) -> str:
+def q(ident: str) -> str:
+    if not ident or ident == "*":
+        return "*"
+    if "." in ident:
+        parts = ident.split(".")
+        return ".".join("`" + p.replace('`', '``') + "`" for p in parts)
+    escaped = ident.replace('`', '``')
+    return f"`{escaped}`"
+
+
+def q_alias(ident: str) -> str:
+    if not ident or ident == "*":
+        return "*"
+    escaped = ident.replace('`', '``')
+    return f"`{escaped}`"
+
+
+def join_tables(schema_name: str, join_info) -> str:
+    """
+    Constructs the JOIN clause(s) for MySQL.
+    join_info may be:
+      - a single dict  {table1, table2, col1, col2}  → one JOIN
+      - a list of such dicts                          → chain of JOINs
+    """
+    quoted_schema = q(schema_name)
+    sch = (quoted_schema + ".") if quoted_schema and quoted_schema != "*" else ""
+
+    # Normalise to list
+    links = join_info if isinstance(join_info, list) else [join_info]
+
+    if not links:
+        return ""
+
+    # The FROM table is the first table in the first link
+    first = links[0]
+    t1_raw = first["table1"]
+    parts = [f"{sch}{q(t1_raw)}"]
+
+    # Track which tables have been introduced to avoid duplicate JOINs
+    seen = {t1_raw}
+    for link in links:
+        ta_raw, tb_raw = link["table1"], link["table2"]
+        c1, c2 = q(link["col1"]), q(link["col2"])
+        ta, tb = q(ta_raw), q(tb_raw)
+        # Determine which side is new
+        if tb_raw not in seen:
+            parts.append(f"JOIN {sch}{tb} ON {ta}.{c1} = {tb}.{c2}")
+            seen.add(tb_raw)
+        elif ta_raw not in seen:
+            parts.append(f"JOIN {sch}{ta} ON {tb}.{c2} = {ta}.{c1}")
+            seen.add(ta_raw)
+        # If both already seen, the link is redundant — skip it
+
+    return " ".join(parts)
+
+
+def kpi_query_generator(table_name: str, schema_name: str, column_name: str, agg: str, join_info: dict = None) -> str:
     """
     Generates a MySQL query for KPI widgets.
     Uses proper backtick quoting for schema, table, and column identifiers.
     """
-    def q(ident: str) -> str:
-        if not ident or ident == "*":
-            return "*"
-        # Escape backticks by doubling them
-        escaped = ident.replace('`', '``')
-        return f"`{escaped}`"
-
     quoted_schema = q(schema_name)
     quoted_table = q(table_name)
     quoted_col = q(column_name)
@@ -19,27 +68,21 @@ def kpi_query_generator(table_name: str, schema_name: str, column_name: str, agg
     if agg_func not in valid_aggs:
         agg_func = "COUNT"
 
-    # Construct qualified table reference
-    if quoted_schema and quoted_schema != "*":
+    if join_info:
+        table_ref = join_tables(schema_name, join_info)
+    elif quoted_schema and quoted_schema != "*":
         table_ref = f"{quoted_schema}.{quoted_table}"
     else:
         table_ref = quoted_table
 
-    # Construct and return query
     return f"SELECT {agg_func}({quoted_col}) AS value FROM {table_ref}"
 
 
-def bar_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_col: str, agg: str) -> dict:
+def bar_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_col: str, agg: str, join_info: dict = None) -> dict:
     """
     Generates a MySQL query and keys for Bar Chart widgets.
     Uses proper backtick quoting and alias mapping.
     """
-    def q(ident: str) -> str:
-        if not ident or ident == "*":
-            return "*"
-        escaped = ident.replace('`', '``')
-        return f"`{escaped}`"
-
     quoted_schema = q(schema_name)
     quoted_table = q(table_name)
     quoted_x = q(x_col)
@@ -59,19 +102,21 @@ def bar_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_c
     else:
         y_alias = f"{y_col_clean}_{agg_upper.lower()}"
 
-    if quoted_schema and quoted_schema != "*":
+    if join_info:
+        table_ref = join_tables(schema_name, join_info)
+    elif quoted_schema and quoted_schema != "*":
         table_ref = f"{quoted_schema}.{quoted_table}"
     else:
         table_ref = quoted_table
 
     if agg_upper == "NONE":
-        sql = f"SELECT {quoted_x} AS {q(x_alias)}, {quoted_y} AS {q(y_alias)} FROM {table_ref} ORDER BY {quoted_x} ASC LIMIT 200"
+        sql = f"SELECT {quoted_x} AS {q_alias(x_alias)}, {quoted_y} AS {q_alias(y_alias)} FROM {table_ref} ORDER BY {quoted_x} ASC LIMIT 200"
     else:
         if agg_upper == "COUNT":
-            agg_expr = "COUNT(*)"
+            agg_expr = f"COUNT({quoted_y})" if y_col and y_col != "*" else "COUNT(*)"
         else:
             agg_expr = f"{agg_upper}({quoted_y})" if y_col != "*" else f"{agg_upper}(*)"
-        sql = f"SELECT {quoted_x} AS {q(x_alias)}, {agg_expr} AS {q(y_alias)} FROM {table_ref} GROUP BY {quoted_x} ORDER BY {quoted_x} ASC LIMIT 200"
+        sql = f"SELECT {quoted_x} AS {q_alias(x_alias)}, {agg_expr} AS {q_alias(y_alias)} FROM {table_ref} GROUP BY {quoted_x} ORDER BY {quoted_x} ASC LIMIT 200"
 
     title_y = y_col if (y_col and y_col != "*") else "Items"
     title = f"{agg_upper.capitalize()} of {title_y} by {x_col}" if agg_upper != "NONE" else f"{title_y} by {x_col}"
@@ -84,25 +129,19 @@ def bar_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_c
     }
 
 
-def line_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_col: str, agg: str) -> dict:
+def line_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_col: str, agg: str, join_info: dict = None) -> dict:
     """
     Generates a MySQL query and keys for Line Chart widgets.
     Uses proper backtick quoting and alias mapping.
     """
-    return bar_chart_query_generator(table_name, schema_name, x_col, y_col, agg)
+    return bar_chart_query_generator(table_name, schema_name, x_col, y_col, agg, join_info)
 
 
-def pie_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_col: str, agg: str) -> dict:
+def pie_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_col: str, agg: str, join_info: dict = None) -> dict:
     """
     Generates a MySQL query and keys for Pie/Donut Chart widgets.
     Uses proper backtick quoting, label/value alias mapping, and orders by value descending with a limit of 50.
     """
-    def q(ident: str) -> str:
-        if not ident or ident == "*":
-            return "*"
-        escaped = ident.replace('`', '``')
-        return f"`{escaped}`"
-
     quoted_schema = q(schema_name)
     quoted_table = q(table_name)
     quoted_x = q(x_col)
@@ -122,19 +161,21 @@ def pie_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_c
     else:
         y_alias = f"{y_col_clean}_{agg_upper.lower()}"
 
-    if quoted_schema and quoted_schema != "*":
+    if join_info:
+        table_ref = join_tables(schema_name, join_info)
+    elif quoted_schema and quoted_schema != "*":
         table_ref = f"{quoted_schema}.{quoted_table}"
     else:
         table_ref = quoted_table
 
     if agg_upper == "NONE":
-        sql = f"SELECT {quoted_x} AS {q(x_alias)}, {quoted_y} AS {q(y_alias)} FROM {table_ref} ORDER BY {q(y_alias)} DESC LIMIT 50"
+        sql = f"SELECT {quoted_x} AS {q_alias(x_alias)}, {quoted_y} AS {q_alias(y_alias)} FROM {table_ref} ORDER BY {q_alias(y_alias)} DESC LIMIT 50"
     else:
         if agg_upper == "COUNT":
-            agg_expr = "COUNT(*)"
+            agg_expr = f"COUNT({quoted_y})" if y_col and y_col != "*" else "COUNT(*)"
         else:
             agg_expr = f"{agg_upper}({quoted_y})" if y_col != "*" else f"{agg_upper}(*)"
-        sql = f"SELECT {quoted_x} AS {q(x_alias)}, {agg_expr} AS {q(y_alias)} FROM {table_ref} GROUP BY {quoted_x} ORDER BY {q(y_alias)} DESC LIMIT 50"
+        sql = f"SELECT {quoted_x} AS {q_alias(x_alias)}, {agg_expr} AS {q_alias(y_alias)} FROM {table_ref} GROUP BY {quoted_x} ORDER BY {q_alias(y_alias)} DESC LIMIT 50"
 
     title_y = y_col if (y_col and y_col != "*") else "Items"
     title = f"{agg_upper.capitalize()} of {title_y} by {x_col}" if agg_upper != "NONE" else f"{title_y} by {x_col}"
@@ -147,17 +188,11 @@ def pie_chart_query_generator(table_name: str, schema_name: str, x_col: str, y_c
     }
 
 
-def table_query_generator(table_name: str, schema_name: str, columns: list, conditions: list) -> str:
+def table_query_generator(table_name: str, schema_name: str, columns: list, conditions: list, join_info: dict = None) -> str:
     """
     Generates a MySQL query for custom Data Tables.
     Uses proper backtick quoting and processes condition where clauses.
     """
-    def q(ident: str) -> str:
-        if not ident or ident == "*":
-            return "*"
-        escaped = ident.replace('`', '``')
-        return f"`{escaped}`"
-
     quoted_schema = q(schema_name)
     quoted_table = q(table_name)
 
@@ -166,7 +201,9 @@ def table_query_generator(table_name: str, schema_name: str, columns: list, cond
     else:
         columns_str = ", ".join(q(c) for c in columns)
 
-    if quoted_schema and quoted_schema != "*":
+    if join_info:
+        table_ref = join_tables(schema_name, join_info)
+    elif quoted_schema and quoted_schema != "*":
         table_ref = f"{quoted_schema}.{quoted_table}"
     else:
         table_ref = quoted_table
@@ -242,6 +279,7 @@ def table_agg_query_generator(
     agg_col: str,
     agg_func: str,
     is_categorical: bool = False,
+    join_info: dict = None,
 ) -> str:
     """
     Generates a MySQL aggregation query for Data Table aggregation mode.
@@ -254,17 +292,13 @@ def table_agg_query_generator(
     Numeric column behaviour (is_categorical=False):
       COUNT, SUM, AVG, MIN, MAX, PRODUCT, COUNT DISTINCT -> scalar aggregate
     """
-    def q(ident: str) -> str:
-        if not ident or ident == "*":
-            return "*"
-        escaped = ident.replace('`', '``')
-        return f"`{escaped}`"
-
     quoted_schema = q(schema_name)
     quoted_table = q(table_name)
     quoted_col = q(agg_col) if agg_col else "*"
 
-    if quoted_schema and quoted_schema != "*":
+    if join_info:
+        table_ref = join_tables(schema_name, join_info)
+    elif quoted_schema and quoted_schema != "*":
         table_ref = f"{quoted_schema}.{quoted_table}"
     else:
         table_ref = quoted_table
@@ -345,7 +379,7 @@ def table_agg_query_generator(
 
 def histogram_query_generator(
     table_name: str, schema_name: str, col_name: str, interval: float,
-    y_col: str = None, agg: str = "COUNT",
+    y_col: str = None, agg: str = "COUNT", join_info: dict = None,
 ) -> dict:
     """
     Generates a MySQL query and keys for Histogram widgets.
@@ -353,18 +387,15 @@ def histogram_query_generator(
     Optional y_col: if provided, aggregates that column per bin (SUM/AVG/MIN/MAX).
     When y_col is absent or '*', defaults to COUNT(*).
     """
-    def q(ident: str) -> str:
-        if not ident or ident == "*":
-            return "*"
-        escaped = ident.replace("`", "``")
-        return f"`{escaped}`"
-
     quoted_schema = q(schema_name)
     quoted_table  = q(table_name)
     quoted_col    = q(col_name)
     interval_val  = float(interval)
 
-    table_ref = f"{quoted_schema}.{quoted_table}" if (quoted_schema and quoted_schema != "*") else quoted_table
+    if join_info:
+        table_ref = join_tables(schema_name, join_info)
+    else:
+        table_ref = f"{quoted_schema}.{quoted_table}" if (quoted_schema and quoted_schema != "*") else quoted_table
     bin_alias = "bin_range"
 
     # Determine Y aggregation
@@ -383,15 +414,22 @@ def histogram_query_generator(
         agg_expr = "COUNT(*)"
         y_alias  = "count"
 
+    if interval_val == 1.0:
+        bin_expr = f"CAST(FLOOR({quoted_col}) AS CHAR)"
+    else:
+        bin_expr = (
+            f"CONCAT(FLOOR({quoted_col} / {interval_val}) * {interval_val}, "
+            f"'-', "
+            f"FLOOR({quoted_col} / {interval_val}) * {interval_val} + {interval_val} - 1)"
+        )
+
     sql = (
         f"SELECT "
-        f"CONCAT(FLOOR({quoted_col} / {interval_val}) * {interval_val}, "
-        f"'-', "
-        f"FLOOR({quoted_col} / {interval_val}) * {interval_val} + {interval_val} - 1) AS {q(bin_alias)}, "
-        f"{agg_expr} AS {q(y_alias)} "
+        f"{bin_expr} AS {q_alias(bin_alias)}, "
+        f"{agg_expr} AS {q_alias(y_alias)} "
         f"FROM {table_ref} "
         f"WHERE {quoted_col} IS NOT NULL "
-        f"GROUP BY {q(bin_alias)} "
+        f"GROUP BY {q_alias(bin_alias)} "
         f"ORDER BY MIN({quoted_col}) ASC"
     )
 
@@ -401,4 +439,68 @@ def histogram_query_generator(
         title = f"Histogram of {col_name} (interval: {interval_val})"
 
     return {"sql": sql, "x_key": bin_alias, "y_key": y_alias, "title": title}
+
+
+def multi_line_chart_query_generator(
+    table_name: str, schema_name: str, x_col: str, y_cols_config: list, join_info: dict = None
+) -> dict:
+    """
+    Generates a MySQL query and keys for Multi Line Chart widgets.
+    y_cols_config: list of dicts: [{"column": str, "agg": str}]
+    """
+    quoted_schema = q(schema_name)
+    quoted_table = q(table_name)
+    quoted_x = q(x_col)
+    
+    if join_info:
+        table_ref = join_tables(schema_name, join_info)
+    else:
+        table_ref = f"{quoted_schema}.{quoted_table}" if (quoted_schema and quoted_schema != "*") else quoted_table
+    x_alias = x_col.lower().replace(" ", "_").replace("/", "_").replace("-", "_") if x_col else "label"
+
+    select_items = [f"{quoted_x} AS {q_alias(x_alias)}"]
+    y_keys = []
+    y_keys_secondary = []
+    
+    has_agg = False
+    
+    for item in y_cols_config:
+        col = item.get("column", "")
+        agg = item.get("agg", "SUM").upper()
+        
+        quoted_y = q(col)
+        col_clean = col.lower().replace(" ", "_").replace("/", "_").replace("-", "_") if (col and col != "*") else ""
+        
+        if agg == "NONE":
+            y_alias = col_clean if col_clean else "value"
+            agg_expr = quoted_y
+        elif agg == "COUNT":
+            y_alias = f"{col_clean}_count" if col_clean else "count"
+            agg_expr = f"COUNT({quoted_y})"
+            has_agg = True
+        elif not col_clean:
+            y_alias = agg.lower()
+            agg_expr = f"{agg}(*)"
+            has_agg = True
+        else:
+            y_alias = f"{col_clean}_{agg.lower()}"
+            agg_expr = f"{agg}({quoted_y})"
+            has_agg = True
+            
+        select_items.append(f"{agg_expr} AS {q_alias(y_alias)}")
+        y_keys.append(y_alias)
+        if item.get("secondary"):
+            y_keys_secondary.append(y_alias)
+
+    select_clause = ", ".join(select_items)
+    
+    if has_agg:
+        sql = f"SELECT {select_clause} FROM {table_ref} GROUP BY {quoted_x} ORDER BY {quoted_x} ASC LIMIT 200"
+    else:
+        sql = f"SELECT {select_clause} FROM {table_ref} ORDER BY {quoted_x} ASC LIMIT 200"
+        
+    title = f"Comparison by {x_col}"
+    
+    return {"sql": sql, "x_key": x_alias, "y_keys": y_keys, "y_keys_secondary": y_keys_secondary, "title": title}
+
 

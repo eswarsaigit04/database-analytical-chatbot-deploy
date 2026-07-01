@@ -15,6 +15,7 @@ from datetime import datetime
 from utils.logger import logger
 from pipeline.local_extractor import extract_local_metadata
 from pipeline.description_generator import generate_descriptions
+from pipeline.entity_detector import detect_entities
 from pipeline.metadata_pipeline import _sync_status, _update_status
 from services.vector_store import VectorStore
 
@@ -71,6 +72,17 @@ def run_local_sync(db_id: str, org_id: str, user_id: str, display_name: str) -> 
 
             enriched_tables = generate_descriptions(
                 tables=raw_tables,
+                org_id=org_id,
+                db_id=uuid_str,
+                output_dir=storage_dir
+            )
+
+            # 4.5. Detect column entities and identifiers
+            _update_status(db_id, "syncing", "detecting_entities",
+                           f"Detecting column entities/identifiers for {len(enriched_tables)} tables...")
+
+            enriched_tables = detect_entities(
+                tables=enriched_tables,
                 org_id=org_id,
                 db_id=uuid_str,
                 output_dir=storage_dir

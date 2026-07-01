@@ -174,7 +174,6 @@ def handle_chat_query():
                     is_error=bool(result.get("is_error")),
                     steps=result.get("steps"),
                     duration=result.get("duration"),
-                    follow_up_questions=result.get("follow_up_questions"),
                 )
                 if saved_msg:
                     assistant_msg_id = saved_msg.get("message_id")
@@ -375,7 +374,6 @@ def handle_chat_query_stream():
                         is_error=bool(result.get("is_error")),
                         steps=result.get("steps"),
                         duration=result.get("duration"),
-                        follow_up_questions=result.get("follow_up_questions"),
                     )
                     if saved_msg:
                         assistant_msg_id = saved_msg.get("message_id")

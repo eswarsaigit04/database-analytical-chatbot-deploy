@@ -2,10 +2,10 @@
   {
     "table_name": "onlinefoods",
     "org_id": "org1-a3af7e",
-    "db_id": "4c2f74ca-0a5b-411e-9e5b-b22d030cfd3b",
+    "db_id": "6eb19e5c-1a97-4400-ac7a-4b4eb7bb1fe3",
     "db_type": "postgresql",
-    "schema_name": "upl_org1_a3af7e_online_foods_db",
-    "description": "The onlinefoods table records customer demographics, location, income level, education, and their interaction feedback and engagement status with an online food ordering platform.",
+    "schema_name": "upl_org1_a3af7e_7a576fef_13d6_4875_8800_d9c133b700d6",
+    "description": "Stores demographic and transaction details of customers interacting with an online food ordering service.",
     "sample_rows": [],
     "columns": [
       {
@@ -15,7 +15,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Customer age in years.",
+        "description": "Represents the customer's age in years.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -26,7 +26,11 @@
           "22"
         ],
         "min_value": "18",
-        "max_value": "33"
+        "max_value": "33",
+        "distinct_count": 16,
+        "null_count": 0,
+        "semantic_type": "number",
+        "is_identifier": false
       },
       {
         "name": "gender",
@@ -35,7 +39,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Customer gender, either Female or Male.",
+        "description": "Denotes the customer's self-identified gender, either Female or Male.",
         "is_categorical": true,
         "unique_values": [
           "Female",
@@ -48,7 +52,10 @@
           "Female",
           "Male"
         ],
-        "distinct_count": 2
+        "distinct_count": 2,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
       },
       {
         "name": "marital_status",
@@ -57,7 +64,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Marital status of the customer, with options Prefer not to say, Single, or Married.",
+        "description": "Shows the customer's marital status, which can be Prefer not to say, Single, or Married.",
         "is_categorical": true,
         "unique_values": [
           "Prefer not to say",
@@ -71,7 +78,10 @@
           "Single",
           "Single"
         ],
-        "distinct_count": 3
+        "distinct_count": 3,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
       },
       {
         "name": "occupation",
@@ -80,7 +90,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Customer occupation category, such as Employee, Self Employeed, Student, or House wife.",
+        "description": "Records the customer's occupation category, such as Employee, Self Employeed, Student, or House wife.",
         "is_categorical": true,
         "unique_values": [
           "Employee",
@@ -95,7 +105,10 @@
           "Student",
           "Student"
         ],
-        "distinct_count": 4
+        "distinct_count": 4,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
       },
       {
         "name": "monthly_income",
@@ -104,7 +117,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Reported monthly income range or status, including categories like Below Rs.10000, No Income, 10001 to 25000, 25001 to 50000, or More than 50000.",
+        "description": "Captures the customer's monthly income bracket, ranging from No Income to More than 50000.",
         "is_categorical": true,
         "unique_values": [
           "25001 to 50000",
@@ -120,7 +133,10 @@
           "No Income",
           "Below Rs.10000"
         ],
-        "distinct_count": 5
+        "distinct_count": 5,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
       },
       {
         "name": "educational_qualifications",
@@ -129,7 +145,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Highest educational qualification achieved, e.g., School, Graduate, Post Graduate, Ph.D, or Uneducated.",
+        "description": "Lists the highest educational qualification achieved, including Graduate, Uneducated, Post Graduate, Ph.D, or School.",
         "is_categorical": true,
         "unique_values": [
           "Graduate",
@@ -145,7 +161,10 @@
           "Graduate",
           "Post Graduate"
         ],
-        "distinct_count": 5
+        "distinct_count": 5,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
       },
       {
         "name": "family_size",
@@ -154,7 +173,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Number of individuals in the customer's family.",
+        "description": "Indicates the number of individuals in the customer's household.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -165,7 +184,11 @@
           "4"
         ],
         "min_value": "1",
-        "max_value": "6"
+        "max_value": "6",
+        "distinct_count": 6,
+        "null_count": 0,
+        "semantic_type": "number",
+        "is_identifier": false
       },
       {
         "name": "latitude",
@@ -174,7 +197,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Geographic latitude coordinate of the customer's location.",
+        "description": "Longitude coordinate of the customer's location.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -185,7 +208,11 @@
           "12.985"
         ],
         "min_value": "12.8652",
-        "max_value": "13.102"
+        "max_value": "13.102",
+        "distinct_count": 77,
+        "null_count": 0,
+        "semantic_type": "location",
+        "is_identifier": false
       },
       {
         "name": "longitude",
@@ -194,7 +221,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Geographic longitude coordinate of the customer's location.",
+        "description": "Latitude coordinate of the customer's location.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -205,7 +232,11 @@
           "77.5533"
         ],
         "min_value": "77.4842",
-        "max_value": "77.7582"
+        "max_value": "77.7582",
+        "distinct_count": 76,
+        "null_count": 0,
+        "semantic_type": "location",
+        "is_identifier": false
       },
       {
         "name": "pin_code",
@@ -225,7 +256,11 @@
           "560010"
         ],
         "min_value": "560001",
-        "max_value": "560109"
+        "max_value": "560109",
+        "distinct_count": 77,
+        "null_count": 0,
+        "semantic_type": "postal_code",
+        "is_identifier": false
       },
       {
         "name": "output",
@@ -234,7 +269,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Binary indicator of a binary outcome from the system, values Yes or No.",
+        "description": "Binary flag indicating a positive response, such as a completed order, with values Yes or No.",
         "is_categorical": true,
         "unique_values": [
           "No",
@@ -247,7 +282,10 @@
           "Yes",
           "Yes"
         ],
-        "distinct_count": 2
+        "distinct_count": 2,
+        "null_count": 0,
+        "semantic_type": "boolean",
+        "is_identifier": false
       },
       {
         "name": "feedback",
@@ -256,7 +294,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Customer satisfaction feedback, either Positive or Negative.",
+        "description": "Customer sentiment about the service, classified as Positive or Negative.",
         "is_categorical": true,
         "unique_values": [
           "Positive",
@@ -269,16 +307,19 @@
           "Positive",
           "Positive"
         ],
-        "distinct_count": 2
+        "distinct_count": 2,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
       },
       {
-        "name": "unnamed:_12",
+        "name": "unnamed_12",
         "type": "character varying",
         "nullable": true,
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "Additional binary flag, values Yes or No.",
+        "description": "Additional binary indicator that can be No or Yes.",
         "is_categorical": true,
         "unique_values": [
           "No",
@@ -291,21 +332,27 @@
           "Yes",
           "Yes"
         ],
-        "distinct_count": 2
+        "distinct_count": 2,
+        "null_count": 0,
+        "semantic_type": "boolean",
+        "is_identifier": false
       }
     ],
+    "total_rows": 388,
     "column_stats": {
       "age": {
         "min_val": "18",
         "max_val": "33",
-        "cardinality": null
+        "cardinality": 16,
+        "null_count": 0
       },
       "gender": {
         "cardinality": 2,
         "distinct_values": [
           "Female",
           "Male"
-        ]
+        ],
+        "null_count": 0
       },
       "marital_status": {
         "cardinality": 3,
@@ -313,7 +360,8 @@
           "Prefer not to say",
           "Single",
           "Married"
-        ]
+        ],
+        "null_count": 0
       },
       "occupation": {
         "cardinality": 4,
@@ -322,7 +370,8 @@
           "Self Employeed",
           "Student",
           "House wife"
-        ]
+        ],
+        "null_count": 0
       },
       "monthly_income": {
         "cardinality": 5,
@@ -332,7 +381,8 @@
           "More than 50000",
           "Below Rs.10000",
           "No Income"
-        ]
+        ],
+        "null_count": 0
       },
       "educational_qualifications": {
         "cardinality": 5,
@@ -342,48 +392,56 @@
           "Post Graduate",
           "Ph.D",
           "School"
-        ]
+        ],
+        "null_count": 0
       },
       "family_size": {
         "min_val": "1",
         "max_val": "6",
-        "cardinality": null
+        "cardinality": 6,
+        "null_count": 0
       },
       "latitude": {
         "min_val": "12.8652",
         "max_val": "13.102",
-        "cardinality": null
+        "cardinality": 77,
+        "null_count": 0
       },
       "longitude": {
         "min_val": "77.4842",
         "max_val": "77.7582",
-        "cardinality": null
+        "cardinality": 76,
+        "null_count": 0
       },
       "pin_code": {
         "min_val": "560001",
         "max_val": "560109",
-        "cardinality": null
+        "cardinality": 77,
+        "null_count": 0
       },
       "output": {
         "cardinality": 2,
         "distinct_values": [
           "No",
           "Yes"
-        ]
+        ],
+        "null_count": 0
       },
       "feedback": {
         "cardinality": 2,
         "distinct_values": [
           "Positive",
           "Negative"
-        ]
+        ],
+        "null_count": 0
       },
-      "unnamed:_12": {
+      "unnamed_12": {
         "cardinality": 2,
         "distinct_values": [
           "No",
           "Yes"
-        ]
+        ],
+        "null_count": 0
       }
     },
     "temporal_coverage": {}

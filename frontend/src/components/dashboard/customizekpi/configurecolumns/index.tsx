@@ -22,6 +22,7 @@ type Props = Pick<BuilderState,
   | "histogramInterval" | "setHistogramInterval" | "suggestedHistogramInterval"
   | "donutMeasureCol" | "setDonutMeasureCol"
   | "selectedCols" | "setSelectedCols"
+  | "yColsConfig" | "setYColsConfig"
   | "tableAggMode" | "setTableAggMode"
   | "tableAggCol" | "setTableAggCol"
   | "tableAggFunc" | "setTableAggFunc"
@@ -53,9 +54,38 @@ function NoColumnsMessage({ widgetType }: { widgetType: string }) {
 }
 
 export function ConfigureColumns(s: Props) {
+  const [tempCol, setTempCol] = React.useState("");
+  const [tempAgg, setTempAgg] = React.useState("COUNT");
   const dropdowns = WIDGET_CONFIG[s.widgetType]?.dropdowns ?? [];
   const xCols = s.getXCols();
   const warnings = s.getXColWarnings();
+
+  const availableCols = React.useMemo(() => {
+    if (!dropdowns.includes("y_cols_multi")) return [];
+    return s.getYCols().filter(
+      c => !s.yColsConfig.some(item => item.column === c.name)
+    );
+  }, [dropdowns, s.getYCols(), s.yColsConfig]);
+
+  React.useEffect(() => {
+    if (!dropdowns.includes("y_cols_multi")) return;
+    if (availableCols.length > 0) {
+      if (!tempCol || !availableCols.some(c => c.name === tempCol)) {
+        setTempCol(availableCols[0].name);
+      }
+    } else {
+      setTempCol("");
+    }
+  }, [availableCols, tempCol, dropdowns]);
+
+  if (dropdowns.includes("x_col") && xCols.length === 0) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, background: "rgba(0,0,0,0.02)", padding: "10px", borderRadius: 8 }}>
+        <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "var(--primary)", textTransform: "uppercase" }}>Configure Columns</span>
+        <NoColumnsMessage widgetType={s.widgetType} />
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, background: "rgba(0,0,0,0.02)", padding: "10px", borderRadius: 8 }}>
@@ -95,11 +125,136 @@ export function ConfigureColumns(s: Props) {
 
       {/* Charts with Y axis */}
       {dropdowns.includes("y_col") && (
-        <YColDropdown yCols={s.getYCols()} selectedYCol={s.selectedYCol} onChange={v => {
-          s.setSelectedYCol(v);
-          if (v && v === s.selectedXCol) s.setSelectedXCol("");
-        }} />
+        <YColDropdown
+          yCols={s.getYCols()}
+          selectedYCol={s.selectedYCol}
+          widgetType={s.widgetType}
+          onChange={v => {
+            s.setSelectedYCol(v);
+            if (v && v === s.selectedXCol) s.setSelectedXCol("");
+          }}
+        />
       )}
+
+      {/* Multi Line Y axis columns */}
+      {dropdowns.includes("y_cols_multi") && (() => {
+        const handleAdd = () => {
+          if (!tempCol) return;
+          s.setYColsConfig([...s.yColsConfig, { column: tempCol, agg: tempAgg }]);
+          setTempAgg("COUNT");
+        };
+
+        const handleRemove = (index: number) => {
+          s.setYColsConfig(s.yColsConfig.filter((_, i) => i !== index));
+        };
+
+        const selStyle: React.CSSProperties = {
+          width: "100%", padding: "6px 8px", borderRadius: 6,
+          border: "1px solid #cbd5e1", fontSize: "0.72rem", outline: "none",
+          background: "#ffffff", height: "29px"
+        };
+
+        return (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>
+              Configure Value Columns (Y-Axis / Metrics)
+            </label>
+
+            {/* Added columns list */}
+            {s.yColsConfig.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 8 }}>
+                {s.yColsConfig.map((item, idx) => (
+                  <div key={idx} style={{
+                    display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "0.72rem",
+                    padding: "4px 8px", background: "rgba(0,0,0,0.02)", borderRadius: 6, border: "1px solid rgba(0,0,0,0.04)"
+                  }}>
+                    <span style={{ fontWeight: 600, color: "var(--foreground)" }}>
+                      {item.agg}({item.column})
+                    </span>
+                    
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "0.65rem", color: "var(--muted)", cursor: "pointer", fontWeight: 500 }}>
+                        <input
+                          type="checkbox"
+                          checked={!!item.secondary}
+                          onChange={e => {
+                            const next = [...s.yColsConfig];
+                            next[idx] = { ...item, secondary: e.target.checked };
+                            s.setYColsConfig(next);
+                          }}
+                        />
+                        Right Y-Axis
+                      </label>
+                      <span
+                        onClick={() => handleRemove(idx)}
+                        style={{ cursor: "pointer", fontWeight: "bold", fontSize: "0.8rem", color: "#ef4444", padding: "0 2px" }}
+                        title="Remove"
+                      >
+                        &times;
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Add new column form */}
+            {availableCols.length > 0 ? (
+              <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
+                <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
+                  <span style={{ fontSize: "0.62rem", color: "var(--muted)", fontWeight: 500 }}>Column</span>
+                  <select
+                    value={tempCol}
+                    onChange={e => setTempCol(e.target.value)}
+                    style={selStyle}
+                  >
+                    {availableCols.map(c => (
+                      <option key={c.name} value={c.name}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div style={{ width: "90px", display: "flex", flexDirection: "column", gap: 3 }}>
+                  <span style={{ fontSize: "0.62rem", color: "var(--muted)", fontWeight: 500 }}>Aggregation</span>
+                  <select
+                    value={tempAgg}
+                    onChange={e => setTempAgg(e.target.value)}
+                    style={selStyle}
+                  >
+                    <option value="SUM">SUM</option>
+                    <option value="AVG">AVG</option>
+                    <option value="MIN">MIN</option>
+                    <option value="MAX">MAX</option>
+                    <option value="COUNT">COUNT</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAdd}
+                  style={{
+                    padding: "6px 12px", borderRadius: 6, border: "none",
+                    background: "var(--primary)", color: "#ffffff", fontSize: "0.7rem",
+                    fontWeight: 600, cursor: "pointer", height: "29px"
+                  }}
+                >
+                  Add
+                </button>
+              </div>
+            ) : (
+              <span style={{ fontSize: "0.65rem", color: "var(--muted)", fontStyle: "italic" }}>
+                All available numeric columns configured.
+              </span>
+            )}
+
+            {s.yColsConfig.length < 2 && (
+              <span style={{ fontSize: "0.62rem", color: "#e11d48", fontWeight: 500 }}>
+                Please add at least 2 aggregated columns.
+              </span>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Rule 14 — Flat Y: selected Y column has no variation (min === max) */}
       {dropdowns.includes("y_col") && s.selectedYCol && (() => {

@@ -301,6 +301,44 @@ export async function fetchEligibleColumns(params: {
   }
 }
 
+export interface ShortlistedChart {
+  widget_type: DashboardComponentType;
+  title: string;
+  x_col?: string;
+  y_col?: string;
+  y_cols?: string[];
+  val_col?: string;
+  join_info?: any;
+}
+
+export interface ShortlistChartsResponse {
+  success: boolean;
+  charts?: ShortlistedChart[];
+  message?: string;
+}
+
+export async function shortlistCharts(params: {
+  db_id: string;
+  db_type: string;
+  schema_name: string;
+  table_name: string;
+  selected_columns: any[];
+  org_id?: string;
+}): Promise<ShortlistChartsResponse> {
+  try {
+    const res = await fetch(`${API_BASE}/api/dashboard/shortlist-charts`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) return { success: false, message: `HTTP ${res.status}` };
+    return res.json();
+  } catch (err) {
+    return { success: false, message: String(err) };
+  }
+}
+
 
 /** Sends user's UI selections to backend: LLM writes SQL → _execute_component renders it. */
 export async function buildWidget(params: {
@@ -311,9 +349,12 @@ export async function buildWidget(params: {
   table_name: string;
   x_col: string;
   y_col: string;
+  y_cols?: string[];
+  y_cols_config?: { column: string; agg: string }[];
   agg: string;
   icon?: string;
   interval?: string | number;
+  join_info?: any;
 }): Promise<{ success: boolean; component?: DashboardComponentResult; message?: string }> {
   try {
     const res = await fetch(`${API_BASE}/api/dashboard/build-widget`, {
@@ -350,6 +391,7 @@ export async function buildCustomTable(params: {
   agg_col?: string;
   agg_func?: string;
   agg_col_is_categorical?: boolean;
+  join_info?: any;
 }): Promise<{ success: boolean; component?: DashboardComponentResult; message?: string }> {
   try {
     const res = await fetch(`${API_BASE}/api/dashboard/build-custom-table`, {

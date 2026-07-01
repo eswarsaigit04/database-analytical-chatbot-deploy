@@ -14,6 +14,8 @@ export interface ColMeta {
   max_value?: string | number;
   first_date?: string;
   last_date?: string;
+  is_identifier?: boolean;
+  semantic_type?: string;
 }
 
 // ── Type classifiers ─────────────────────────────────────────────────────────
@@ -86,6 +88,8 @@ export function normaliseColumns(raw: unknown): ColMeta[] {
         max_value: (typeof c?.max_value === "string" || typeof c?.max_value === "number") ? c.max_value : undefined,
         first_date: typeof c?.first_date === "string" ? c.first_date : undefined,
         last_date: typeof c?.last_date === "string" ? c.last_date : undefined,
+        is_identifier: typeof c?.is_identifier === "boolean" ? c.is_identifier : undefined,
+        semantic_type: typeof c?.semantic_type === "string" ? c.semantic_type : undefined,
       };
     });
   }
@@ -106,6 +110,8 @@ export function normaliseColumns(raw: unknown): ColMeta[] {
       max_value: (typeof meta?.max_value === "string" || typeof meta?.max_value === "number") ? meta.max_value : undefined,
       first_date: typeof meta?.first_date === "string" ? meta.first_date : undefined,
       last_date: typeof meta?.last_date === "string" ? meta.last_date : undefined,
+      is_identifier: typeof meta?.is_identifier === "boolean" ? meta.is_identifier : undefined,
+      semantic_type: typeof meta?.semantic_type === "string" ? meta.semantic_type : undefined,
     }));
   }
   return [];

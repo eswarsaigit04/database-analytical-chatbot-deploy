@@ -24,6 +24,7 @@ from utils.logger import logger
 from pipeline.db_registry import DBRegistry
 from pipeline.extractor import SchemaExtractor
 from pipeline.description_generator import generate_descriptions
+from pipeline.entity_detector import detect_entities
 from pipeline.discovery import fetch_tables_in_schema
 from services.vector_store import VectorStore
 from services.schema_config_builder import write_cleaning_config
@@ -177,6 +178,21 @@ class MetadataPipeline:
 
             _update_status(db_id, "syncing", "generating_descriptions",
                            "Descriptions generated.")
+
+            # ------------------------------------------------------------------
+            # Step 2.5: LLM entity detection
+            # ------------------------------------------------------------------
+            _update_status(db_id, "syncing", "detecting_entities",
+                           f"Detecting column entities/identifiers for {len(enriched_tables)} tables...")
+
+            enriched_tables = detect_entities(
+                tables=enriched_tables,
+                org_id=org_id,
+                db_id=db_id,
+            )
+
+            _update_status(db_id, "syncing", "detecting_entities",
+                           "Entities/identifiers detected.")
 
             # ------------------------------------------------------------------
             # Step 3: Vector indexing
@@ -363,6 +379,10 @@ class MetadataPipeline:
                         return False
                 return True
 
+            tables_to_describe = []
+            tables_already_described = []
+            tables_to_reindex = []
+
             for raw_table in raw_tables:
                 tname = raw_table["table_name"]
                 if tname in indexed_table_map:
@@ -375,7 +395,12 @@ class MetadataPipeline:
                             ic = idx_col_map.get(lc["name"])
                             if ic:
                                 lc["description"] = ic.get("description", "")
-                        tables_already_described.append(raw_table)
+                        
+                        # Check if total_rows changed or was missing
+                        if raw_table.get("total_rows") != idx_table.get("total_rows"):
+                            tables_to_reindex.append(raw_table)
+                        else:
+                            tables_already_described.append(raw_table)
                         continue
                 
                 # If new or schema changed, mark for description generation
@@ -384,11 +409,12 @@ class MetadataPipeline:
             logger.info(
                 f"MetadataPipeline [{db_id}] SmartSync diff results: "
                 f"{len(tables_to_describe)} tables changed/new, "
+                f"{len(tables_to_reindex)} metadata updated, "
                 f"{len(tables_already_described)} tables unchanged."
             )
 
             # 6. Check if anything actually changed (including deletions)
-            if not tables_to_describe and not removed_tables:
+            if not tables_to_describe and not tables_to_reindex and not removed_tables:
                 # Absolute zero changes! Return instantly.
                 _update_status(db_id, "synced", "complete", "Schema is already up to date. No changes detected.")
                 self.registry.update_sync_status(db_id, "synced")
@@ -440,23 +466,35 @@ class MetadataPipeline:
 
             # 8. Generate descriptions only for new/changed tables
             enriched_tables = []
+            tables_to_index = []
             if tables_to_describe:
                 _update_status(db_id, "syncing", "generating_descriptions",
                                f"Generating LLM descriptions for {len(tables_to_describe)} changed/new tables...")
                 newly_enriched = generate_descriptions(
                     tables=tables_to_describe, org_id=org_id, db_id=db_id
                 )
+                # Detect entities for newly described tables
+                _update_status(db_id, "syncing", "detecting_entities",
+                               f"Detecting column entities/identifiers for {len(newly_enriched)} tables...")
+                newly_enriched = detect_entities(
+                    tables=newly_enriched, org_id=org_id, db_id=db_id
+                )
                 enriched_tables.extend(newly_enriched)
+                tables_to_index.extend(newly_enriched)
                 
-                # Index only the newly created/changed tables into vector store
+            if tables_to_reindex:
+                tables_to_index.extend(tables_to_reindex)
+                
+            if tables_to_index:
+                # Index the newly created/changed/reindexed tables into vector store
                 _update_status(db_id, "syncing", "indexing",
-                               f"Indexing {len(newly_enriched)} changed/new tables...")
+                               f"Indexing {len(tables_to_index)} tables...")
                 self.vector_store.index_schemas(
-                    newly_enriched, org_id=org_id, db_id=db_id
+                    tables_to_index, org_id=org_id, db_id=db_id
                 )
             
-            # Combine all current tables (unchanged + newly enriched) to rebuild cleaning config
-            all_current_tables = tables_already_described + enriched_tables
+            # Combine all current tables (unchanged + newly enriched + reindexed) to rebuild cleaning config
+            all_current_tables = tables_already_described + tables_to_reindex + enriched_tables
 
             self.registry.update_sync_status(db_id, "synced")
 
@@ -473,6 +511,7 @@ class MetadataPipeline:
                 "step":        "complete",
                 "message":     (
                     f"Sync complete: {len(tables_to_describe)} changed/new, "
+                    f"{len(tables_to_reindex)} metadata updated, "
                     f"{len(removed_tables)} removed, "
                     f"{len(tables_already_described)} unchanged."
                 ),

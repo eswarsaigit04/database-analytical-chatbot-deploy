@@ -79,7 +79,11 @@ If `inferred_type` is "integer" or "float":
 - If no eligible column (integer, VARCHAR, UUID, non-date) has `unique_percentage = 100.0`, omit the `PRIMARY KEY` entirely.
 
 **Foreign Keys:**
-NEVER add FOREIGN KEY constraints. These are analytics datasets loaded from CSV/Excel files. The data does not guarantee referential integrity (e.g. a lookup table may contain only a subset of IDs that appear in a fact table). Adding FK constraints will cause INSERT failures. Omit all FOREIGN KEY clauses unconditionally.
+Analyze the schema of all tables and define `FOREIGN KEY` constraints:
+- If a column in a table (e.g., `customer_id` or `restaurant_id`) has the same name and a compatible data type as a `PRIMARY KEY` column in another table, add a `FOREIGN KEY` constraint.
+- Use table-level or inline syntax: `FOREIGN KEY ("column_name") REFERENCES "referenced_table"("referenced_column")`.
+- Example: `FOREIGN KEY ("customer_id") REFERENCES "customers_medium"("customer_id")`.
+- Both the referencing and referenced identifiers must be double-quoted.
 
 **NULL / NOT NULL:**
 - All columns are nullable by default. Do NOT add `NOT NULL` unless the input JSON explicitly marks a column as required/non-nullable.

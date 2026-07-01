@@ -40,5 +40,6 @@ def init_dashboard_routes(vector_store, cm_get_connection, cm_release_connection
 from . import routes         # noqa: F401,E402
 from . import kpi_routes     # noqa: F401,E402
 from . import review_routes  # noqa: F401,E402
+from . import shortlist_charts  # noqa: F401,E402
 
 __all__ = ["dashboard_blueprint", "init_dashboard_routes"]

@@ -14,7 +14,8 @@ export type DropdownRole =
   | "agg_func"          // aggregation function selector (SUM / AVG / COUNT …)
   | "icon"              // icon picker (kpi_card only)
   | "bin_size"          // bin/interval size input (histogram only)
-  | "donut_operation";  // full operation + optional measure column (donut only)
+  | "donut_operation"   // full operation + optional measure column (donut only)
+  | "y_cols_multi";     // multiple Y columns (multi_line_chart only)
 
 export interface WidgetConfig {
   dropdowns:     DropdownRole[];
@@ -134,6 +135,35 @@ export const WIDGET_CONFIG: Partial<Record<DashboardComponentType, WidgetConfig>
     yCols: (cols) => excludeIdAudit(cols).filter(isNumericCol),
   },
 
+  // ── Multi Line Chart ───────────────────────────────────────────────────────
+  multi_line_chart: {
+    dropdowns: ["x_col", "y_cols_multi"],
+    xCols: (cols) =>
+      cols.filter(c => {
+        if (isIdCol(c) || isAuditCol(c)) return false;
+        // dates, numerics, booleans are valid X axes for a line chart
+        if (isDateCol(c) || isNumericCol(c) || isBooleanCol(c)) {
+          const dc = c.distinct_count ?? c.unique_values?.length;
+          return dc === undefined || dc >= 2;
+        }
+        // text-like columns: cardinality-first, fall back to is_categorical
+        const dc = c.distinct_count ?? c.unique_values?.length;
+        if (dc !== undefined) return dc >= 2;
+        return c.is_categorical === true;
+      }),
+    xColWarnings: (cols) => {
+      const warnings: Record<string, string> = {};
+      cols.forEach(c => {
+        const dc = c.distinct_count ?? c.unique_values?.length;
+        if (c.is_categorical && dc !== undefined && dc > 50) {
+          warnings[c.name] = `${dc} categories — too many labels for a line chart X-axis; consider filtering or aggregating first.`;
+        }
+      });
+      return warnings;
+    },
+    yCols: (cols) => excludeIdAudit(cols).filter(isNumericCol),
+  },
+
   // ── Donut Chart ────────────────────────────────────────────────────────────
   //
   // ── Shared slice-chart helpers (donut + pie use identical rules) ─────────────
@@ -199,7 +229,7 @@ export const WIDGET_CONFIG: Partial<Record<DashboardComponentType, WidgetConfig>
   // Rule — Very low cardinality: soft warn when dc <= 5 (bar chart is clearer).
   // ──────────────────────────────────────────────────────────────────────────
   histogram: {
-    dropdowns: ["x_col", "y_col", "agg_func", "bin_size"],
+    dropdowns: ["x_col", "bin_size"],
     xCols: (cols) =>
       cols.filter(c => {
         if (!isNumericCol(c)) return false;

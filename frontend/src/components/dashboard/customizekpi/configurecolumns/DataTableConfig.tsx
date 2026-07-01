@@ -2,6 +2,7 @@
 import React, { Dispatch, SetStateAction } from "react";
 import { X } from "lucide-react";
 import type { ColMeta } from "../colHelpers";
+import type { SelectedColConfig } from "../useWidgetBuilder";
 import type { TableCondition } from "@/lib/api/dashboard";
 import { isNumericCol, isValidColumnName } from "../colHelpers";
 
@@ -10,8 +11,8 @@ interface Props {
   tableCols: ColMeta[];
   selectedTable: string;
 
-  selectedCols: string[];
-  setSelectedCols: Dispatch<SetStateAction<string[]>>;
+  selectedCols: SelectedColConfig[];
+  setSelectedCols: Dispatch<SetStateAction<SelectedColConfig[]>>;
 
   tableAggMode: boolean;
   setTableAggMode: Dispatch<SetStateAction<boolean>>;
@@ -68,7 +69,10 @@ export function DataTableConfig({
           setTableAggMode(prev => !prev);
           setTableAggCol("");
           setTableAggFunc("COUNT");
-          setSelectedCols([]);
+          setSelectedCols([
+            { column: "" },
+            { column: "" }
+          ]);
           setAppliedConditions([]);
         }}
         style={{
@@ -158,13 +162,22 @@ export function DataTableConfig({
           <label style={{ fontSize: "0.68rem", fontWeight: 600, color: "var(--muted)" }}>Select Columns to Display</label>
           <div style={{ maxHeight: 120, overflowY: "auto", border: "1px solid #cbd5e1", borderRadius: 6, background: "#fff", padding: "6px 10px", display: "flex", flexDirection: "column", gap: 5 }}>
             {tableCols.map(c => {
-              const isChecked = selectedCols.includes(c.name);
+              const isChecked = selectedCols.some(col => col.column === c.name);
               return (
                 <label key={c.name} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.7rem", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={isChecked}
-                    onChange={() => setSelectedCols(prev => isChecked ? prev.filter(col => col !== c.name) : [...prev, c.name])}
+                    onChange={() => setSelectedCols(prev => isChecked 
+                      ? (prev.length <= 2 
+                          ? prev.map(col => col.column === c.name ? { ...col, column: "" } : col)
+                          : prev.filter(col => col.column !== c.name)
+                        )
+                      : (prev.some(col => !col.column)
+                          ? prev.map((col, i) => !col.column && prev.findIndex(x => !x.column) === i ? { ...col, column: c.name } : col)
+                          : [...prev, { column: c.name, aggregation: "COUNT" }]
+                        )
+                    )}
                   />
                   <span style={{ fontFamily: "monospace" }}>{c.name}</span>
                 </label>

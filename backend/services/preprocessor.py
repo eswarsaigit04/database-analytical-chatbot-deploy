@@ -176,6 +176,11 @@ _NULL_STRINGS = frozenset({
 })
 _BOOL_TRUE  = frozenset({"1", "yes", "true",  "t", "y", "on",  "enabled"})
 _BOOL_FALSE = frozenset({"0", "no",  "false", "f", "n", "off", "disabled"})
+_MONTH_NAMES = frozenset({
+    "january", "february", "march", "april", "may", "june",
+    "july", "august", "september", "october", "november", "december",
+    "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "oct", "nov", "dec"
+})
 # (currency-symbol stripping removed — too aggressive for generic DB data)
 
 _OUTLIER_CHART_TYPES     = frozenset({
@@ -1407,9 +1412,16 @@ def _coerce_types(
             # Explicit check for known null-like/junk values that dateutil might mis-parse
             if s.lower() in ("not_a_date", "nan", "nat", "none", "null", "?", "", "undefined"):
                 return pd.NaT
-            # If it's a number, don't let dateutil parse it unless it's a 4-digit year or similar
-            if s.isdigit() and len(s) not in (4, 8):
+            # Do not parse standalone month names as dates (dateutil would fill in current year/day)
+            if s.lower() in _MONTH_NAMES:
                 return pd.NaT
+            # If it's a number (int or float), don't let dateutil parse it unless it's a 4-digit or 8-digit integer
+            try:
+                float(s)
+                if "." in s or len(s) not in (4, 8):
+                    return pd.NaT
+            except ValueError:
+                pass
             for fmt in _DATE_FORMATS:
                 try:
                     dt = datetime.datetime.strptime(s, fmt)

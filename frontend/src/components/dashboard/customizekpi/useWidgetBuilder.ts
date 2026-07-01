@@ -5,8 +5,8 @@ import { ColMeta, isNumericCol as _isNumericCol, normaliseColumns, isValidColumn
 import { WIDGET_CONFIG } from "./widgetConfig";
 import { useApp } from "@/context/AppContext";
 import { inspectSchema } from "@/lib/api";
-import { buildWidget, buildCustomTable, fetchEligibleColumns } from "@/lib/api/dashboard";
-import type { TableCondition } from "@/lib/api/dashboard";
+import { buildWidget, buildCustomTable, fetchEligibleColumns, shortlistCharts } from "@/lib/api/dashboard";
+import type { TableCondition, ShortlistedChart } from "@/lib/api/dashboard";
 import type { DonutOperation } from "./configurecolumns/DonutOperationConfig";
 
 // ── Histogram bin auto-suggestion helpers ─────────────────────────────────────
@@ -45,6 +45,10 @@ interface SchemaTable {
   table_details?: { description?: string; columns?: unknown; total_rows?: number };
 }
 
+export interface SelectedColConfig {
+  column: string;
+}
+
 export interface BuilderState {
   schemaTables: SchemaTable[];
   schemaLoading: boolean;
@@ -63,8 +67,16 @@ export interface BuilderState {
   setSelectedXCol: (v: string) => void;
   selectedYCol: string;
   setSelectedYCol: (v: string) => void;
-  selectedCols: string[];
-  setSelectedCols: Dispatch<SetStateAction<string[]>>;
+  selectedCols: SelectedColConfig[];
+  setSelectedCols: Dispatch<SetStateAction<SelectedColConfig[]>>;
+  addColumn: (qualified?: string) => void;
+  removeColumn: (index: number) => void;
+  selectedJoinInfo: any;
+  setSelectedJoinInfo: (v: any) => void;
+  shortlistReason: string | null;
+  setShortlistReason: (v: string | null) => void;
+  yColsConfig: { column: string; agg: string; secondary?: boolean }[];
+  setYColsConfig: Dispatch<SetStateAction<{ column: string; agg: string; secondary?: boolean }[]>>;
 
   selectedIcon: string;
   setSelectedIcon: (v: string) => void;
@@ -103,6 +115,11 @@ export interface BuilderState {
   histogramInterval: string;
   setHistogramInterval: (v: string) => void;
   suggestedHistogramInterval: string;
+  shortlistedCharts: ShortlistedChart[];
+  setShortlistedCharts: Dispatch<SetStateAction<ShortlistedChart[]>>;
+  selectedChartConfig: ShortlistedChart | null;
+  applyChartConfig: (cfg: ShortlistedChart) => void;
+  fetchShortlistedCharts: () => Promise<void>;
 
   selectedSize: DashboardComponentSize;
   setSelectedSize: (s: DashboardComponentSize) => void;
@@ -146,10 +163,17 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
   const [selectedValCol, setSelectedValCol] = useState("*");
   const [selectedXCol, setSelectedXCol] = useState("");
   const [selectedYCol, setSelectedYCol] = useState("");
-  const [selectedCols, setSelectedCols] = useState<string[]>([]);
+  const [selectedCols, setSelectedCols] = useState<SelectedColConfig[]>([
+    { column: "" },
+    { column: "" }
+  ]);
+  const [selectedJoinInfo, setSelectedJoinInfo] = useState<any>(null);
+  const [shortlistReason, setShortlistReason] = useState<string | null>(null);
+
+  const [yColsConfig, setYColsConfig] = useState<{ column: string; agg: string; secondary?: boolean }[]>([]);
   const [saveGenerating, setSaveGenerating] = useState(false);
-  const [eligibleXColNames, setEligibleXColNames] = useState<string[]>([]);
-  const [eligibleYColNames, setEligibleYColNames] = useState<string[]>([]);
+  const [eligibleXColNames, setEligibleXColNames] = useState<string[] | null>(null);
+  const [eligibleYColNames, setEligibleYColNames] = useState<string[] | null>(null);
   const [selectedIcon, setSelectedIcon] = useState("activity");
   const [showIconPicker, setShowIconPicker] = useState(false);
 
@@ -175,6 +199,214 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewGenerating, setPreviewGenerating] = useState(false);
 
+  const [shortlistedCharts, setShortlistedCharts] = useState<ShortlistedChart[]>([]);
+  const [selectedChartConfig, setSelectedChartConfig] = useState<ShortlistedChart | null>(null);
+
+  // Keep selectedTable in sync with the first selected column
+  useEffect(() => {
+    const firstCol = selectedCols.find(c => c.column);
+    if (firstCol) {
+      const [t1] = firstCol.column.split(".");
+      setSelectedTable(t1);
+    } else {
+      setSelectedTable("");
+    }
+  }, [selectedCols]);
+
+  const addColumn = (qualified = "") => {
+    setSelectedCols(prev => [...prev, { column: qualified }]);
+  };
+
+  const removeColumn = (index: number) => {
+    setSelectedCols(prev => {
+      if (prev.length <= 2) {
+        const updated = [...prev];
+        updated[index] = { column: "" };
+        return updated;
+      }
+      return prev.filter((_, i) => i !== index);
+    });
+  };
+
+
+  // Automatically fetch shortlisted charts on columns selection change (debounced)
+  useEffect(() => {
+    const validCols = selectedCols.filter(c => c.column);
+    if (validCols.length === 0 || !selectedTable) {
+      setShortlistedCharts([]);
+      setSelectedChartConfig(null);
+      setShortlistReason(null);
+      setPreviewWidget(null);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setPreviewError(null);
+      setShortlistReason(null);
+      try {
+        const res = await shortlistCharts({
+          db_id: dbId,
+          db_type: dbType,
+          schema_name: schemaName,
+          table_name: selectedTable,
+          selected_columns: validCols.map(c => ({ column: c.column })),
+        });
+        if (res.success) {
+          if ((res as any).reason) {
+            setShortlistReason((res as any).reason);
+            setShortlistedCharts([]);
+            setSelectedChartConfig(null);
+            setPreviewWidget(null);
+          } else if (res.charts) {
+            // Sort shortlisted charts so that data_table is at the end
+            const sortedCharts = [...res.charts].sort((a, b) => {
+              if (a.widget_type === "data_table") return 1;
+              if (b.widget_type === "data_table") return -1;
+              return 0;
+            });
+            setShortlistedCharts(sortedCharts);
+            
+            if (sortedCharts.length > 0) {
+              // Apply the first config automatically
+              applyChartConfig(sortedCharts[0]);
+            } else {
+              setSelectedChartConfig(null);
+              setPreviewWidget(null);
+            }
+          }
+        } else {
+          setShortlistedCharts([]);
+          setSelectedChartConfig(null);
+          setPreviewWidget(null);
+          setPreviewError(res.message || "Failed to shortlist charts.");
+        }
+      } catch (err) {
+        console.error("Shortlist fetch failed:", err);
+        setShortlistedCharts([]);
+        setSelectedChartConfig(null);
+        setPreviewWidget(null);
+        setPreviewError(String(err));
+      }
+    }, 350); // 350ms debounce shortlist
+
+    return () => clearTimeout(timer);
+  }, [selectedCols.map(c => c.column).join(","), selectedTable, dbId, dbType, schemaName]);
+
+  // Re-generate preview widget when active selections change (debounced)
+  useEffect(() => {
+    if (!selectedTable || !selectedChartConfig) {
+      setPreviewWidget(null);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setPreviewGenerating(true);
+      setPreviewError(null);
+      try {
+        const result = await _buildWidgetResult();
+        if (result) {
+          if (result.error) {
+            setPreviewError(result.error);
+            setPreviewWidget(null);
+          } else {
+            setPreviewWidget({
+              ...result,
+              id: "builder_preview",
+              size: widgetType === "kpi_card" ? "small" : selectedSize,
+            });
+          }
+        } else {
+          setPreviewWidget(null);
+        }
+      } catch (err) {
+        setPreviewError(String(err));
+        setPreviewWidget(null);
+      } finally {
+        setPreviewGenerating(false);
+      }
+    }, 450); // 450ms debounce preview
+
+    return () => clearTimeout(timer);
+  }, [
+    selectedChartConfig,
+    widgetType,
+    selectedTable,
+    selectedXCol,
+    selectedYCol,
+    selectedValCol,
+    selectedAgg,
+    selectedJoinInfo,
+    yColsConfig,
+    selectedIcon,
+    histogramInterval,
+    appliedConditions,
+    selectedSize
+  ]);
+
+
+
+  const applyChartConfig = (cfg: ShortlistedChart) => {
+    setSelectedChartConfig(cfg);
+    setWidgetType(cfg.widget_type);
+    setSelectedJoinInfo(cfg.join_info || null);
+    if (cfg.widget_type === "kpi_card") {
+      setSelectedValCol(cfg.val_col || "*");
+      setSelectedAgg("COUNT");
+    } else if (cfg.widget_type === "multi_line_chart") {
+      setSelectedXCol(cfg.x_col || "");
+      setYColsConfig((cfg.y_cols || []).map(c => ({ column: c, agg: "COUNT" })));
+    } else {
+      setSelectedXCol(cfg.x_col || "");
+      setSelectedYCol(cfg.y_col || "");
+      setSelectedValCol(cfg.y_col || "*");
+      setSelectedAgg("COUNT");
+    }
+  };
+
+  const fetchShortlistedCharts = async () => {
+    const validCols = selectedCols.filter(c => c.column);
+    if (validCols.length === 0) {
+      setShortlistedCharts([]);
+      setSelectedChartConfig(null);
+      setShortlistReason(null);
+      return;
+    }
+    setPreviewError(null);
+    setShortlistReason(null);
+    try {
+      const res = await shortlistCharts({
+        db_id: dbId,
+        db_type: dbType,
+        schema_name: schemaName,
+        table_name: selectedTable,
+        selected_columns: validCols.map(c => ({ column: c.column })),
+      });
+      if (res.success) {
+        if ((res as any).reason) {
+          setShortlistReason((res as any).reason);
+          setShortlistedCharts([]);
+          setSelectedChartConfig(null);
+        } else if (res.charts) {
+          setShortlistedCharts(res.charts);
+          if (res.charts.length > 0) {
+            applyChartConfig(res.charts[0]);
+          } else {
+            setSelectedChartConfig(null);
+          }
+        }
+      } else {
+        setShortlistedCharts([]);
+        setSelectedChartConfig(null);
+        setPreviewError(res.message || "Failed to shortlist charts.");
+      }
+    } catch (err) {
+      console.error("Failed to shortlist charts:", err);
+      setShortlistedCharts([]);
+      setSelectedChartConfig(null);
+      setPreviewError(String(err));
+    }
+  };
+
   useEffect(() => {
     if (!dbId) return;
     setSchemaLoading(true);
@@ -187,8 +419,8 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
   // Fetch eligible columns from the backend whenever the table or widget type changes
   useEffect(() => {
     if (!selectedTable || !dbId) {
-      setEligibleXColNames([]);
-      setEligibleYColNames([]);
+      setEligibleXColNames(null);
+      setEligibleYColNames(null);
       return;
     }
 
@@ -202,22 +434,31 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
       if (res.success && res.x_axis_eligible && res.y_axis_eligible) {
         setEligibleXColNames(res.x_axis_eligible);
         setEligibleYColNames(res.y_axis_eligible);
+      } else {
+        setEligibleXColNames([]);
+        setEligibleYColNames([]);
       }
     }).catch(err => {
       console.error("Failed to fetch eligible columns:", err);
+      setEligibleXColNames([]);
+      setEligibleYColNames([]);
     });
   }, [selectedTable, widgetType, dbId, dbType, schemaName]);
 
-  // Auto-suggest bin interval whenever the histogram X column or widget type changes
+  // Auto-suggest bin interval whenever the histogram X column or widget type changes.
+  // Supports both plain column names and fully-qualified "table.column" names.
   useEffect(() => {
-    if (widgetType !== "histogram" || !selectedXCol || !selectedTable) return;
-    const col = schemaTables
-      .find(t => t.table_name === selectedTable)
-      ?.table_details?.columns;
-    if (!col) return;
-    const colMeta = normaliseColumns(col).find(c => c.name === selectedXCol);
+    if (widgetType !== "histogram" || !selectedXCol) return;
+    // Support qualified names like "orders_medium.price"
+    const [tblPart, colPart] = selectedXCol.includes(".")
+      ? selectedXCol.split(".", 2)
+      : [selectedTable, selectedXCol];
+    const tbl = schemaTables.find(t => t.table_name === tblPart);
+    if (!tbl?.table_details?.columns) return;
+    const colMeta = normaliseColumns(tbl.table_details.columns).find(c => c.name === colPart);
     if (!colMeta) return;
-    const suggested = _suggestInterval(colMeta, getTotalRows());
+    const rows = tbl.table_details?.total_rows ?? getTotalRows();
+    const suggested = _suggestInterval(colMeta, rows);
     if (suggested) setHistogramInterval(suggested);
   }, [selectedXCol, widgetType]); // eslint-disable-line
 
@@ -252,10 +493,16 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
     });
   };
 
-  const getKpiValCols    = () => _cfg()?.valueCols?.(_chartCols()) ?? _chartCols().filter(_isNumericCol);
+  const getKpiValCols    = () => {
+    const all = _chartCols();
+    if (eligibleYColNames !== null) {
+      return all.filter(c => eligibleYColNames.includes(c.name));
+    }
+    return _cfg()?.valueCols?.(all) ?? all.filter(_isNumericCol);
+  };
   const getXCols         = () => {
     const all = _chartCols();
-    if (eligibleXColNames.length > 0) {
+    if (eligibleXColNames !== null) {
       return all.filter(c => eligibleXColNames.includes(c.name));
     }
     const cols = _cfg()?.xCols?.(all) ?? all;
@@ -264,7 +511,7 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
   const getXColWarnings  = () => _cfg()?.xColWarnings?.(_chartCols()) ?? {};
   const getYCols         = () => {
     const all = _chartCols();
-    if (eligibleYColNames.length > 0) {
+    if (eligibleYColNames !== null) {
       return all.filter(c => eligibleYColNames.includes(c.name));
     }
     const cols = _cfg()?.yCols?.(all) ?? all;
@@ -288,7 +535,13 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
     setSelectedValCol("*");
     setSelectedXCol("");
     setSelectedYCol("");
-    setSelectedCols([]);
+    setSelectedCols([
+      { column: "" },
+      { column: "" }
+    ]);
+    setSelectedJoinInfo(null);
+    setShortlistReason(null);
+    setYColsConfig([]);
     setCondCol("");
     setCondVal("");
     setCondValMin("");
@@ -303,6 +556,8 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
     setSelectedSize("medium");
     setPreviewWidget(null);
     setPreviewError(null);
+    setShortlistedCharts([]);
+    setSelectedChartConfig(null);
   };
 
   const handleApplyCondition = () => {
@@ -365,8 +620,8 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
       }
       res = await buildCustomTable(
         tableAggMode
-          ? { db_id: dbId, db_type: dbType, schema_name: schemaName, table_name: selectedTable, columns: [], conditions: [], agg_mode: true, agg_col: tableAggCol, agg_func: tableAggFunc, agg_col_is_categorical: tableAggCol ? (getColumnsForTable(selectedTable).find(c => c.name === tableAggCol)?.is_categorical === true) : false }
-          : { db_id: dbId, db_type: dbType, schema_name: schemaName, table_name: selectedTable, columns: selectedCols.length > 0 ? selectedCols : ["*"], conditions: finalConditions }
+          ? { db_id: dbId, db_type: dbType, schema_name: schemaName, table_name: selectedTable, columns: [], conditions: [], agg_mode: true, agg_col: tableAggCol, agg_func: tableAggFunc, agg_col_is_categorical: tableAggCol ? (getColumnsForTable(selectedTable).find(c => c.name === tableAggCol)?.is_categorical === true) : false, join_info: selectedJoinInfo }
+          : { db_id: dbId, db_type: dbType, schema_name: schemaName, table_name: selectedTable, columns: selectedCols.filter(c => c.column).length > 0 ? selectedCols.filter(c => c.column).map(c => c.column) : ["*"], conditions: finalConditions, join_info: selectedJoinInfo }
       );
     } else {
       const effectiveYCol  = selectedYCol || selectedValCol;
@@ -374,9 +629,13 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
       res = await buildWidget({
         db_id: dbId, db_type: dbType, schema_name: schemaName,
         widget_type: widgetType, table_name: selectedTable,
-        x_col: selectedXCol, y_col: effectiveYCol, agg: effectiveAgg,
+        x_col: selectedXCol,
+        y_col: widgetType === "multi_line_chart" ? "" : effectiveYCol,
+        y_cols_config: widgetType === "multi_line_chart" ? yColsConfig : undefined,
+        agg: effectiveAgg,
         icon: widgetType === "kpi_card" ? selectedIcon : undefined,
         interval: widgetType === "histogram" ? histogramInterval : undefined,
+        join_info: selectedJoinInfo
       });
     }
     if (!res.success || !res.component) { console.error("[buildWidget] failed:", res.message); return null; }
@@ -435,6 +694,23 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
   };
 
 
+  const onSaveSpecificWidget = async (widget: DashboardComponentResult) => {
+    try {
+      const defaultSize: Record<string, DashboardComponentSize> = {
+        kpi_card: "small",
+        data_table: "large",
+      };
+      const result: DashboardComponentResult = {
+        ...widget,
+        id: `custom_${Date.now()}`,
+        size: defaultSize[widget.type] || "medium",
+      };
+      onWidgetCreated(result);
+    } catch (err) {
+      console.error("[saveWidget] exception:", err);
+    }
+  };
+
   const clearPreview = () => setPreviewWidget(null);
 
   return {
@@ -442,7 +718,10 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
     widgetType, setWidgetType, selectedTable, setSelectedTable,
     selectedAgg, setSelectedAgg, selectedValCol, setSelectedValCol,
     selectedXCol, setSelectedXCol, selectedYCol, setSelectedYCol,
-    selectedCols, setSelectedCols,
+    selectedCols, setSelectedCols, addColumn, removeColumn,
+    selectedJoinInfo, setSelectedJoinInfo,
+    shortlistReason, setShortlistReason,
+    yColsConfig, setYColsConfig,
     selectedIcon, setSelectedIcon, showIconPicker, setShowIconPicker,
     donutOperation, setDonutOperation, donutMeasureCol, setDonutMeasureCol,
     condCol, setCondCol, condOp, setCondOp,
@@ -451,16 +730,22 @@ export function useWidgetBuilder({ dbId, dbType, schemaName, onWidgetCreated }: 
     tableAggMode, setTableAggMode, tableAggCol, setTableAggCol, tableAggFunc, setTableAggFunc,
     histogramInterval, setHistogramInterval,
     suggestedHistogramInterval: (() => {
-      if (widgetType !== "histogram" || !selectedXCol || !selectedTable) return "";
-      const col = normaliseColumns(
-        schemaTables.find(t => t.table_name === selectedTable)?.table_details?.columns
-      ).find(c => c.name === selectedXCol);
-      return col ? _suggestInterval(col, getTotalRows()) : "";
+      if (widgetType !== "histogram" || !selectedXCol) return "";
+      // Support qualified names like "orders_medium.price"
+      const [tblPart, colPart] = selectedXCol.includes(".")
+        ? selectedXCol.split(".", 2)
+        : [selectedTable, selectedXCol];
+      const tbl = schemaTables.find(t => t.table_name === tblPart);
+      if (!tbl?.table_details?.columns) return "";
+      const col = normaliseColumns(tbl.table_details.columns).find(c => c.name === colPart);
+      const rows = tbl.table_details?.total_rows ?? getTotalRows();
+      return col ? _suggestInterval(col, rows) : "";
     })(),
     selectedSize, setSelectedSize,
     saveGenerating, previewWidget, previewError, previewGenerating,
     totalRows: getTotalRows(),
     getKpiValCols, getXCols, getXColWarnings, getYCols, getTableCols, getDonutMeasureCols,
     handlePreviewWidget, handleSaveWidget, clearPreview, resetSelections,
+    shortlistedCharts, setShortlistedCharts, selectedChartConfig, applyChartConfig, fetchShortlistedCharts,
   };
 }

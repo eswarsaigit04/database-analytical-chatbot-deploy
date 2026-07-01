@@ -251,7 +251,7 @@ interface CompFilterState {
 
 const SPAN: Record<string, number> = { small: 1, medium: 2, large: 4 };
 
-const FILTERABLE_TYPES = new Set(["bar_chart", "line_chart", "pie_chart", "donut_chart", "histogram", "scatter_chart"]);
+const FILTERABLE_TYPES = new Set(["bar_chart", "line_chart", "pie_chart", "donut_chart", "histogram", "scatter_chart", "multi_line_chart"]);
 
 function componentHasData(comp: DashboardComponentResult): boolean {
   if (comp.error) return false;

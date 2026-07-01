@@ -273,6 +273,7 @@ app.register_blueprint(dashboard_blueprint)
 app.register_blueprint(notifications_blueprint)
 
 limiter.limit("20 per minute")(chat_blueprint)
+limiter.exempt(dashboard_blueprint)
 
 # ---------------------------------------------------------------------------
 # Entry point

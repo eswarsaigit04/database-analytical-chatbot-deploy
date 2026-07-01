@@ -60,6 +60,7 @@ function EditPanel({
           <select value={comp.type} onChange={e => onTypeChange(comp.id, e.target.value as DashboardComponentType)} style={SEL}>
             <option value="kpi_card">KPI Card</option>
             <option value="line_chart">Line Chart</option>
+            <option value="multi_line_chart">Multi Line Chart</option>
             <option value="bar_chart">Bar Chart</option>
             <option value="donut_chart">Donut Chart</option>
             <option value="data_table">Data Table</option>
@@ -121,7 +122,7 @@ function EditPanel({
         </>
       )}
 
-      {(comp.type === "line_chart" || comp.type === "bar_chart" || comp.type === "donut_chart" || comp.type === "data_table") && (
+      {comp.type !== "kpi_card" && (
         <div>
           <label style={LBL}>Size</label>
           <div style={{ display: "flex", gap: 4, marginTop: 4 }}>

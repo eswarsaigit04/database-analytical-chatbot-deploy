@@ -55,10 +55,59 @@ def _make_chart_html(df: pd.DataFrame, comp: dict) -> tuple:
                      comp.get("group_by") or comp.get("legend_key") or comp.get("series_key"))
         x_label_title = comp.get("x_label") or comp.get("_x_label")
         y_label_title = comp.get("y_label") or comp.get("_y_label")
+        y_keys_secondary = comp.get("y_keys_secondary") or []
 
         x_key = _resolve_column(df, x_key)
 
-        # Planner outputs y_keys[] (wide format) — melt to long so px.line can use color=series
+        # If we have wide format and secondary Y-axis columns, use plotly.graph_objects
+        if y_keys and isinstance(y_keys, list) and len(y_keys) > 0:
+            resolved_y_keys = [_resolve_column(df, k) for k in y_keys]
+            resolved_y_keys = [k for k in resolved_y_keys if k in df.columns]
+            
+            resolved_sec_keys = [_resolve_column(df, k) for k in y_keys_secondary] if y_keys_secondary else []
+            resolved_sec_keys = [k for k in resolved_sec_keys if k in df.columns]
+            
+            if len(resolved_sec_keys) > 0:
+                import plotly.graph_objects as go
+                from plotly.subplots import make_subplots
+                
+                fig = make_subplots(specs=[[{"secondary_y": True}]])
+                
+                # Premium color palette matching the screenshot / modern design
+                colors = ["#00a8ff", "#9c88ff", "#fbc531", "#4cd137", "#e84118", "#487eb0"]
+                
+                for i, k in enumerate(resolved_y_keys):
+                    is_sec = k in resolved_sec_keys
+                    color = colors[i % len(colors)]
+                    label = _readable_label(k)
+                    
+                    fig.add_trace(
+                        go.Scatter(
+                            x=df[x_key],
+                            y=df[k],
+                            name=label,
+                            mode="lines+markers",
+                            line=dict(width=2, color=color),
+                            marker=dict(size=6, color=color)
+                        ),
+                        secondary_y=is_sec
+                    )
+                
+                fig.update_layout(
+                    template="plotly_white",
+                    margin=dict(l=40, r=40, t=20, b=40),
+                    hovermode="x unified",
+                    xaxis=dict(showgrid=True, gridcolor="rgba(0,0,0,0.05)"),
+                    yaxis=dict(showgrid=True, gridcolor="rgba(0,0,0,0.05)"),
+                    yaxis2=dict(showgrid=False),
+                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                )
+                
+                html = fig.to_html(include_plotlyjs="cdn", full_html=False, config={"responsive": True})
+                logger.info(f"[multi-line] SUCCESS (dual-y) id='{comp.get('id')}' title='{comp.get('title')}' rows={len(df)}")
+                return html, ""
+
+        # Fallback to standard melting / px.line
         if y_keys and isinstance(y_keys, list) and len(y_keys) > 0:
             resolved_y_keys = [_resolve_column(df, k) for k in y_keys]
             resolved_y_keys = [k for k in resolved_y_keys if k in df.columns]

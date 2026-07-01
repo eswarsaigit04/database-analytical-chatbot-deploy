@@ -123,7 +123,13 @@ export function CustomizeKpiModal({
             </div>
 
             {/* Right panel — live preview */}
-            <PreviewPanel previewWidget={builder.previewWidget} onClearPreview={builder.clearPreview} />
+            <PreviewPanel
+              previewWidget={builder.previewWidget}
+              onClearPreview={builder.clearPreview}
+              shortlistedCharts={builder.shortlistedCharts}
+              selectedChartConfig={builder.selectedChartConfig}
+              applyChartConfig={builder.applyChartConfig}
+            />
           </div>
         )}
       </div>

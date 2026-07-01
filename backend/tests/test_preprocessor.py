@@ -145,3 +145,21 @@ def test_salary_negative_sign_removal():
     assert events[0]["rule"] == "remove_negative_salary_sign"
     assert events[0]["affected"] == 2
     assert df_cleaned["monthly_salary"].tolist() == [50000.0, 120000.0, 70000.0]
+
+def test_month_name_no_date_coercion():
+    # A column like month_name with values like 'January', 'February' should not be coerced to date.
+    df = pd.DataFrame({
+        "month_name": ["January", "February", "March", "April", "May", "June"],
+        "value": [10, 20, 30, 40, 50, 60]
+    })
+    comp = {
+        "type": "bar_chart",
+        "x_key": "month_name",
+        "y_key": "value"
+    }
+    cleaned_df, report = preprocess_with_report(df, comp)
+    
+    # Assert that month_name remains string/object and is not coerced to datetime
+    assert not pd.api.types.is_datetime64_any_dtype(cleaned_df["month_name"])
+    assert set(cleaned_df["month_name"]) == {"January", "February", "March", "April", "May", "June"}
+

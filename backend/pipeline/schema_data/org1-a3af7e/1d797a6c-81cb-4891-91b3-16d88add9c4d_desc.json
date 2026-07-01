@@ -1,0 +1,435 @@
+[
+  {
+    "table_name": "hybrid_manufacturing_categorical",
+    "org_id": "org1-a3af7e",
+    "db_id": "1d797a6c-81cb-4891-91b3-16d88add9c4d",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_a29dd532_4b84_4b83_98fb_d29d8a087791",
+    "description": "Stores scheduled and actual execution details of manufacturing jobs on individual machines, used for monitoring performance, energy usage, and optimization categories.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "job_id",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique identifier for a manufacturing job, such as J001.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "J001",
+          "J002",
+          "J003",
+          "J004",
+          "J005"
+        ],
+        "distinct_count": 1000,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
+      },
+      {
+        "name": "machine_id",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Identifier for the machine that performed the job, e.g., M01.",
+        "is_categorical": true,
+        "unique_values": [
+          "M02",
+          "M05",
+          "M03",
+          "M04",
+          "M01"
+        ],
+        "sample_values": [
+          "M01",
+          "M01",
+          "M04",
+          "M04",
+          "M01"
+        ],
+        "distinct_count": 5,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
+      },
+      {
+        "name": "operation_type",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Type of manufacturing operation performed, including Additive, Drilling, Lathe, Grinding, Milling.",
+        "is_categorical": true,
+        "unique_values": [
+          "Additive",
+          "Drilling",
+          "Lathe",
+          "Grinding",
+          "Milling"
+        ],
+        "sample_values": [
+          "Grinding",
+          "Grinding",
+          "Additive",
+          "Grinding",
+          "Lathe"
+        ],
+        "distinct_count": 5,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
+      },
+      {
+        "name": "material_used",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric value indicating the amount of material consumed during the job.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3.17",
+          "3.35",
+          "2.29",
+          "1.76",
+          "1.9"
+        ],
+        "min_value": "1.01",
+        "max_value": "5.0",
+        "distinct_count": 362,
+        "null_count": 0,
+        "semantic_type": "quantity",
+        "is_identifier": false
+      },
+      {
+        "name": "processing_time",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Number of minutes allocated for the job\u2019s processing, recorded as a small integer.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "76",
+          "79",
+          "56",
+          "106",
+          "46"
+        ],
+        "min_value": "20",
+        "max_value": "120",
+        "distinct_count": 101,
+        "null_count": 0,
+        "semantic_type": "duration",
+        "is_identifier": false
+      },
+      {
+        "name": "energy_consumption",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Numeric value representing the energy used during the job, likely in kilowatt-hours or a similar unit.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "11.42",
+          "6.61",
+          "11.11",
+          "12.5",
+          "8.13"
+        ],
+        "min_value": "2.01",
+        "max_value": "14.98",
+        "distinct_count": 702,
+        "null_count": 0,
+        "semantic_type": "measure",
+        "is_identifier": false
+      },
+      {
+        "name": "machine_availability",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Percentage value of machine availability during the job window, recorded as a small integer.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "96",
+          "84",
+          "92",
+          "95",
+          "88"
+        ],
+        "min_value": "80",
+        "max_value": "99",
+        "distinct_count": 20,
+        "null_count": 0,
+        "semantic_type": "percentage",
+        "is_identifier": false
+      },
+      {
+        "name": "scheduled_start",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Timestamp marking when the job was scheduled to begin.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2023-03-18 08:00:00",
+          "2023-03-18 08:10:00",
+          "2023-03-18 08:20:00",
+          "2023-03-18 08:30:00",
+          "2023-03-18 08:40:00"
+        ],
+        "first_date": "2023-03-18 08:00:00",
+        "last_date": "2023-03-25 06:30:00",
+        "distinct_count": 1000,
+        "null_count": 0,
+        "semantic_type": "datetime",
+        "is_identifier": false
+      },
+      {
+        "name": "scheduled_end",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Timestamp marking when the job was scheduled to finish.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2023-03-18 09:16:00",
+          "2023-03-18 09:29:00",
+          "2023-03-18 09:16:00",
+          "2023-03-18 10:16:00",
+          "2023-03-18 09:26:00"
+        ],
+        "first_date": "2023-03-18 09:16:00",
+        "last_date": "2023-03-25 08:21:00",
+        "distinct_count": 955,
+        "null_count": 0,
+        "semantic_type": "datetime",
+        "is_identifier": false
+      },
+      {
+        "name": "actual_start",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Timestamp when the job actually began.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2023-03-18 08:05:00",
+          "2023-03-18 08:20:00",
+          "2023-03-18 08:35:00",
+          "2023-03-18 08:42:00",
+          "2023-03-18 08:53:00"
+        ],
+        "first_date": "2023-03-18 08:05:00",
+        "last_date": "2023-03-25 06:29:00",
+        "distinct_count": 851,
+        "null_count": 129,
+        "semantic_type": "datetime",
+        "is_identifier": false
+      },
+      {
+        "name": "actual_end",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Timestamp when the job actually finished.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2023-03-18 09:21:00",
+          "2023-03-18 09:39:00",
+          "2023-03-18 10:21:00",
+          "2023-03-18 09:28:00",
+          "2023-03-18 10:33:00"
+        ],
+        "first_date": "2023-03-18 09:21:00",
+        "last_date": "2023-03-25 08:20:00",
+        "distinct_count": 834,
+        "null_count": 129,
+        "semantic_type": "datetime",
+        "is_identifier": false
+      },
+      {
+        "name": "job_status",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Current status of the job, such as Completed, Delayed, or Failed.",
+        "is_categorical": true,
+        "unique_values": [
+          "Delayed",
+          "Completed",
+          "Failed"
+        ],
+        "sample_values": [
+          "Completed",
+          "Delayed",
+          "Failed",
+          "Completed",
+          "Completed"
+        ],
+        "distinct_count": 3,
+        "null_count": 0,
+        "semantic_type": "status",
+        "is_identifier": false
+      },
+      {
+        "name": "optimization_category",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Classification of the job\u2019s efficiency level, including Low Efficiency, High Efficiency, Moderate Efficiency, or Optimal Efficiency.",
+        "is_categorical": true,
+        "unique_values": [
+          "Low Efficiency",
+          "High Efficiency",
+          "Optimal Efficiency",
+          "Moderate Efficiency"
+        ],
+        "sample_values": [
+          "Moderate Efficiency",
+          "Low Efficiency",
+          "Low Efficiency",
+          "Moderate Efficiency",
+          "High Efficiency"
+        ],
+        "distinct_count": 4,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
+      }
+    ],
+    "total_rows": 1000,
+    "column_stats": {
+      "job_id": {
+        "cardinality": 1000,
+        "distinct_values": [],
+        "null_count": 0
+      },
+      "machine_id": {
+        "cardinality": 5,
+        "distinct_values": [
+          "M02",
+          "M05",
+          "M03",
+          "M04",
+          "M01"
+        ],
+        "null_count": 0
+      },
+      "operation_type": {
+        "cardinality": 5,
+        "distinct_values": [
+          "Additive",
+          "Drilling",
+          "Lathe",
+          "Grinding",
+          "Milling"
+        ],
+        "null_count": 0
+      },
+      "material_used": {
+        "min_val": "1.01",
+        "max_val": "5.0",
+        "cardinality": 362,
+        "null_count": 0
+      },
+      "processing_time": {
+        "min_val": "20",
+        "max_val": "120",
+        "cardinality": 101,
+        "null_count": 0
+      },
+      "energy_consumption": {
+        "min_val": "2.01",
+        "max_val": "14.98",
+        "cardinality": 702,
+        "null_count": 0
+      },
+      "machine_availability": {
+        "min_val": "80",
+        "max_val": "99",
+        "cardinality": 20,
+        "null_count": 0
+      },
+      "job_status": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Delayed",
+          "Completed",
+          "Failed"
+        ],
+        "null_count": 0
+      },
+      "optimization_category": {
+        "cardinality": 4,
+        "distinct_values": [
+          "Low Efficiency",
+          "High Efficiency",
+          "Optimal Efficiency",
+          "Moderate Efficiency"
+        ],
+        "null_count": 0
+      }
+    },
+    "temporal_coverage": {
+      "scheduled_start": {
+        "min_date": "2023-03-18 08:00:00",
+        "max_date": "2023-03-25 06:30:00",
+        "cardinality": 1000,
+        "null_count": 0
+      },
+      "scheduled_end": {
+        "min_date": "2023-03-18 09:16:00",
+        "max_date": "2023-03-25 08:21:00",
+        "cardinality": 955,
+        "null_count": 0
+      },
+      "actual_start": {
+        "min_date": "2023-03-18 08:05:00",
+        "max_date": "2023-03-25 06:29:00",
+        "cardinality": 851,
+        "null_count": 129
+      },
+      "actual_end": {
+        "min_date": "2023-03-18 09:21:00",
+        "max_date": "2023-03-25 08:20:00",
+        "cardinality": 834,
+        "null_count": 129
+      }
+    }
+  }
+]

@@ -1,0 +1,690 @@
+[
+  {
+    "table_name": "customers_medium",
+    "org_id": "org1-a3af7e",
+    "db_id": "d6eae2b3-0448-475e-8369-f527efe48e09",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_47691217_7347_4f6d_b729_78ed9ab0d5e8",
+    "description": "Stores basic customer information with a unique identifier, location, and the date they joined the service.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "customer_id",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique identifier assigned to each customer, formatted as a five-character alphanumeric code starting with 'C'.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "C0001",
+          "C0002",
+          "C0003",
+          "C0004",
+          "C0005"
+        ],
+        "distinct_count": 1500,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
+      },
+      {
+        "name": "city",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The city from which the customer is located, represented by its name; examples include Leeds, Birmingham, Manchester, London, Liverpool, Bristol, and others.",
+        "is_categorical": true,
+        "unique_values": [
+          "Leeds",
+          "Birmingham",
+          "Manchester",
+          "London",
+          "Liverpool",
+          "Bristol"
+        ],
+        "sample_values": [
+          "Bristol",
+          "London",
+          "Manchester",
+          "Manchester",
+          "Bristol"
+        ],
+        "distinct_count": 6,
+        "null_count": 0,
+        "semantic_type": "city",
+        "is_identifier": false
+      },
+      {
+        "name": "signup_date",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Date when the customer registered for the service; examples include 2022-04-25, 2022-10-09, 2022-08-17, 2022-04-15, and 2023-07-13.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2022-04-25",
+          "2022-10-09",
+          "2022-08-17",
+          "2022-04-15",
+          "2023-07-13"
+        ],
+        "first_date": "2022-01-01",
+        "last_date": "2023-12-01",
+        "distinct_count": 619,
+        "null_count": 0,
+        "semantic_type": "date",
+        "is_identifier": false
+      }
+    ],
+    "total_rows": 1500,
+    "column_stats": {
+      "customer_id": {
+        "cardinality": 1500,
+        "distinct_values": [],
+        "null_count": 0
+      },
+      "city": {
+        "cardinality": 6,
+        "distinct_values": [
+          "Leeds",
+          "Birmingham",
+          "Manchester",
+          "London",
+          "Liverpool",
+          "Bristol"
+        ],
+        "null_count": 0
+      }
+    },
+    "temporal_coverage": {
+      "signup_date": {
+        "min_date": "2022-01-01",
+        "max_date": "2023-12-01",
+        "cardinality": 619,
+        "null_count": 0
+      }
+    }
+  },
+  {
+    "table_name": "menu_items",
+    "org_id": "org1-a3af7e",
+    "db_id": "d6eae2b3-0448-475e-8369-f527efe48e09",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_47691217_7347_4f6d_b729_78ed9ab0d5e8",
+    "description": "Stores individual menu items including their unique identifier, associated restaurant, and price.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "item_id",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Unique identifier for each menu item.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "M0001",
+          "M0002",
+          "M0003",
+          "M0004",
+          "M0005"
+        ],
+        "distinct_count": 400,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
+      },
+      {
+        "name": "restaurant_id",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": "restaurants",
+        "foreign_key_column": "restaurant_id",
+        "description": "Identifier of the restaurant offering the item, linking to the restaurants table.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "R013",
+          "R090",
+          "R009",
+          "R104",
+          "R003"
+        ],
+        "distinct_count": 117,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
+      },
+      {
+        "name": "price",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "Monetary cost of the menu item, represented as a numeric value.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "20.34",
+          "20.84",
+          "15.51",
+          "29.88",
+          "34.72"
+        ],
+        "min_value": "5.04",
+        "max_value": "40.0",
+        "distinct_count": 375,
+        "null_count": 0,
+        "semantic_type": "price",
+        "is_identifier": false
+      }
+    ],
+    "total_rows": 400,
+    "column_stats": {
+      "item_id": {
+        "cardinality": 400,
+        "distinct_values": [],
+        "null_count": 0
+      },
+      "restaurant_id": {
+        "cardinality": 117,
+        "distinct_values": [],
+        "null_count": 0
+      },
+      "price": {
+        "min_val": "5.04",
+        "max_val": "40.0",
+        "cardinality": 375,
+        "null_count": 0
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "order_items",
+    "org_id": "org1-a3af7e",
+    "db_id": "d6eae2b3-0448-475e-8369-f527efe48e09",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_47691217_7347_4f6d_b729_78ed9ab0d5e8",
+    "description": "Stores each individual item selected within a single customer order, linking the order to menu items, quantities, and pricing.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "order_id",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": "orders_medium",
+        "foreign_key_column": "order_id",
+        "description": "The unique identifier of the order this item belongs to, referencing orders_medium.order_id.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "O00001",
+          "O00001",
+          "O00001",
+          "O00001",
+          "O00002"
+        ],
+        "distinct_count": 5000,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
+      },
+      {
+        "name": "item_id",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": "menu_items",
+        "foreign_key_column": "item_id",
+        "description": "The unique identifier of the meal or product selected, referencing menu_items.item_id.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "M0197",
+          "M0223",
+          "M0196",
+          "M0326",
+          "M0172"
+        ],
+        "distinct_count": 400,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
+      },
+      {
+        "name": "quantity",
+        "type": "smallint",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The number of units of the item ordered.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2",
+          "1",
+          "3",
+          "3",
+          "3"
+        ],
+        "min_value": "1",
+        "max_value": "3",
+        "distinct_count": 3,
+        "null_count": 0,
+        "semantic_type": "quantity",
+        "is_identifier": false
+      },
+      {
+        "name": "price",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The price per unit of the item at the time the order was placed.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "7.93",
+          "14.2",
+          "26.56",
+          "6.03",
+          "35.65"
+        ],
+        "min_value": "5.04",
+        "max_value": "40.0",
+        "distinct_count": 375,
+        "null_count": 0,
+        "semantic_type": "price",
+        "is_identifier": false
+      }
+    ],
+    "total_rows": 12391,
+    "column_stats": {
+      "order_id": {
+        "cardinality": 5000,
+        "distinct_values": [],
+        "null_count": 0
+      },
+      "item_id": {
+        "cardinality": 400,
+        "distinct_values": [],
+        "null_count": 0
+      },
+      "quantity": {
+        "min_val": "1",
+        "max_val": "3",
+        "cardinality": 3,
+        "null_count": 0
+      },
+      "price": {
+        "min_val": "5.04",
+        "max_val": "40.0",
+        "cardinality": 375,
+        "null_count": 0
+      }
+    },
+    "temporal_coverage": {}
+  },
+  {
+    "table_name": "orders_medium",
+    "org_id": "org1-a3af7e",
+    "db_id": "d6eae2b3-0448-475e-8369-f527efe48e09",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_47691217_7347_4f6d_b729_78ed9ab0d5e8",
+    "description": "The table records individual food orders placed by customers to various restaurants, including timestamps and delivery outcomes.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "order_id",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The unique identifier assigned to each order, e.g., O00001 to O00005.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "O00001",
+          "O00002",
+          "O00003",
+          "O00004",
+          "O00005"
+        ],
+        "distinct_count": 5000,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
+      },
+      {
+        "name": "customer_id",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": "customers_medium",
+        "foreign_key_column": "customer_id",
+        "description": "The identifier linking the order to a registered customer, such as C1234 or C0915.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "C1234",
+          "C1017",
+          "C0488",
+          "C1452",
+          "C0915"
+        ],
+        "distinct_count": 1452,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
+      },
+      {
+        "name": "restaurant_id",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": "restaurants",
+        "foreign_key_column": "restaurant_id",
+        "description": "The identifier linking the order to a specific restaurant, such as R041 or R086.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "R041",
+          "R019",
+          "R045",
+          "R086",
+          "R002"
+        ],
+        "distinct_count": 120,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
+      },
+      {
+        "name": "order_time",
+        "type": "date",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The date on which the order was placed, examples include 2023-01-17 and 2024-01-09.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2023-01-17",
+          "2023-04-24",
+          "2024-01-17",
+          "2023-03-27",
+          "2024-01-09"
+        ],
+        "first_date": "2023-01-01",
+        "last_date": "2024-05-15",
+        "distinct_count": 501,
+        "null_count": 0,
+        "semantic_type": "date",
+        "is_identifier": false
+      },
+      {
+        "name": "delivery_time",
+        "type": "timestamp without time zone",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The timestamp when the order was delivered, e.g., 2023-01-17 00:43:00 or 2024-01-09 01:02:00.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "2023-01-17 00:43:00",
+          "2023-04-24 00:33:00",
+          "2024-01-17 00:29:00",
+          "2023-03-27 00:31:00",
+          "2024-01-09 01:02:00"
+        ],
+        "first_date": "2023-01-01 00:31:00",
+        "last_date": "2024-05-15 01:27:00",
+        "distinct_count": 4676,
+        "null_count": 0,
+        "semantic_type": "datetime",
+        "is_identifier": false
+      },
+      {
+        "name": "status",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The delivery outcome of the order, which can be Delivered, Late, or Cancelled, as shown by sample values Late, Cancelled, Cancelled.",
+        "is_categorical": true,
+        "unique_values": [
+          "Delivered",
+          "Late",
+          "Cancelled"
+        ],
+        "sample_values": [
+          "Late",
+          "Cancelled",
+          "Cancelled",
+          "Late",
+          "Cancelled"
+        ],
+        "distinct_count": 3,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
+      }
+    ],
+    "total_rows": 5000,
+    "column_stats": {
+      "order_id": {
+        "cardinality": 5000,
+        "distinct_values": [],
+        "null_count": 0
+      },
+      "customer_id": {
+        "cardinality": 1452,
+        "distinct_values": [],
+        "null_count": 0
+      },
+      "restaurant_id": {
+        "cardinality": 120,
+        "distinct_values": [],
+        "null_count": 0
+      },
+      "status": {
+        "cardinality": 3,
+        "distinct_values": [
+          "Delivered",
+          "Late",
+          "Cancelled"
+        ],
+        "null_count": 0
+      }
+    },
+    "temporal_coverage": {
+      "order_time": {
+        "min_date": "2023-01-01",
+        "max_date": "2024-05-15",
+        "cardinality": 501,
+        "null_count": 0
+      },
+      "delivery_time": {
+        "min_date": "2023-01-01 00:31:00",
+        "max_date": "2024-05-15 01:27:00",
+        "cardinality": 4676,
+        "null_count": 0
+      }
+    }
+  },
+  {
+    "table_name": "restaurants",
+    "org_id": "org1-a3af7e",
+    "db_id": "d6eae2b3-0448-475e-8369-f527efe48e09",
+    "db_type": "postgresql",
+    "schema_name": "upl_org1_a3af7e_47691217_7347_4f6d_b729_78ed9ab0d5e8",
+    "description": "Stores records of individual restaurants, including their unique identifiers, cuisine types, city locations, and customer ratings.",
+    "sample_rows": [],
+    "columns": [
+      {
+        "name": "restaurant_id",
+        "type": "character varying",
+        "nullable": false,
+        "is_pk": true,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "A unique alphanumeric identifier for each restaurant.",
+        "is_categorical": true,
+        "unique_values": [],
+        "sample_values": [
+          "R001",
+          "R002",
+          "R003",
+          "R004",
+          "R005"
+        ],
+        "distinct_count": 120,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
+      },
+      {
+        "name": "cuisine",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The type of cuisine served at the restaurant, such as Chinese, American, Mexican, Indian, or Thai.",
+        "is_categorical": true,
+        "unique_values": [
+          "Chinese",
+          "American",
+          "Mexican",
+          "Indian",
+          "Thai",
+          "Italian"
+        ],
+        "sample_values": [
+          "Indian",
+          "Chinese",
+          "Chinese",
+          "Thai",
+          "American"
+        ],
+        "distinct_count": 6,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
+      },
+      {
+        "name": "city",
+        "type": "character varying",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The city where the restaurant operates, with examples including Manchester, Leeds, Birmingham, Liverpool, and Bristol.",
+        "is_categorical": true,
+        "unique_values": [
+          "Leeds",
+          "Birmingham",
+          "Manchester",
+          "London",
+          "Liverpool",
+          "Bristol"
+        ],
+        "sample_values": [
+          "Manchester",
+          "Leeds",
+          "Leeds",
+          "Birmingham",
+          "Bristol"
+        ],
+        "distinct_count": 6,
+        "null_count": 0,
+        "semantic_type": "city",
+        "is_identifier": false
+      },
+      {
+        "name": "rating",
+        "type": "numeric",
+        "nullable": true,
+        "is_pk": false,
+        "foreign_key_table": null,
+        "foreign_key_column": null,
+        "description": "The numeric customer rating of the restaurant, typically ranging from 3.4 to 4.3 in the sample data.",
+        "is_categorical": false,
+        "unique_values": [],
+        "sample_values": [
+          "3.4",
+          "4.1",
+          "4.1",
+          "3.5",
+          "4.3"
+        ],
+        "min_value": "3.0",
+        "max_value": "5.0",
+        "distinct_count": 21,
+        "null_count": 0,
+        "semantic_type": "score",
+        "is_identifier": false
+      }
+    ],
+    "total_rows": 120,
+    "column_stats": {
+      "restaurant_id": {
+        "cardinality": 120,
+        "distinct_values": [],
+        "null_count": 0
+      },
+      "cuisine": {
+        "cardinality": 6,
+        "distinct_values": [
+          "Chinese",
+          "American",
+          "Mexican",
+          "Indian",
+          "Thai",
+          "Italian"
+        ],
+        "null_count": 0
+      },
+      "city": {
+        "cardinality": 6,
+        "distinct_values": [
+          "Leeds",
+          "Birmingham",
+          "Manchester",
+          "London",
+          "Liverpool",
+          "Bristol"
+        ],
+        "null_count": 0
+      },
+      "rating": {
+        "min_val": "3.0",
+        "max_val": "5.0",
+        "cardinality": 21,
+        "null_count": 0
+      }
+    },
+    "temporal_coverage": {}
+  }
+]

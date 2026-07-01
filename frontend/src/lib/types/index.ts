@@ -183,7 +183,8 @@ export type DashboardComponentType =
   | "pie_chart"
   | "scatter_chart"
   | "histogram"
-  | "data_table";
+  | "data_table"
+  | "multi_line_chart";
 
 export type DashboardComponentSize = "small" | "medium" | "large";
 

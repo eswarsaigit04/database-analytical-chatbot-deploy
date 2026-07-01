@@ -38,13 +38,14 @@ def build_widget():
     agg         = data.get("agg", "SUM").upper()
     icon        = data.get("icon")
     interval    = data.get("interval", 5)
+    join_info   = data.get("join_info")
 
     if not db_id or not table_name:
         return jsonify({"success": False, "message": "db_id and table_name are required"}), 400
 
     logger.info(
         f"[build-widget] type={widget_type} table={table_name} "
-        f"x={x_col} y={y_col} agg={agg} db={db_id}"
+        f"x={x_col} y={y_col} agg={agg} db={db_id} join_info={join_info}"
     )
 
     try:
@@ -64,7 +65,8 @@ def build_widget():
                 table_name=table_name,
                 schema_name=schema_name,
                 column_name=y_col or "*",
-                agg=agg
+                agg=agg,
+                join_info=join_info
             )
             # Create a user friendly title
             title_col = y_col if (y_col and y_col != "*") else "All Rows"
@@ -95,7 +97,8 @@ def build_widget():
                 schema_name=schema_name,
                 x_col=x_col,
                 y_col=y_col or "*",
-                agg=agg
+                agg=agg,
+                join_info=join_info
             )
             comp_id = f"custom_{int(time.time() * 1000)}"
             comp = {
@@ -109,6 +112,7 @@ def build_widget():
                 "label_key":   None,
                 "value_key":   None,
                 "icon":        None,
+                "cleaning_config": {"max_categorical_cardinality": 999999},
             }
         elif widget_type == "histogram":
             # Bypass LLM and use local query generator for histogram
@@ -131,6 +135,7 @@ def build_widget():
                 interval=interval_val,
                 y_col=effective_y,
                 agg=agg,
+                join_info=join_info
             )
             comp_id = f"custom_{int(time.time() * 1000)}"
             comp = {
@@ -160,7 +165,8 @@ def build_widget():
                 schema_name=schema_name,
                 x_col=x_col,
                 y_col=y_col or "*",
-                agg=agg
+                agg=agg,
+                join_info=join_info
             )
             comp_id = f"custom_{int(time.time() * 1000)}"
             comp = {
@@ -175,16 +181,59 @@ def build_widget():
                 "value_key":   None,
                 "icon":        None,
             }
+        elif widget_type == "multi_line_chart":
+            # Multi line chart query generator
+            y_cols_config = data.get("y_cols_config", [])
+            if not x_col or not y_cols_config or len(y_cols_config) < 2:
+                return jsonify({"success": False, "message": "x_col and at least 2 aggregated y_cols are required for multi line chart"}), 400
+
+            if db_type == "mysql":
+                from .custom_queries.custom_mysql import multi_line_chart_query_generator
+            else:
+                from .custom_queries.custom_postgres import multi_line_chart_query_generator
+
+            spec = multi_line_chart_query_generator(
+                table_name=table_name,
+                schema_name=schema_name,
+                x_col=x_col,
+                y_cols_config=y_cols_config,
+                join_info=join_info
+            )
+            comp_id = f"custom_{int(time.time() * 1000)}"
+            comp = {
+                "id":          comp_id,
+                "type":        "multi_line_chart",
+                "title":       spec["title"],
+                "size":        "medium",
+                "_sql":        spec["sql"],
+                "x_key":       spec["x_key"],
+                "y_keys":      spec["y_keys"],
+                "y_keys_secondary": spec.get("y_keys_secondary", []),
+                "label_key":   None,
+                "value_key":   None,
+                "icon":        None,
+            }
         elif widget_type == "scatter_chart":
             # Simple query generator for scatter chart (no aggregation, just raw X and Y)
-            table_ref = _qualify_table(table_name, schema_name, db_type)
+            if join_info:
+                if db_type == "mysql":
+                    from .custom_queries.custom_mysql import join_tables
+                else:
+                    from .custom_queries.custom_postgres import join_tables
+                table_ref = join_tables(schema_name, join_info)
+            else:
+                table_ref = _qualify_table(table_name, schema_name, db_type)
             quoted_x = _quote_ident(x_col, db_type) if x_col else ""
             quoted_y = _quote_ident(y_col, db_type) if y_col else ""
 
             if not quoted_x or not quoted_y:
                 return jsonify({"success": False, "message": "Both x_col and y_col are required for a scatter chart"}), 400
 
-            sql = f"SELECT {quoted_x}, {quoted_y} FROM {table_ref} LIMIT 1000"
+            sanitized_x = _sanitize_ident(x_col)
+            sanitized_y = _sanitize_ident(y_col)
+            alias_x = f"`{sanitized_x}`" if db_type == "mysql" else f'"{sanitized_x}"'
+            alias_y = f"`{sanitized_y}`" if db_type == "mysql" else f'"{sanitized_y}"'
+            sql = f"SELECT {quoted_x} AS {alias_x}, {quoted_y} AS {alias_y} FROM {table_ref} LIMIT 1000"
             title = f"{x_col} vs {y_col} Scatter Plot"
             comp_id = f"custom_{int(time.time() * 1000)}"
             comp = {
@@ -211,7 +260,8 @@ def build_widget():
                 schema_name=schema_name,
                 x_col=x_col,
                 y_col=y_col or "*",
-                agg=agg
+                agg=agg,
+                join_info=join_info
             )
             comp_id = f"custom_{int(time.time() * 1000)}"
             comp = {
@@ -285,6 +335,12 @@ def generate_ai_widget():
 
 def _quote_ident(name: str, db_type: str) -> str:
     sanitized = _sanitize_ident(name)
+    if "." in sanitized:
+        parts = sanitized.split(".")
+        if db_type == "mysql":
+            return ".".join(f"`{p}`" for p in parts)
+        else:
+            return ".".join(f'"{p}"' for p in parts)
     if db_type == "mysql":
         return f"`{sanitized}`"
     else:
@@ -350,7 +406,7 @@ def build_custom_table():
     """
     POST /api/dashboard/build-custom-table
     Body: { db_id, db_type, schema_name, table_name, columns, conditions,
-            agg_mode?, agg_col?, agg_func? }
+            agg_mode?, agg_col?, agg_func?, join_info? }
     """
     data = request.get_json() or {}
     org_id = getattr(g, "org_id", None) or data.get("org_id", "default")
@@ -366,6 +422,7 @@ def build_custom_table():
     agg_col = data.get("agg_col", "")
     agg_func = data.get("agg_func", "COUNT")
     agg_col_is_categorical = bool(data.get("agg_col_is_categorical", False))
+    join_info = data.get("join_info")
 
     if not db_id or not table_name:
         return jsonify({"success": False, "message": "db_id and table_name are required"}), 400
@@ -373,7 +430,7 @@ def build_custom_table():
     logger.info(
         f"[build-custom-table] table={table_name} "
         f"columns={columns} conditions={conditions} "
-        f"agg_mode={agg_mode} agg_col={agg_col} agg_func={agg_func} db={db_id} db_type={db_type}"
+        f"agg_mode={agg_mode} agg_col={agg_col} agg_func={agg_func} db={db_id} db_type={db_type} join_info={join_info}"
     )
 
     try:
@@ -387,6 +444,7 @@ def build_custom_table():
                     agg_col=agg_col,
                     agg_func=agg_func,
                     is_categorical=agg_col_is_categorical,
+                    join_info=join_info
                 )
             else:
                 from .custom_queries.custom_postgres import table_agg_query_generator
@@ -396,37 +454,28 @@ def build_custom_table():
                     agg_col=agg_col,
                     agg_func=agg_func,
                     is_categorical=agg_col_is_categorical,
+                    join_info=join_info
                 )
             title = f"{agg_func}({agg_col or '*'}) — {table_name}"
         else:
             # ── Normal column-select mode ──────────────────────────────────────
             if db_type == "mysql":
-                table_ref = _qualify_table(table_name, schema_name, db_type)
-
-                if not columns or columns == ["*"] or (len(columns) == 1 and columns[0] == "*"):
-                    columns_str = "*"
-                else:
-                    columns_str = ", ".join(_quote_ident(c, db_type) for c in columns)
-
-                sql = f"SELECT {columns_str} FROM {table_ref}"
-
-                snippets = []
-                for cond in conditions:
-                    snippet = _build_condition_sql(cond, db_type)
-                    if snippet:
-                        snippets.append(snippet)
-
-                if snippets:
-                    sql += " WHERE " + " AND ".join(snippets)
-
-                sql += " LIMIT 100"
+                from .custom_queries.custom_mysql import table_query_generator
+                sql = table_query_generator(
+                    table_name=table_name,
+                    schema_name=schema_name,
+                    columns=columns,
+                    conditions=conditions,
+                    join_info=join_info
+                )
             else:
                 from .custom_queries.custom_postgres import table_query_generator
                 sql = table_query_generator(
                     table_name=table_name,
                     schema_name=schema_name,
                     columns=columns,
-                    conditions=conditions
+                    conditions=conditions,
+                    join_info=join_info
                 )
             title = f"{table_name} Custom Table"
 
@@ -507,6 +556,10 @@ def get_eligible_columns():
             if any(sk in col_name.lower() for sk in sensitive_keywords):
                 continue
 
+            # 4. Exclude identifier columns
+            if col.get("is_identifier") is True:
+                continue
+
             l1_columns.append(col)
 
         # Layer 2: Widget-specific shortlisting
@@ -535,29 +588,47 @@ def get_eligible_columns():
                 # X-axis: only is_categorical == True
                 if is_categorical:
                     x_axis_eligible.append(col_name)
-                # Y-axis: only numeric columns
-                if is_numeric(col_type):
+                # Y-axis: only numeric columns with specific semantic types
+                bar_semantics = {
+                    "number", "measure", "count", "quantity", "score", "rank", "percentage", "ratio",
+                    "currency", "price", "cost", "profit", "loss", "discount", "tax",
+                    "duration", "age"
+                }
+                is_bar_y_eligible = is_numeric(col_type) and col.get("semantic_type") in bar_semantics
+                if is_bar_y_eligible:
                     y_axis_eligible.append(col_name)
 
             elif widget_type in ("histogram", "histogram_chart"):
-                # X-axis: only numeric columns
-                if is_numeric(col_type):
+                histogram_semantics = {
+                    "number", "measure", "quantity", "score", "percentage", "ratio",
+                    "currency", "price", "cost", "profit", "loss", "discount", "tax",
+                    "age", "duration"
+                }
+                is_hist_eligible = is_numeric(col_type) and col.get("semantic_type") in histogram_semantics
+                if is_hist_eligible:
                     x_axis_eligible.append(col_name)
-                # Y-axis: only numeric columns
-                if is_numeric(col_type):
                     y_axis_eligible.append(col_name)
 
             elif widget_type in ("scatter", "scatter_chart"):
-                # X-axis: only numeric columns
-                if is_numeric(col_type):
+                scatter_semantics = {
+                    "number", "measure", "quantity", "score", "percentage", "ratio",
+                    "currency", "price", "cost", "profit", "loss", "discount", "tax",
+                    "age", "duration"
+                }
+                is_scatter_eligible = is_numeric(col_type) and col.get("semantic_type") in scatter_semantics
+                if is_scatter_eligible:
                     x_axis_eligible.append(col_name)
-                # Y-axis: only numeric columns
-                if is_numeric(col_type):
                     y_axis_eligible.append(col_name)
 
-            elif widget_type in ("line", "line_chart"):
-                # Y-axis: only numeric columns
-                if is_numeric(col_type):
+            elif widget_type in ("line", "line_chart", "multi_line_chart"):
+                # Y-axis: only numeric columns with specific semantic types
+                line_y_semantics = {
+                    "number", "measure", "count", "quantity", "score", "rank", "percentage", "ratio",
+                    "currency", "price", "cost", "profit", "loss", "discount", "tax",
+                    "duration", "age"
+                }
+                is_line_y_eligible = is_numeric(col_type) and col.get("semantic_type") in line_y_semantics
+                if is_line_y_eligible:
                     y_axis_eligible.append(col_name)
 
                 # X-axis:
@@ -602,6 +673,15 @@ def get_eligible_columns():
 
                 if eligible_x:
                     x_axis_eligible.append(col_name)
+            elif widget_type == "kpi_card":
+                kpi_semantics = {
+                    "number", "measure", "count", "quantity", "score", "percentage", "ratio",
+                    "currency", "price", "cost", "profit", "loss", "discount", "tax",
+                    "duration", "age"
+                }
+                is_kpi_eligible = is_numeric(col_type) and col.get("semantic_type") in kpi_semantics
+                if is_kpi_eligible:
+                    y_axis_eligible.append(col_name)
             else:
                 # Default: allow all L1 columns
                 x_axis_eligible.append(col_name)

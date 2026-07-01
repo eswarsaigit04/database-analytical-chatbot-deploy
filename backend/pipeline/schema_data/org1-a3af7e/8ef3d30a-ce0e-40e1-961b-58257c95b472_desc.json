@@ -2,10 +2,10 @@
   {
     "table_name": "pizza_sales",
     "org_id": "org1-a3af7e",
-    "db_id": "c4e93961-ee74-45a6-b23d-2a4f0573e0fb",
+    "db_id": "8ef3d30a-ce0e-40e1-961b-58257c95b472",
     "db_type": "postgresql",
-    "schema_name": "upl_org1_a3af7e_b0d6934f_36c8_410c_b021_34c5be35321a",
-    "description": "Records individual pizza items sold within each order, including details on product, price, and ordering time.",
+    "schema_name": "upl_org1_a3af7e_45b11004_1af5_4576_a2d4_1203babc5f22",
+    "description": "Stores individual pizza line items sold in customer orders, capturing pricing, size, category, and ingredient details for each pizza purchase.",
     "sample_rows": [],
     "columns": [
       {
@@ -15,7 +15,7 @@
         "is_pk": true,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A unique identifier for each pizza record.",
+        "description": "Integer primary key uniquely identifying each pizza line record.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -26,7 +26,11 @@
           "5"
         ],
         "min_value": "1",
-        "max_value": "48620"
+        "max_value": "48620",
+        "distinct_count": 48620,
+        "null_count": 0,
+        "semantic_type": "number",
+        "is_identifier": true
       },
       {
         "name": "order_id",
@@ -35,7 +39,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The identifier of the order to which this pizza belongs.",
+        "description": "Integer that associates the pizza with its overall customer order.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -46,7 +50,11 @@
           "2"
         ],
         "min_value": "1",
-        "max_value": "21350"
+        "max_value": "21350",
+        "distinct_count": 21350,
+        "null_count": 0,
+        "semantic_type": "number",
+        "is_identifier": true
       },
       {
         "name": "pizza_name_id",
@@ -55,7 +63,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A code representing the specific pizza variant ordered.",
+        "description": "Textual code representing the specific pizza variant and size, such as mediterraneo_m or ckn_pesto_l.",
         "is_categorical": true,
         "unique_values": [
           "mediterraneo_m",
@@ -116,7 +124,10 @@
           "ital_supr_l",
           "mexicana_m"
         ],
-        "distinct_count": 91
+        "distinct_count": 91,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": true
       },
       {
         "name": "quantity",
@@ -125,7 +136,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The quantity of this pizza item ordered.",
+        "description": "Smallint indicating how many pizzas of this type were ordered in the line item.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -136,7 +147,11 @@
           "1"
         ],
         "min_value": "1",
-        "max_value": "4"
+        "max_value": "4",
+        "distinct_count": 4,
+        "null_count": 0,
+        "semantic_type": "quantity",
+        "is_identifier": false
       },
       {
         "name": "order_date",
@@ -145,7 +160,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The date on which the order was placed.",
+        "description": "The calendar date when the order was placed.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -156,7 +171,11 @@
           "2015-01-01"
         ],
         "first_date": "2015-01-01",
-        "last_date": "2015-12-31"
+        "last_date": "2015-12-31",
+        "distinct_count": 358,
+        "null_count": 0,
+        "semantic_type": "date",
+        "is_identifier": false
       },
       {
         "name": "order_time",
@@ -165,7 +184,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The time of day the order was placed.",
+        "description": "The clock time when the order was placed, without time\u2011zone information.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -174,7 +193,11 @@
           "11:57:40",
           "11:57:40",
           "11:57:40"
-        ]
+        ],
+        "distinct_count": 16382,
+        "null_count": 0,
+        "semantic_type": "time",
+        "is_identifier": false
       },
       {
         "name": "unit_price",
@@ -183,7 +206,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The price per single pizza unit.",
+        "description": "Numeric price per single pizza before multiplication by quantity.",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -194,7 +217,11 @@
           "16.0"
         ],
         "min_value": "9.75",
-        "max_value": "35.95"
+        "max_value": "35.95",
+        "distinct_count": 25,
+        "null_count": 0,
+        "semantic_type": "price",
+        "is_identifier": false
       },
       {
         "name": "total_price",
@@ -203,7 +230,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The total price for this line item (unit_price multiplied by quantity).",
+        "description": "Numeric total amount for this line item (unit_price multiplied by quantity).",
         "is_categorical": false,
         "unique_values": [],
         "sample_values": [
@@ -214,7 +241,11 @@
           "16.0"
         ],
         "min_value": "9.75",
-        "max_value": "83.0"
+        "max_value": "83.0",
+        "distinct_count": 56,
+        "null_count": 0,
+        "semantic_type": "price",
+        "is_identifier": false
       },
       {
         "name": "pizza_size",
@@ -223,7 +254,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The size category of the pizza (e.g., M, L, XL, XXL, S).",
+        "description": "Textual size designation of the pizza, such as M, L, XL, XXL, or S.",
         "is_categorical": true,
         "unique_values": [
           "XL",
@@ -239,7 +270,10 @@
           "L",
           "M"
         ],
-        "distinct_count": 5
+        "distinct_count": 5,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
       },
       {
         "name": "pizza_category",
@@ -248,7 +282,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The broader category of the pizza such as Classic, Veggie, Chicken, or Supreme.",
+        "description": "Textual category grouping the pizza (e.g., Classic, Veggie, Supreme, Chicken).",
         "is_categorical": true,
         "unique_values": [
           "Supreme",
@@ -263,7 +297,10 @@
           "Supreme",
           "Veggie"
         ],
-        "distinct_count": 4
+        "distinct_count": 4,
+        "null_count": 0,
+        "semantic_type": "category",
+        "is_identifier": false
       },
       {
         "name": "pizza_ingredients",
@@ -272,7 +309,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "A descriptive list of the primary ingredients included on the pizza.",
+        "description": "Text field listing all toppings and ingredients included on the pizza.",
         "is_categorical": true,
         "unique_values": [
           "Soppressata Salami, Fontina Cheese, Mozzarella Cheese, Mushrooms, Garlic",
@@ -315,7 +352,10 @@
           "Calabrese Salami, Capocollo, Tomatoes, Red Onions, Green Olives, Garlic",
           "Tomatoes, Red Peppers, Jalapeno Peppers, Red Onions, Cilantro, Corn, Chipotle Sauce, Garlic"
         ],
-        "distinct_count": 32
+        "distinct_count": 32,
+        "null_count": 0,
+        "semantic_type": "text",
+        "is_identifier": false
       },
       {
         "name": "pizza_name",
@@ -324,7 +364,7 @@
         "is_pk": false,
         "foreign_key_table": null,
         "foreign_key_column": null,
-        "description": "The formal name of the pizza as presented to customers.",
+        "description": "Human\u2011readable name of the pizza, such as The Hawaiian Pizza or The Classic Deluxe Pizza.",
         "is_categorical": true,
         "unique_values": [
           "The Hawaiian Pizza",
@@ -367,19 +407,25 @@
           "The Italian Supreme Pizza",
           "The Mexicana Pizza"
         ],
-        "distinct_count": 32
+        "distinct_count": 32,
+        "null_count": 0,
+        "semantic_type": "name",
+        "is_identifier": false
       }
     ],
+    "total_rows": 48620,
     "column_stats": {
       "pizza_id": {
         "min_val": "1",
         "max_val": "48620",
-        "cardinality": null
+        "cardinality": 48620,
+        "null_count": 0
       },
       "order_id": {
         "min_val": "1",
         "max_val": "21350",
-        "cardinality": null
+        "cardinality": 21350,
+        "null_count": 0
       },
       "pizza_name_id": {
         "cardinality": 91,
@@ -434,22 +480,26 @@
           "bbq_ckn_s",
           "peppr_salami_l",
           "green_garden_m"
-        ]
+        ],
+        "null_count": 0
       },
       "quantity": {
         "min_val": "1",
         "max_val": "4",
-        "cardinality": null
+        "cardinality": 4,
+        "null_count": 0
       },
       "unit_price": {
         "min_val": "9.75",
         "max_val": "35.95",
-        "cardinality": null
+        "cardinality": 25,
+        "null_count": 0
       },
       "total_price": {
         "min_val": "9.75",
         "max_val": "83.0",
-        "cardinality": null
+        "cardinality": 56,
+        "null_count": 0
       },
       "pizza_size": {
         "cardinality": 5,
@@ -459,7 +509,8 @@
           "XXL",
           "M",
           "S"
-        ]
+        ],
+        "null_count": 0
       },
       "pizza_category": {
         "cardinality": 4,
@@ -468,7 +519,8 @@
           "Chicken",
           "Classic",
           "Veggie"
-        ]
+        ],
+        "null_count": 0
       },
       "pizza_ingredients": {
         "cardinality": 32,
@@ -505,7 +557,8 @@
           "?duja Salami, Pancetta, Tomatoes, Red Onions, Friggitello Peppers, Garlic",
           "Calabrese Salami, Capocollo, Tomatoes, Red Onions, Green Olives, Garlic",
           "Brie Carre Cheese, Prosciutto, Caramelized Onions, Pears, Thyme, Garlic"
-        ]
+        ],
+        "null_count": 0
       },
       "pizza_name": {
         "cardinality": 32,
@@ -542,13 +595,16 @@
           "The Italian Capocollo Pizza",
           "The Prosciutto and Arugula Pizza",
           "The Spicy Italian Pizza"
-        ]
+        ],
+        "null_count": 0
       }
     },
     "temporal_coverage": {
       "order_date": {
         "min_date": "2015-01-01",
-        "max_date": "2015-12-31"
+        "max_date": "2015-12-31",
+        "cardinality": 358,
+        "null_count": 0
       }
     }
   }
